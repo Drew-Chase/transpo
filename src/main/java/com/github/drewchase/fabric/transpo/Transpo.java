@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo;
 
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ public class Transpo implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        TranspoRegistries.register();
     }
 
     public static ResourceLocation id(String path) {

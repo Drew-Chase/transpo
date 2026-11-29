@@ -14,8 +14,8 @@
 		"main": [
 			"com.github.drewchase.fabric.transpo.Transpo"
 		],
-		"fabric-datagen": [
-			"com.github.drewchase.fabric.transpo.TranspoDataGenerator"
+		"client": [
+			"com.github.drewchase.fabric.transpo.client.TranspoClient"
 		]
 	},
 	"mixins": [

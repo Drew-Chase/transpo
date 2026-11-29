@@ -1,0 +1,51 @@
+package com.github.drewchase.fabric.transpo.registry;
+
+import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.block.ItemNetworkController;
+import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+/**
+ * Central place where every block, item, menu type, and creative tab is registered.
+ * {@link #register()} must be called from the main entrypoint so these static fields initialize.
+ */
+public final class TranspoRegistries {
+    private TranspoRegistries() {
+    }
+
+    public static final Block ITEM_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "item_network_controller_block", new ItemNetworkController(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final Item ITEM_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "item_network_controller_block", new BlockItem(ITEM_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
+    public static final MenuType<ItemNetworkControllerMenu> ITEM_NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new MenuType<>((syncId, inventory) -> new ItemNetworkControllerMenu(syncId), FeatureFlags.VANILLA_SET));
+    public static final CreativeModeTab MAIN_TAB =
+            register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
+                    FabricItemGroup.builder()
+                            .icon(() -> new ItemStack(ITEM_NETWORK_CONTROLLER_BLOCK))
+                            .title(Component.translatable("itemGroup.transpo.main"))
+                            .displayItems((parameters, output) -> {
+                                output.accept(ITEM_NETWORK_CONTROLLER_BLOCK_ITEM);
+                            })
+                            .build());
+
+    /**
+     * Forces class initialization so every registration above runs.
+     */
+    public static void register() {
+        Transpo.LOGGER.debug("Registered Transpo content");
+    }
+
+    private static <T, R extends T> R register(Registry<T> registry, String path, R value) {
+        return Registry.register(registry, Transpo.id(path), value);
+    }
+}
