@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/main/resources/assets/transpo/icon.png" alt="Transpo icon: an obsidian portal holding a chest, a water bucket, a lightning bolt, and Steve" width="128" height="128">
+</p>
+
 # Transpo
 
 Transpo is a Fabric mod for Minecraft 1.20.1 and newer. It is a universal remote transfer system: it moves **items, fluids, energy, players, and entities** over long distances and between dimensions.
