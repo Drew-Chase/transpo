@@ -1,9 +1,109 @@
-# transpo
+# Transpo
+
+Transpo is a Fabric mod for Minecraft 1.20.1 and newer. It is a universal remote transfer system: it moves **items, fluids, energy, players, and entities** over long distances and between dimensions.
+
+> **Status:** early development. The Item Network Controller block, menu, and screen exist. The other controllers and the entity portal are designed but not yet implemented. See [Roadmap](#roadmap).
+
+## Features
+
+Planned, and in progress where noted:
+
+- **Item Network Controller** (in progress): links a block to an item network and moves items in or out of it.
+- **Fluid Network Controller** (designed): the same model for fluids, measured in mB/t.
+- **Energy Network Controller** (designed): the same model for energy, measured in E/t.
+- **Universal Controller** (designed): one block with an item, fluid, and energy channel, each with its own network and mode, running at the same time.
+- **Entity Portal** (designed): walk through one side and come out the other. Each destination has one exit and any number of entrances. Portals need energy per trip, and an allowed filter limits which players and entities may use them.
+- **Transfer orders:** Round Robin, Fill First, Nearest First, and Random, set per channel. Left-click cycles forward and right-click cycles back.
+
+The screen designs are kept as PNG mockups in [`src/main/resources/references/`](src/main/resources/references/).
+
+## Requirements
+
+- Minecraft 1.20.1 (Java Edition)
+- [Fabric Loader](https://fabricmc.net/) 0.20.1 or newer
+- [Fabric API](https://modrinth.com/mod/fabric-api) 0.92.12 or newer
+- Java 17 or newer
+
+Runtime dependencies:
+
+- [owo-lib](https://modrinth.com/mod/owo-lib), for the controller UI
+- [Team Reborn Energy](https://modrinth.com/mod/team-reborn-energy), for the energy API
+- [Cloth Config](https://modrinth.com/mod/cloth-config)
+
+Development-only dependencies (not bundled): Mod Menu, Tech Reborn, Reborn Core, and EMI. These are used by the dev run configurations and are declared as `modImplementation` in `build.gradle`.
+
+## Building
+
+Use the Gradle wrapper. Do not install Gradle separately.
+
+```bash
+./gradlew build
+```
+
+The jar is written to `build/libs/`.
+
+To run the mod in a development environment:
+
+```bash
+./gradlew runClient   # dev client with the mod loaded
+./gradlew runServer   # dedicated server with the mod loaded
+./gradlew runDatagen  # data generation (TranspoDataGenerator)
+```
+
+Test both `runClient` and `runServer` for changes that touch networking, registries, or mixins. Singleplayer runs the server inside the client JVM, so it can hide dedicated-server bugs.
+
+Dev run output goes to `run/` (logs in `run/logs/`, crash reports in `run/crash-reports/`).
 
 ## Setup
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+To open the project in an IDE, follow the [Fabric documentation](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) for your IDE. IntelliJ run configurations for `Minecraft Client`, `Minecraft Server`, and `Data Generation` are in `.idea/runConfigurations/`.
+
+## Project layout
+
+Base package: `com.github.drewchase.fabric.transpo`
+
+| Package       | Contents                                                 |
+|---------------|----------------------------------------------------------|
+| `block`       | Block classes, such as `ItemNetworkController`           |
+| `menu`        | Server-side container menus                              |
+| `client`      | Client entrypoint, screens, HUD, keybinds, and renderers |
+| `registry`    | Block, item, and menu registration                       |
+| `transfer`    | Transfer endpoints and handlers                          |
+| `network`     | Packets                                                  |
+| `persistence` | Saved network data                                       |
+| `mixin`       | Mixins. Declared in `transpo.mixins.json`                |
+
+Client-only code lives under `client/` and must not be reachable from the dedicated server.
+
+Assets (textures, models, lang files, and owo-ui layouts) are under `src/main/resources/assets/transpo/`. Controller UIs are owo-ui layouts in `assets/transpo/owo_ui/`.
+
+## Reference screens
+
+Mockups of each controller, drawn from vanilla textures at GUI scale 3:
+
+- [`references/item_controller/`](src/main/resources/references/item_controller/)
+- [`references/fluid_controller/`](src/main/resources/references/fluid_controller/)
+- [`references/energy_controller/`](src/main/resources/references/energy_controller/)
+- [`references/entity_portal/`](src/main/resources/references/entity_portal/)
+- [`references/universal_controller/`](src/main/resources/references/universal_controller/)
+
+Note that these files are under `src/main/resources`, so they are packed into the mod jar. Move them out before release if you do not want them shipped.
+
+## Roadmap
+
+- [ ] Item Network Controller: linking, transfer, and transfer orders
+- [ ] Fluid and Energy Network Controllers
+- [ ] Universal Controller
+- [ ] Entity Portal, including energy cost and the allowed filter
+- [ ] Server-side validation of every client action
+- [ ] Persistence of networks and transfers across chunk unloads, logouts, and restarts
+
+## Contributing
+
+Transfers are server-authoritative. Every action a client requests must be checked on the server, including who may use a network and whether the portal has enough energy.
+
+Before opening a pull request, run `./gradlew build` and launch both `runClient` and `runServer` if the change touches networking, registries, or mixins.
 
 ## License
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+Transpo is released under the [MIT License](LICENSE).
