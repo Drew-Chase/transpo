@@ -7,8 +7,23 @@
                         <texture
                                 texture="transpo:textures/gui/item_network_controller.png"
                                 u="0" v="0" region-width="320" region-height="208"
-                                texture-width="512" texture-height="256"
+                                texture-width="320" texture-height="208"
                         />
+                        <label>
+                            <text>Item Network Controller</text>
+                            <color>#404040</color>
+                            <shadow>false</shadow>
+                            <positioning type="absolute">8,9</positioning>
+                        </label>
+                        <label>
+                            <text>Not linked to a network</text>
+                            <color>#6B6B6B</color>
+                            <shadow>false</shadow>
+                            <positioning type="absolute">8,195</positioning>
+                        </label>
+
+                        
+
                     </children>
                     <sizing>
                         <horizontal method="fixed">320</horizontal>

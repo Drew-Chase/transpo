@@ -16,19 +16,22 @@ runtime, see [Drawn by the game, not by these textures](#drawn-by-the-game-not-b
 All paths are under `src/main/resources/assets/transpo/textures/gui/`. In owo-ui XML, refer to
 them as `transpo:textures/gui/<file>`.
 
-| File | Screen | Texture size | Shell region |
-|---|---|---|---|
-| `item_network_controller.png` | Item Network Controller | 512 x 256 | 320 x 208 at 0,0 |
-| `fluid_network_controller.png` | Fluid Network Controller | 512 x 256 | 320 x 208 at 0,0 |
-| `energy_network_controller.png` | Energy Network Controller | 512 x 256 | 320 x 208 at 0,0 |
-| `entity_portal.png` | Entity Portal | 512 x 256 | 320 x 234 at 0,0 |
-| `universal_controller.png` | Universal Controller | 512 x 256 | 340 x 206 at 0,0 |
-| `dialog/create_network.png` | Create Network (item, fluid, energy) | 256 x 256 | 224 x 182 at 0,0 |
-| `dialog/create_network_typed.png` | Create Network with a Type row (universal) | 256 x 256 | 224 x 216 at 0,0 |
-| `dialog/new_destination.png` | New Destination (portal) | 256 x 256 | 224 x 196 at 0,0 |
-| `dialog/icon_picker.png` | Choose Icon | 256 x 256 | 224 x 184 at 0,0 |
-| `dialog/allowed_entity_types.png` | Allowed Entity Types (portal) | 256 x 256 | 224 x 148 at 0,0 |
-| `widgets.png` | Sprite sheet shared by every screen | 256 x 512 | see [Sprites](#sprites-widgetspng) |
+| File | Screen | Size |
+|---|---|---|
+| `item_network_controller.png` | Item Network Controller | 320 x 208 |
+| `fluid_network_controller.png` | Fluid Network Controller | 320 x 208 |
+| `energy_network_controller.png` | Energy Network Controller | 320 x 208 |
+| `entity_portal.png` | Entity Portal | 320 x 234 |
+| `universal_controller.png` | Universal Controller | 340 x 206 |
+| `dialog/create_network.png` | Create Network (item, fluid, energy) | 224 x 182 |
+| `dialog/create_network_typed.png` | Create Network with a Type row (universal) | 224 x 216 |
+| `dialog/new_destination.png` | New Destination (portal) | 224 x 196 |
+| `dialog/icon_picker.png` | Choose Icon | 224 x 184 |
+| `dialog/allowed_entity_types.png` | Allowed Entity Types (portal) | 224 x 148 |
+| `widgets.png` | Sprite sheet shared by every screen (see [Sprites](#sprites-widgetspng)) | 256 x 303 |
+
+Each shell file is exactly the size of its screen, so on a shell `<texture>` the `region-width` /
+`region-height` and `texture-width` / `texture-height` are the same numbers.
 
 The three network controller shells are currently identical. They are separate files so each
 block can change on its own later.
@@ -64,12 +67,12 @@ other component absolutely positioned on top using the coordinates in
     <children>
         <texture texture="transpo:textures/gui/item_network_controller.png"
                  u="0" v="0" region-width="320" region-height="208"
-                 texture-width="512" texture-height="256"/>
+                 texture-width="320" texture-height="208"/>
 
         <!-- sprite from the sheet: "Input" segment of the mode toggle, shown when Input is active -->
         <texture id="mode-input-active" texture="transpo:textures/gui/widgets.png"
                  u="0" v="218" region-width="52" region-height="16"
-                 texture-width="256" texture-height="512">
+                 texture-width="256" texture-height="303">
             <positioning type="absolute">209,6</positioning>
         </texture>
 
@@ -296,7 +299,7 @@ lower and the dialog is 216 tall. `new_destination.png` (portal) is 196 tall wit
 
 ## Sprites (`widgets.png`)
 
-Texture size 256 x 512. Use `texture-width="256" texture-height="512"` with the `u`, `v`,
+Texture size 256 x 303. Use `texture-width="256" texture-height="303"` with the `u`, `v`,
 and size below as `region-width` / `region-height`. Gauge fills are cropped by setting
 `region-width` to the filled width.
 
