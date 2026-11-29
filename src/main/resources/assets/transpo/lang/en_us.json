@@ -1,0 +1,14 @@
+{
+	"block.transpo.item_network_controller_block": "Item Network Controller",
+	"item.transpo.item_network_controller_block": "Item Network Controller",
+	"screen.transpo.item_network_controller": "Item Network Controller",
+
+	"block.transpo.hello_block": "Hello Block",
+	"item.transpo.hello_block": "Hello Block",
+
+	"item.transpo.transpo_item": "Transpo Item",
+
+	"itemGroup.transpo.main": "Transpo",
+	"screen.transpo.hello": "Hello",
+	"screen.transpo.hello.text": "Hello World"
+}

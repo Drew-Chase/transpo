@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "transpo:block/item_network_controller_block"
+		}
+	}
+}
