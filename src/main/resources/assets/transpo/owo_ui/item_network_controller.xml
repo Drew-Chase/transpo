@@ -1,15 +1,31 @@
 <owo-ui xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/wisp-forest/owo-lib/1.20/owo-ui.xsd">
     <components>
-        <flow-layout direction="horizontal">
+        <flow-layout direction="vertical">
             <children>
-                <flow-layout direction="vertical">
+                <stack-layout id="panel">
                     <children>
-                        <button id="test-button">
-                            <text>Hello World</text>
-                        </button>
+                        <texture
+                                texture="transpo:textures/gui/item_network_controller.png"
+                                u="0" v="0" region-width="320" region-height="208"
+                                texture-width="512" texture-height="256"
+                        />
                     </children>
-                </flow-layout>
+                    <sizing>
+                        <horizontal method="fixed">320</horizontal>
+                        <vertical method="fixed">208</vertical>
+                    </sizing>
+                </stack-layout>
             </children>
+
+            <sizing>
+                <horizontal method="fill">100</horizontal>
+                <vertical method="fill">100</vertical>
+            </sizing>
+            <horizontal-alignment>center</horizontal-alignment>
+            <vertical-alignment>center</vertical-alignment>
+            <surface>
+                <vanilla-translucent/>
+            </surface>
         </flow-layout>
     </components>
 </owo-ui>
