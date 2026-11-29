@@ -53,7 +53,14 @@ dependencies {
 	modImplementation "maven.modrinth:modmenu:${project.modmenu_version}"
 	modImplementation "maven.modrinth:techreborn:${project.techreborn_version}"
 	modImplementation "maven.modrinth:reborncore:${project.reborncore_version}"
+	modImplementation "maven.modrinth:cloth-config:${project.clothconfig_version}"
+	modImplementation "maven.modrinth:owo-lib:${project.owolib_version}"
 	modImplementation "teamreborn:energy:${project.rebornenergy_version}"
+
+	// Dependencies to include
+	include "maven.modrinth:owo-lib:${project.owolib_version}"
+	include "maven.modrinth:cloth-config:${project.clothconfig_version}"
+	include "teamreborn:energy:${project.rebornenergy_version}"
 
 }
 
