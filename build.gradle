@@ -56,6 +56,9 @@ dependencies {
 	modImplementation "maven.modrinth:cloth-config:${project.clothconfig_version}"
 	modImplementation "maven.modrinth:owo-lib:${project.owolib_version}"
 	modImplementation "teamreborn:energy:${project.rebornenergy_version}"
+	// owo-lib bundles Jankson as a nested jar, which the dev launch does not unpack.
+	// Without it on the dev classpath, runClient fails in OwoClient with NoClassDefFoundError.
+	modImplementation "blue.endless:jankson:1.2.2"
 
 	// Dependencies to include
 	include "maven.modrinth:owo-lib:${project.owolib_version}"
