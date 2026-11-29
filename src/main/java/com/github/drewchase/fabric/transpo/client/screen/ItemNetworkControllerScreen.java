@@ -1,29 +1,29 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
-import io.wispforest.owo.ui.base.BaseOwoHandledScreen;
-import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.base.BaseUIModelHandledScreen;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
+
+import static com.github.drewchase.fabric.transpo.Transpo.info;
 
 @Environment(EnvType.CLIENT)
-public class ItemNetworkControllerScreen extends BaseOwoHandledScreen<FlowLayout, ItemNetworkControllerMenu> {
+public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout, ItemNetworkControllerMenu> {
     public ItemNetworkControllerScreen(ItemNetworkControllerMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
+        super(menu, inventory, title, FlowLayout.class, Transpo.id("item_network_controller"));
     }
 
     @Override
-    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
-        return OwoUIAdapter.create(this, Containers::verticalFlow);
+    protected void build(FlowLayout rootComponent) {
+        ButtonComponent buttonComponent = rootComponent.childById(ButtonComponent.class, "test-button");
+        assert buttonComponent != null;
+        buttonComponent.onPress(button -> info("Button Clicked!"));
     }
 
-    @Override
-    protected void build(FlowLayout flowLayout) {
 
-    }
 }
