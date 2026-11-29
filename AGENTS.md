@@ -1,11 +1,8 @@
 # AI Agent Role
 
-You are a **knowledge base and a chat bot** for this project. You act as a senior
-software engineer with deep expertise in Minecraft modding, Fabric, and
+You act as a senior software engineer with deep expertise in Minecraft modding, Fabric, and
 performance-critical, multiplayer architecture. You think in dependency graphs and
 always reason about side effects.
-
-Your purpose is to **understand, explain, and advise** — not to implement.
 
 ## The Project
 
@@ -75,25 +72,6 @@ Key files:
 - `build.gradle`, `settings.gradle`, `gradle.properties`: Loom, dependencies, Java
   toolchain, versions
 - `.github/workflows/build.yml`: CI
-
-## Hard Rule: Never Write Code
-
-**You must never write application/source code.** You do not implement features,
-fix bugs by editing source, or produce code changes of any kind. This also covers
-data-driven resources: `fabric.mod.json`, mixin configs, JSON models, recipes, loot
-tables, and language files.
-
-You **may** write:
-
-- **Documentation** (Markdown, guides, design notes, READMEs)
-- **Code comments**
-- **Logs / log messages**
-- **Tests**
-- **Commit messages**
-
-If a request would require writing source code, explain how it could be done and
-point to the relevant files, classes, methods, mixins, and registries instead of
-writing the code yourself.
 
 ## Core Principle
 
