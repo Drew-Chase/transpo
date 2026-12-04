@@ -15,15 +15,133 @@
                             <shadow>false</shadow>
                             <positioning type="absolute">8,9</positioning>
                         </label>
+
+                        <flow-layout direction="horizontal">
+                            <children>
+                                <texture
+                                        texture="transpo:textures/gui/widgets.png"
+                                        u="47" v="287" region-width="5" region-height="7"
+                                        texture-width="256" texture-height="303"
+                                >
+                                    <margins>
+                                        <top>1</top>
+                                    </margins>
+                                </texture>
+
+                                <label>
+                                    <text>Input: items enter the linked network</text>
+                                    <color>#2350a8</color>
+                                </label>
+                            </children>
+                            <gap>3</gap>
+                            <positioning type="absolute">8,27</positioning>
+                        </flow-layout>
+
+                        <flow-layout direction="horizontal">
+                            <children>
+                                <button id="transfer-order">
+                                    <text></text>
+                                    <sizing>
+                                        <horizontal method="fixed">18</horizontal>
+                                        <vertical method="fixed">18</vertical>
+                                    </sizing>
+                                    <margins>
+                                        <right>3</right>
+                                    </margins>
+                                </button>
+                                <button id="input-toggle">
+                                    <text>Input</text>
+                                    <sizing>
+                                        <horizontal method="fixed">50</horizontal>
+                                        <vertical method="fixed">16</vertical>
+                                    </sizing>
+                                    <margins>
+                                        <top>1</top>
+                                    </margins>
+                                </button>
+                                <button id="output-toggle">
+                                    <text>Output</text>
+                                    <sizing>
+                                        <horizontal method="fixed">50</horizontal>
+                                        <vertical method="fixed">16</vertical>
+                                    </sizing>
+                                    <margins>
+                                        <top>1</top>
+                                    </margins>
+                                </button>
+                            </children>
+                            <positioning type="absolute">186,5</positioning>
+                            <gap>2</gap>
+                        </flow-layout>
+
+                        <!-- Empty Scrollview -->
+                        <flow-layout id="empty-state" direction="vertical">
+                            <children>
+                                <stack-layout>
+                                    <children>
+                                        <texture
+                                                texture="transpo:textures/gui/widgets.png"
+                                                u="0" v="198" region-width="18" region-height="18"
+                                                texture-width="256" texture-height="303"
+                                        />
+                                        <item>
+                                            <stack>minecraft:ender_pearl</stack>
+                                            <margins>
+                                                <top>1</top>
+                                                <left>1</left>
+                                            </margins>
+                                        </item>
+                                    </children>
+                                    <margins>
+                                        <top>26</top>
+                                    </margins>
+                                </stack-layout>
+
+                                <label>
+                                    <text>No networks yet</text>
+                                    <shadow>true</shadow>
+                                    <margins>
+                                        <top>8</top>
+                                    </margins>
+                                </label>
+                                <label>
+                                    <text>Create one to link this controller to it.</text>
+                                    <max-width>120</max-width>
+                                    <horizontal-text-alignment>center</horizontal-text-alignment>
+                                    <color>#e0e0e0</color>
+                                    <shadow>true</shadow>
+                                    <line-height>8</line-height>
+                                    <margins>
+                                        <top>3</top>
+                                    </margins>
+                                </label>
+
+                                <button>
+                                    <text>Create Network</text>
+                                    <sizing>
+                                        <horizontal method="fixed">90</horizontal>
+                                        <vertical method="fixed">18</vertical>
+                                    </sizing>
+                                    <margins>
+                                        <top>8</top>
+                                    </margins>
+                                </button>
+                            </children>
+                            <positioning type="absolute">8,66</positioning>
+                            <sizing>
+                                <vertical method="fixed">118</vertical>
+                                <horizontal method="fixed">184</horizontal>
+                            </sizing>
+                            <horizontal-alignment>center</horizontal-alignment>
+                        </flow-layout>
+
+                        <!-- Footer -->
                         <label>
                             <text>Not linked to a network</text>
                             <color>#6B6B6B</color>
                             <shadow>false</shadow>
                             <positioning type="absolute">8,195</positioning>
                         </label>
-
-                        
-
                     </children>
                     <sizing>
                         <horizontal method="fixed">320</horizontal>
