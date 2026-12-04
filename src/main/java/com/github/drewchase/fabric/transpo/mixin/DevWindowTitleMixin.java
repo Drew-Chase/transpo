@@ -12,7 +12,7 @@ abstract class DevWindowTitleMixin {
     @Inject(method = "createTitle", at = @At("RETURN"), cancellable = true)
     private void transpo$devTitle(CallbackInfoReturnable<String> cir) {
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
-            cir.setReturnValue("trasnpo-dev");
+            cir.setReturnValue("fabricmc-dev");
         }
     }
 }
