@@ -104,9 +104,12 @@ These parts have no texture here because the game or owo already draws them exac
   plus the hat layer at `u="40"`. Draw `face_dim` over the face when its segment is inactive.
 - **Fluid in gauges:** needs Java. Render the fluid's own sprite into the gauge trough with
   Fabric's `FluidVariantRendering`, because owo cannot draw fluid textures from XML.
-- **Scrollbars:** the shells include the scrollbar track. Draw the thumb with
-  `scroll_thumb_6` (lists) or `scroll_thumb_8` (dialog grids), stretching its middle rows, or
-  use owo's scroll container and accept its own thumb style.
+- **Scrollbars:** the dialog shells include their scrollbar track. The screen shells (network
+  controllers, Entity Portal, Universal Controller) do not, because their empty state has no
+  scrollbar. When a list has rows, draw the track as a filled owo `box` in #6E6E6E at the
+  position in the layout table, then the thumb on top. Draw the thumb with `scroll_thumb_6`
+  (lists) or `scroll_thumb_8` (dialog grids), stretching its middle rows, or use owo's scroll
+  container and accept its own thumb style.
 
 ## Screen layouts
 
@@ -129,7 +132,7 @@ of the component to place. "Right edge" means right-align text to that x.
 | New network button (+) | 172,44 | 20 x 18 | |
 | Network list inset | 8,66 | 184 x 118 | in shell |
 | List content area | 11,69 | 170 x 112 | rows and group headers, see below |
-| Scrollbar track | 184,68 | 6 x 114 | in shell |
+| Scrollbar track | 184,68 | 6 x 114 | not in shell; `box` #6E6E6E, only when the list has rows |
 | Column divider | 199,44 | 2 x 140 | in shell |
 | Detail icon slot | 205,44 | 36 x 36 | `slot_36`; item at 207,46 drawn 32 x 32 |
 | Detail status labels | 246,48 and 246,59 | | "Linked" / "Public"; `lock_detail` at 246,59 then text at 253,59 |
@@ -193,7 +196,7 @@ Rows, headers, and the detail column work as above, but everything below the All
 | Search box | 8,70 | 162 x 18 | |
 | + button | 172,70 | 20 x 18 | |
 | Destination list inset | 8,92 | 184 x 118 | in shell; content at 11,95, 170 x 112 |
-| Scrollbar track | 184,94 | 6 x 114 | in shell |
+| Scrollbar track | 184,94 | 6 x 114 | not in shell; `box` #6E6E6E, only when the list has rows |
 | Column divider | 199,70 | 2 x 140 | in shell |
 | Detail icon slot | 205,70 | 36 x 36 | `slot_36` |
 | Detail status labels | 246,74 and 246,85 | | "Linked" / "Exit" / "Not linked" |
@@ -218,7 +221,7 @@ Rows, headers, and the detail column work as above, but everything below the All
 | Search box | 104,27 | 82 x 18 | |
 | + button | 188,27 | 20 x 18 | |
 | List inset | 8,49 | 200 x 130 | in shell; content at 11,52, 186 x 124 |
-| Scrollbar track | 200,51 | 6 x 126 | in shell |
+| Scrollbar track | 200,51 | 6 x 126 | not in shell; `box` #6E6E6E, only when the list has rows |
 | "Channels" label | 214,31 | | #6B6B6B |
 | Channel cards | 214,42 / 214,91 / 214,140 | 118 x 46 | in shell; hovered: `channel_card_hover` at x-1,y-1 |
 | Footer divider | 8,187 | | in shell |

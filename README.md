@@ -83,7 +83,7 @@ Assets (textures, models, lang files, and owo-ui layouts) are under `src/main/re
 
 ## Reference screens
 
-Mockups of each controller, drawn from vanilla textures at GUI scale 3:
+Mockups of each controller at 1 image pixel per GUI pixel, so each image's top-left corner lines up with the panel texture in `assets/transpo/textures/gui/`. Where a tooltip or dialog extends past the panel, the image is wider and the area outside the panel is transparent:
 
 - [`references/item_controller/`](src/main/resources/references/item_controller/)
 - [`references/fluid_controller/`](src/main/resources/references/fluid_controller/)
