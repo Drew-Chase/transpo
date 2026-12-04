@@ -38,6 +38,11 @@ loom {
 	runs {
 		client {
 			programArgs("--username", "dev")
+			// Pass -PquickPlayWorld=<save name> to boot straight into a singleplayer world in run/saves/.
+			def quickPlayWorld = providers.gradleProperty("quickPlayWorld").getOrNull()
+			if (quickPlayWorld) {
+				programArgs("--quickPlaySingleplayer", quickPlayWorld)
+			}
 		}
 	}
 }
