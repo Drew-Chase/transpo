@@ -73,10 +73,6 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         updateModeLine();
     }
 
-    /**
-     * Draws one half of the Input/Output toggle. The track is part of the panel texture, so an
-     * inactive half draws only its arrow and text. Nothing vanilla is drawn underneath.
-     */
     private ButtonComponent.Renderer toggleSegmentRenderer(boolean inputSide) {
         Component text = Component.translatable(inputSide
                 ? "screen.transpo.item_network_controller.input"
@@ -85,13 +81,11 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         return (context, button, delta) -> {
             boolean active = inputMode == inputSide;
 
-            // Active segment: 52 x 16 sprite on a 50-wide button, so it starts 1 px to the left
             if (active) {
                 int segmentU = inputSide ? 0 : 54; // mode_input_active / mode_output_active
                 context.blit(WIDGETS, button.getX() - 1, button.getY(), segmentU, 218, 52, 16, widgetSheetWidth, widgetsSheetHeight);
             }
 
-            // Arrow: the white arrows are 6 x 8 (with shadow), the inactive ones 5 x 7
             int arrowU, arrowV, arrowWidth, arrowHeight;
             if (active) {
                 arrowU = inputSide ? 250 : 0;   // arrow_in_white / arrow_out_white
@@ -105,8 +99,6 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
                 arrowHeight = 7;
             }
 
-            // The text always starts 8 px after the arrow (3 px gap after the visible arrow).
-            // Center arrow + text as one group, rounding the same way the reference does.
             Font font = Minecraft.getInstance().font;
             int groupWidth = TOGGLE_TEXT_OFFSET + font.width(text);
             int arrowX = button.getX() + (button.width() - groupWidth + 2) / 2;
@@ -121,13 +113,10 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private void setInputMode(boolean inputMode) {
         if (this.inputMode == inputMode) return;
         this.inputMode = inputMode;
-        // The toggle renderers read inputMode every frame. The mode line is made of normal
-        // components, so it has to be updated here.
         updateModeLine();
     }
 
     private void updateModeLine() {
-        // A texture component's u/v can't change after it is built, so swap in a new one.
         int arrowU = inputMode ? 47 : 54; // arrow_in_text / arrow_out_text
         TextureComponent arrow = Components.texture(WIDGETS, arrowU, 287, 5, 7, widgetSheetWidth, widgetsSheetHeight);
         arrow.id("mode-line-arrow");
