@@ -5,6 +5,14 @@
   "item.transpo.transpo_item": "Transpo Item",
   "itemGroup.transpo.main": "Transpo",
   "screen.transpo.transfer_order.title": "Transfer Order",
+  "screen.transpo.item_network_controller.empty.scrollarea.title": "No networks yet",
+  "screen.transpo.item_network_controller.empty.scrollarea.subtitle": "Create one to link this controller to it.",
+  "screen.transpo.item_network_controller.empty.scrollarea.cta": "Create Network",
+  "screen.transpo.item_network_controller.empty.footer": "Not linked to a network",
+  "screen.transpo.item_network_controller.input": "Input",
+  "screen.transpo.item_network_controller.input.desc": "Input: items enter the linked network",
+  "screen.transpo.item_network_controller.output": "Output",
+  "screen.transpo.item_network_controller.output.desc": "Output: items leave the linked network",
   "screen.transpo.transfer_order.prompt.left": "Left-click: next",
   "screen.transpo.transfer_order.prompt.right": "Right-click: previous",
   "screen.transpo.transfer_order.round_robin.name": "Round Robin",
@@ -12,7 +20,7 @@
   "screen.transpo.transfer_order.fill_first.name": "Fill First",
   "screen.transpo.transfer_order.fill_first.desc": "Fills one output, then the next",
   "screen.transpo.transfer_order.nearest_first.name": "Nearest First",
-  "screen.transpo.transfer_order.nearest_first.desc": "Prefers the closest output",
+  "screen.transpo.transfer_order.nearest_first.desc": "Prefers the closest outputs",
   "screen.transpo.transfer_order.random.name": "Random",
   "screen.transpo.transfer_order.random.desc": "Picks a random output each time"
 }

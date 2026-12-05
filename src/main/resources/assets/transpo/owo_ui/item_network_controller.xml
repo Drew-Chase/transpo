@@ -10,68 +10,62 @@
                                 texture-width="320" texture-height="208"
                         />
                         <label>
-                            <text>Item Network Controller</text>
+                            <text translate="true">screen.transpo.item_network_controller</text>
                             <color>#404040</color>
                             <shadow>false</shadow>
                             <positioning type="absolute">8,9</positioning>
                         </label>
 
-                        <flow-layout direction="horizontal">
+                        <!-- Mode line: Java swaps the arrow and updates the label when the mode changes -->
+                        <flow-layout direction="horizontal" id="mode-line">
                             <children>
                                 <texture
+                                        id="mode-line-arrow"
                                         texture="transpo:textures/gui/widgets.png"
                                         u="47" v="287" region-width="5" region-height="7"
                                         texture-width="256" texture-height="303"
-                                >
-                                    <margins>
-                                        <top>1</top>
-                                    </margins>
-                                </texture>
+                                />
 
-                                <label>
-                                    <text>Input: items enter the linked network</text>
+                                <label id="mode-line-label">
+                                    <text translate="true">screen.transpo.item_network_controller.input.desc</text>
                                     <color>#2350a8</color>
+                                    <shadow>false</shadow>
                                 </label>
                             </children>
-                            <gap>3</gap>
-                            <positioning type="absolute">8,27</positioning>
+                            <gap>4</gap>
+                            <positioning type="absolute">8,28</positioning>
                         </flow-layout>
 
+                        <button id="transfer-order">
+                            <text></text>
+                            <sizing>
+                                <horizontal method="fixed">18</horizontal>
+                                <vertical method="fixed">18</vertical>
+                            </sizing>
+                            <margins>
+                                <right>3</right>
+                            </margins>
+                            <positioning type="absolute">186,5</positioning>
+                        </button>
+                        <!-- Mode toggle: the renderers in Java draw the segment, arrow, and text -->
                         <flow-layout direction="horizontal">
                             <children>
-                                <button id="transfer-order">
+                                <button id="input-toggle">
                                     <text></text>
                                     <sizing>
-                                        <horizontal method="fixed">18</horizontal>
-                                        <vertical method="fixed">18</vertical>
-                                    </sizing>
-                                    <margins>
-                                        <right>3</right>
-                                    </margins>
-                                </button>
-                                <button id="input-toggle">
-                                    <text>Input</text>
-                                    <sizing>
                                         <horizontal method="fixed">50</horizontal>
                                         <vertical method="fixed">16</vertical>
                                     </sizing>
-                                    <margins>
-                                        <top>1</top>
-                                    </margins>
                                 </button>
                                 <button id="output-toggle">
-                                    <text>Output</text>
+                                    <text></text>
                                     <sizing>
                                         <horizontal method="fixed">50</horizontal>
                                         <vertical method="fixed">16</vertical>
                                     </sizing>
-                                    <margins>
-                                        <top>1</top>
-                                    </margins>
                                 </button>
                             </children>
-                            <positioning type="absolute">186,5</positioning>
-                            <gap>2</gap>
+                            <positioning type="absolute">210,6</positioning>
                         </flow-layout>
 
                         <!-- Empty Scrollview -->
@@ -98,14 +92,14 @@
                                 </stack-layout>
 
                                 <label>
-                                    <text>No networks yet</text>
+                                    <text translate="true">screen.transpo.item_network_controller.empty.scrollarea.title</text>
                                     <shadow>true</shadow>
                                     <margins>
                                         <top>8</top>
                                     </margins>
                                 </label>
                                 <label>
-                                    <text>Create one to link this controller to it.</text>
+                                    <text translate="true">screen.transpo.item_network_controller.empty.scrollarea.subtitle</text>
                                     <max-width>120</max-width>
                                     <horizontal-text-alignment>center</horizontal-text-alignment>
                                     <color>#e0e0e0</color>
@@ -117,7 +111,7 @@
                                 </label>
 
                                 <button>
-                                    <text>Create Network</text>
+                                    <text translate="true">screen.transpo.item_network_controller.empty.scrollarea.cta</text>
                                     <sizing>
                                         <horizontal method="fixed">90</horizontal>
                                         <vertical method="fixed">18</vertical>
@@ -137,7 +131,7 @@
 
                         <!-- Footer -->
                         <label>
-                            <text>Not linked to a network</text>
+                            <text translate="true">screen.transpo.item_network_controller.empty.footer</text>
                             <color>#6B6B6B</color>
                             <shadow>false</shadow>
                             <positioning type="absolute">8,195</positioning>
