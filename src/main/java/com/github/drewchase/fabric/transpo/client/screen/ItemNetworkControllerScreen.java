@@ -2,6 +2,8 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.transfer.Sprite;
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import io.wispforest.owo.ui.base.BaseUIModelHandledScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -9,6 +11,7 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -18,15 +21,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
-
-enum TransferOrder {
-    RoundRobin,
-    FillFirst,
-    NearestFirst,
-    Random
-}
 
 @Environment(EnvType.CLIENT)
 public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout, ItemNetworkControllerMenu> {
@@ -43,6 +41,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
 
     // Client-only for now: resets when the screen reopens. The real mode will live on the block.
     private boolean inputMode = true;
+    private TransferOrder selectedOrder = TransferOrder.ROUND_ROBIN;
 
     private FlowLayout modeLine;
     private TextureComponent modeLineArrow;
@@ -64,6 +63,9 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         modeLine = rootComponent.childById(FlowLayout.class, "mode-line");
         modeLineArrow = rootComponent.childById(TextureComponent.class, "mode-line-arrow");
         modeLineLabel = rootComponent.childById(LabelComponent.class, "mode-line-label");
+
+        assert input != null;
+        assert output != null;
 
         input.renderer(toggleSegmentRenderer(true));
         output.renderer(toggleSegmentRenderer(false));
@@ -135,24 +137,62 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         assert order != null;
         order.renderer((context, button, delta) -> {
             ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
-            int u = button.isHovered() ? 52 : 38;
-            int v = 277;
-            int x = button.getX() + 3;
-            int y = button.getY() + 5;
-            int textureRegionWidth = 12;
-            int textureRegionHeight = 8;
-            context.blit(WIDGETS, x, y, u, v, textureRegionWidth, textureRegionHeight, widgetSheetWidth, widgetsSheetHeight);
+            Sprite sprite = selectedOrder.getIcon();
+            if (!button.isActive()) sprite = selectedOrder.getDisabledIcon();
+            else if (button.isHovered()) sprite = selectedOrder.getHoverIcon();
+
+            context.blit(
+                    WIDGETS,
+                    button.getX() + (button.width() - sprite.width()) / 2,
+                    button.getY() + (button.height() - sprite.height()) / 2,
+                    sprite.u(),
+                    sprite.v(),
+                    sprite.width(),
+                    sprite.height(),
+                    widgetSheetWidth,
+                    widgetsSheetHeight
+            );
         });
-        order.tooltip(List.of(
-                Component.translatable("screen.transpo.transfer_order.title"),
-                Component.literal("   ").append(Component.translatable("screen.transpo.transfer_order.round_robin.name").withStyle(ChatFormatting.GRAY)),
-                Component.literal("> ").append(Component.translatable("screen.transpo.transfer_order.fill_first.name")).withStyle(ChatFormatting.YELLOW),
-                Component.literal("   ").append(Component.translatable("screen.transpo.transfer_order.nearest_first.name").withStyle(ChatFormatting.GRAY)),
-                Component.literal("   ").append(Component.translatable("screen.transpo.transfer_order.random.name").withStyle(ChatFormatting.GRAY)),
-                Component.translatable("screen.transpo.transfer_order.fill_first.desc").withStyle(ChatFormatting.AQUA),
-                Component.translatable("screen.transpo.transfer_order.prompt.left").withStyle(style -> style.withColor(0x7A7A7A)),
-                Component.translatable("screen.transpo.transfer_order.prompt.right").withStyle(style -> style.withColor(0x7A7A7A))
-        ));
+
+        setSelectedOrder(selectedOrder, order);
+        order.mouseDown().subscribe((mouseX, mouseY, mouseButtonId) -> {
+            if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                UISounds.playButtonSound();
+                setSelectedOrder(selectedOrder.next(), order);
+                return true;
+            } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                UISounds.playButtonSound();
+                setSelectedOrder(selectedOrder.previous(), order);
+                return true;
+            } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+                UISounds.playButtonSound();
+                setSelectedOrder(TransferOrder.ROUND_ROBIN, order);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void setSelectedOrder(TransferOrder order, ButtonComponent button) {
+        this.selectedOrder = order;
+        button.tooltip(buildTransferOrderTooltip());
+    }
+
+    private List<Component> buildTransferOrderTooltip() {
+        ArrayList<Component> tooltip = new ArrayList<>();
+        tooltip.add(Component.translatable("screen.transpo.transfer_order.title"));
+        for (TransferOrder order : TransferOrder.values()) {
+            if (order == selectedOrder) {
+                tooltip.add(Component.literal("> ").append(order.displayName()).withStyle(ChatFormatting.YELLOW));
+            } else {
+                tooltip.add(Component.literal("   ").append(order.displayName()).withStyle(ChatFormatting.GRAY));
+            }
+        }
+        tooltip.add(selectedOrder.description().withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.middle").withStyle(style -> style.withColor(0x7A7A7A)));
+        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.left").withStyle(style -> style.withColor(0x7A7A7A)));
+        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.right").withStyle(style -> style.withColor(0x7A7A7A)));
+        return tooltip;
     }
 
     @Override

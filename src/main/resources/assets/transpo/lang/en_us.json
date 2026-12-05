@@ -13,6 +13,7 @@
   "screen.transpo.item_network_controller.input.desc": "Input: items enter the linked network",
   "screen.transpo.item_network_controller.output": "Output",
   "screen.transpo.item_network_controller.output.desc": "Output: items leave the linked network",
+  "screen.transpo.transfer_order.prompt.middle": "Middle-click: reset",
   "screen.transpo.transfer_order.prompt.left": "Left-click: next",
   "screen.transpo.transfer_order.prompt.right": "Right-click: previous",
   "screen.transpo.transfer_order.round_robin.name": "Round Robin",
