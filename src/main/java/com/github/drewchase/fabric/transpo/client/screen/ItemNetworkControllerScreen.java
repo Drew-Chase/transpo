@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import io.wispforest.owo.ui.base.BaseUIModelHandledScreen;
@@ -33,19 +34,15 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private static final int widgetsSheetHeight = 303;
     private static final ResourceLocation WIDGETS = Transpo.id("textures/gui/widgets.png");
 
-    private static final int MODE_INPUT_COLOR = 0x2350A8;
-    private static final int MODE_OUTPUT_COLOR = 0xA35A0E;
-    private static final int TOGGLE_ACTIVE_TEXT = 0xFFFFFF;
-    private static final int TOGGLE_INACTIVE_TEXT = 0xC8C8C8;
     private static final int TOGGLE_TEXT_OFFSET = 8;
 
-    // Client-only for now: resets when the screen reopens. The real mode will live on the block.
-    private boolean inputMode = true;
+    private ControllerMode mode = ControllerMode.INPUT;
     private TransferOrder selectedOrder = TransferOrder.ROUND_ROBIN;
 
     private FlowLayout modeLine;
     private TextureComponent modeLineArrow;
     private LabelComponent modeLineLabel;
+    private ButtonComponent orderButton;
 
     public ItemNetworkControllerScreen(ItemNetworkControllerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, FlowLayout.class, Transpo.id("item_network_controller"));
@@ -67,75 +64,58 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         assert input != null;
         assert output != null;
 
-        input.renderer(toggleSegmentRenderer(true));
-        output.renderer(toggleSegmentRenderer(false));
-        input.onPress(b -> setInputMode(true));
-        output.onPress(b -> setInputMode(false));
+        input.renderer(toggleSegmentRenderer(ControllerMode.INPUT));
+        output.renderer(toggleSegmentRenderer(ControllerMode.OUTPUT));
+        input.onPress(b -> applyMode(ControllerMode.INPUT));
+        output.onPress(b -> applyMode(ControllerMode.OUTPUT));
 
         updateModeLine();
     }
 
-    private ButtonComponent.Renderer toggleSegmentRenderer(boolean inputSide) {
-        Component text = Component.translatable(inputSide
-                ? "screen.transpo.item_network_controller.input"
-                : "screen.transpo.item_network_controller.output");
+    private ButtonComponent.Renderer toggleSegmentRenderer(ControllerMode side) {
 
         return (context, button, delta) -> {
-            boolean active = inputMode == inputSide;
 
-            if (active) {
-                int segmentU = inputSide ? 0 : 54; // mode_input_active / mode_output_active
-                context.blit(WIDGETS, button.getX() - 1, button.getY(), segmentU, 218, 52, 16, widgetSheetWidth, widgetsSheetHeight);
+            if (mode.equals(side)) {
+                Sprite background = side.background();
+                context.blit(WIDGETS, button.getX() - 1, button.getY(), background.u(), background.v(), background.width(), background.height(), widgetSheetWidth, widgetsSheetHeight);
             }
 
-            int arrowU, arrowV, arrowWidth, arrowHeight;
-            if (active) {
-                arrowU = inputSide ? 250 : 0;   // arrow_in_white / arrow_out_white
-                arrowV = inputSide ? 277 : 287;
-                arrowWidth = 6;
-                arrowHeight = 8;
-            } else {
-                arrowU = inputSide ? 33 : 40;   // arrow_in_inactive / arrow_out_inactive
-                arrowV = 287;
-                arrowWidth = 5;
-                arrowHeight = 7;
-            }
+            Sprite arrow = side.arrow(mode);
 
             Font font = Minecraft.getInstance().font;
-            int groupWidth = TOGGLE_TEXT_OFFSET + font.width(text);
+            Component name = side.displayName();
+            int groupWidth = TOGGLE_TEXT_OFFSET + font.width(name);
             int arrowX = button.getX() + (button.width() - groupWidth + 2) / 2;
             int y = button.getY() + 4;
 
-            context.blit(WIDGETS, arrowX, y, arrowU, arrowV, arrowWidth, arrowHeight, widgetSheetWidth, widgetsSheetHeight);
-            context.drawString(font, text, arrowX + TOGGLE_TEXT_OFFSET, y,
-                    active ? TOGGLE_ACTIVE_TEXT : TOGGLE_INACTIVE_TEXT, true);
+            context.blit(WIDGETS, arrowX, y, arrow.u(), arrow.v(), arrow.width(), arrow.height(), widgetSheetWidth, widgetsSheetHeight);
+            context.drawString(font, name, arrowX + TOGGLE_TEXT_OFFSET, y, mode.activeTextColor(side), true);
         };
     }
 
-    private void setInputMode(boolean inputMode) {
-        if (this.inputMode == inputMode) return;
-        this.inputMode = inputMode;
+    private void applyMode(ControllerMode newMode) {
+        if (this.mode.equals(newMode)) return;
+        this.mode = newMode;
         updateModeLine();
     }
 
     private void updateModeLine() {
-        int arrowU = inputMode ? 47 : 54; // arrow_in_text / arrow_out_text
-        TextureComponent arrow = Components.texture(WIDGETS, arrowU, 287, 5, 7, widgetSheetWidth, widgetsSheetHeight);
+        Sprite arrowSprite = mode.coloredArrow();
+        TextureComponent arrow = Components.texture(WIDGETS, arrowSprite.u(), arrowSprite.v(), arrowSprite.width(), arrowSprite.height(), widgetSheetWidth, widgetsSheetHeight);
         arrow.id("mode-line-arrow");
         modeLine.removeChild(modeLineArrow);
         modeLine.child(0, arrow);
         modeLineArrow = arrow;
 
-        modeLineLabel.text(Component.translatable(inputMode
-                ? "screen.transpo.item_network_controller.input.desc"
-                : "screen.transpo.item_network_controller.output.desc"));
-        modeLineLabel.color(Color.ofRgb(inputMode ? MODE_INPUT_COLOR : MODE_OUTPUT_COLOR));
+        modeLineLabel.text(mode.desc());
+        modeLineLabel.color(Color.ofRgb(mode.color()));
     }
 
     private void buildTransferOrderButton(FlowLayout rootComponent) {
-        ButtonComponent order = rootComponent.childById(ButtonComponent.class, "transfer-order");
-        assert order != null;
-        order.renderer((context, button, delta) -> {
+        orderButton = rootComponent.childById(ButtonComponent.class, "transfer-order");
+        assert orderButton != null;
+        orderButton.renderer((context, button, delta) -> {
             ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
             Sprite sprite = selectedOrder.getIcon();
             if (!button.isActive()) sprite = selectedOrder.getDisabledIcon();
@@ -154,28 +134,25 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
             );
         });
 
-        setSelectedOrder(selectedOrder, order);
-        order.mouseDown().subscribe((mouseX, mouseY, mouseButtonId) -> {
-            if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        setSelectedOrder(selectedOrder);
+        orderButton.onPress(button -> setSelectedOrder(selectedOrder.next()));
+        orderButton.mouseDown().subscribe((mouseX, mouseY, mouseButtonId) -> {
+            if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 UISounds.playButtonSound();
-                setSelectedOrder(selectedOrder.next(), order);
-                return true;
-            } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                UISounds.playButtonSound();
-                setSelectedOrder(selectedOrder.previous(), order);
+                setSelectedOrder(selectedOrder.previous());
                 return true;
             } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
                 UISounds.playButtonSound();
-                setSelectedOrder(TransferOrder.ROUND_ROBIN, order);
+                setSelectedOrder(TransferOrder.ROUND_ROBIN);
                 return true;
             }
             return false;
         });
     }
 
-    private void setSelectedOrder(TransferOrder order, ButtonComponent button) {
+    private void setSelectedOrder(TransferOrder order) {
         this.selectedOrder = order;
-        button.tooltip(buildTransferOrderTooltip());
+        orderButton.tooltip(buildTransferOrderTooltip());
     }
 
     private List<Component> buildTransferOrderTooltip() {
