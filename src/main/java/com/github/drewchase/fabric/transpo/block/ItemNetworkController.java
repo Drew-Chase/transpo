@@ -23,19 +23,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class ItemNetworkController extends Block implements EntityBlock {
 
-    /**
-     * Matches the block model: plinth and step, four corner posts, and the cap with its item port.
-     * The open core (where the block entity renderer draws the item) is left out.
-     */
-    private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(0, 0, 0, 16, 2, 16),
-            Block.box(1, 2, 1, 15, 3, 15),
-            Block.box(1, 3, 1, 3, 13, 3),
-            Block.box(13, 3, 1, 15, 13, 3),
-            Block.box(1, 3, 13, 3, 13, 15),
-            Block.box(13, 3, 13, 15, 13, 15),
-            Block.box(0, 13, 0, 16, 15, 16),
-            Block.box(4, 15, 4, 12, 16, 12));
+    private static final VoxelShape SHAPE = Shapes.block();
 
     public ItemNetworkController(Properties properties) {
         super(properties);
