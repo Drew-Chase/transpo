@@ -13,6 +13,26 @@
         {
           "condition": "minecraft:survives_explosion"
         }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_state",
+          "block": "transpo:item_network_controller_block",
+          "properties": [
+            "mode"
+          ]
+        },
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "source": "TransferOrder",
+              "target": "BlockEntityTag.TransferOrder",
+              "op": "replace"
+            }
+          ]
+        }
       ]
     }
   ]
