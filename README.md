@@ -68,7 +68,7 @@ Base package: `com.github.drewchase.fabric.transpo`
 
 | Package       | Contents                                                 |
 |---------------|----------------------------------------------------------|
-| `block`       | Block classes, such as `ItemNetworkController`           |
+| `block`       | Block classes, such as `ItemNetworkControllerBlock`           |
 | `menu`        | Server-side container menus                              |
 | `client`      | Client entrypoint, screens, HUD, keybinds, and renderers |
 | `registry`    | Block, item, and menu registration                       |

@@ -1,6 +1,9 @@
 {
 	"variants": {
-		"": {
+		"mode=input": {
+			"model": "transpo:block/item_network_controller_block"
+		},
+		"mode=output": {
 			"model": "transpo:block/item_network_controller_block"
 		}
 	}
