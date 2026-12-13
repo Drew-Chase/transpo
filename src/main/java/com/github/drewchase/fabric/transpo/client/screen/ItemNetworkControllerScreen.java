@@ -24,6 +24,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import org.lwjgl.glfw.GLFW;
 
+import static com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu.ORDER_BUTTON_OFFSET;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,8 +68,8 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
 
         input.renderer(toggleSegmentRenderer(ControllerMode.INPUT));
         output.renderer(toggleSegmentRenderer(ControllerMode.OUTPUT));
-        input.onPress(b -> applyMode(ControllerMode.INPUT));
-        output.onPress(b -> applyMode(ControllerMode.OUTPUT));
+        input.onPress(b -> sendMode(ControllerMode.INPUT));
+        output.onPress(b -> sendMode(ControllerMode.OUTPUT));
 
         updateModeLine();
     }
@@ -99,6 +101,17 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         this.mode = newMode;
         updateModeLine();
     }
+
+    private void sendMode(ControllerMode mode) {
+        if (minecraft == null || minecraft.gameMode == null) return;
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, mode.ordinal());
+    }
+
+    private void sendOrder(TransferOrder order) {
+        if (minecraft == null || minecraft.gameMode == null) return;
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, order.ordinal() + ORDER_BUTTON_OFFSET);
+    }
+
 
     private void updateModeLine() {
         Sprite arrowSprite = mode.coloredArrow();
@@ -134,16 +147,16 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
             );
         });
 
-        setSelectedOrder(selectedOrder);
-        orderButton.onPress(button -> setSelectedOrder(selectedOrder.next()));
+        orderButton.tooltip(buildTransferOrderTooltip());
+        orderButton.onPress(button -> sendOrder(selectedOrder.next()));
         orderButton.mouseDown().subscribe((mouseX, mouseY, mouseButtonId) -> {
             if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 UISounds.playButtonSound();
-                setSelectedOrder(selectedOrder.previous());
+                sendOrder(selectedOrder.previous());
                 return true;
             } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
                 UISounds.playButtonSound();
-                setSelectedOrder(TransferOrder.ROUND_ROBIN);
+                sendOrder(TransferOrder.ROUND_ROBIN);
                 return true;
             }
             return false;
@@ -151,6 +164,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     }
 
     private void setSelectedOrder(TransferOrder order) {
+        if (this.selectedOrder.equals(order))return;
         this.selectedOrder = order;
         orderButton.tooltip(buildTransferOrderTooltip());
     }
@@ -175,5 +189,11 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
 
+    }
+
+    @Override
+    protected void containerTick() {
+        applyMode(menu.getMode());
+        setSelectedOrder(menu.getOrder());
     }
 }
