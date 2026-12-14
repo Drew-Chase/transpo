@@ -17,6 +17,7 @@ public class Transpo implements ModInitializer {
     @Override
     public void onInitialize() {
         TranspoRegistries.register();
+
     }
 
     public static ResourceLocation id(String path) {
