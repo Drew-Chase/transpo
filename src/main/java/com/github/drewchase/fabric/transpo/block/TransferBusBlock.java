@@ -93,7 +93,10 @@ public class TransferBusBlock extends Block implements EntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player player && level instanceof ServerLevel serverLevel) BusSystem.get(serverLevel.getServer()).claim(serverLevel, pos, player);
+        if (placer instanceof Player player && level instanceof ServerLevel serverLevel) {
+            BusSystem.get(serverLevel.getServer()).claim(serverLevel, pos, player);
+            PumpBlock.connect(serverLevel, pos, player);
+        }
     }
 
     @Override
@@ -117,7 +120,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.throughput." + kind.type().id(), Component.literal(NUMBER.format(tier.perSecond())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.throughput." + kind.type().id(), Component.literal(NUMBER.format(kind.perSecond(tier))).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
     }
 

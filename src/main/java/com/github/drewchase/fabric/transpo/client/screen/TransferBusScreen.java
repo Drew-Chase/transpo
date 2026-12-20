@@ -9,6 +9,9 @@ import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MemberActions;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
+import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
+import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.BusPackets.*;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
@@ -150,9 +153,9 @@ public class TransferBusScreen extends BaseOwoHandledScreen<FlowLayout, Transfer
         List<Component> held = new ArrayList<>();
         for (HeldItem item : next.waiting()) {
             waiting += item.amount();
-            held.add(Component.literal(item.amount() + "x ").append(BuiltInRegistries.ITEM.byId(item.item()).getDescription()));
+            held.add(Component.literal(kind().format(item.amount()) + " ").append(BuiltInRegistries.ITEM.byId(item.item()).getDescription()));
         }
-        heldLabel.text(Component.translatable(waiting > 0 ? "screen.transpo.transfer_bus.held.waiting" : "screen.transpo.transfer_bus.held", next.moving(), waiting));
+        heldLabel.text(Component.translatable(waiting > 0 ? "screen.transpo.transfer_bus.held.waiting" : "screen.transpo.transfer_bus.held", kind().format(next.moving()), kind().format(waiting)));
         heldLabel.color(Color.ofRgb(waiting > 0 ? Widgets.ERROR : MUTED_COLOR));
         held.add(0, Component.translatable(waiting > 0 ? "screen.transpo.transfer_bus.held.waiting.desc" : "screen.transpo.transfer_bus.held.desc"));
         heldLabel.tooltip(held);
@@ -163,6 +166,10 @@ public class TransferBusScreen extends BaseOwoHandledScreen<FlowLayout, Transfer
 
     public void show(BusMemberResult packet) {
         dialogs.each(MembersDialog.class, dialog -> dialog.show(MEMBERS, packet.name(), packet.result()));
+    }
+
+    private TransferKind<?> kind() {
+        return minecraft != null && minecraft.level != null && minecraft.level.getBlockState(menu.pos()).getBlock() instanceof TransferBusBlock bus ? bus.kind() : ItemTransferKind.INSTANCE;
     }
 
     public BusAccess access() {

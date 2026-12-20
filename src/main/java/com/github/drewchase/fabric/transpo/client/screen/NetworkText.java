@@ -15,6 +15,7 @@ import java.util.Locale;
 @Environment(EnvType.CLIENT)
 public final class NetworkText {
     static final String KEY = "screen.transpo.item_network_controller.";
+    static String unit = "";
 
     private NetworkText() {
     }
@@ -40,7 +41,7 @@ public final class NetworkText {
         if (rate >= 10000) amount = String.format(Locale.ROOT, "%.1fk", rate / 1000);
         else if (rate >= 10 || rate == Math.round(rate)) amount = Integer.toString(Math.round(rate));
         else amount = String.format(Locale.ROOT, "%.1f", rate);
-        return of("rate.value", amount).getString();
+        return of("rate.value" + unit, amount).getString();
     }
 
     static String lastTransfer(int seconds) {

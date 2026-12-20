@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "transpo:block/fluid_pump_tier_2_vertical",
+      "x": 180
+    },
+    "facing=up": {
+      "model": "transpo:block/fluid_pump_tier_2_vertical"
+    },
+    "facing=north": {
+      "model": "transpo:block/fluid_pump_tier_2"
+    },
+    "facing=east": {
+      "model": "transpo:block/fluid_pump_tier_2",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "transpo:block/fluid_pump_tier_2",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "transpo:block/fluid_pump_tier_2",
+      "y": 270
+    }
+  }
+}

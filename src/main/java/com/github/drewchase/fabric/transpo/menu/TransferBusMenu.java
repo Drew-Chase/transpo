@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
-import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
@@ -104,7 +104,7 @@ public class TransferBusMenu extends AbstractContainerMenu {
         if (!BusSystem.loaded(level, neighbor)) return 0;
         Block block = level.getBlockState(neighbor).getBlock();
         if (block instanceof TransferBusBlock other) return other.kind() == bus.kind() ? Connection.BUS.ordinal() : 0;
-        if (block instanceof ItemNetworkControllerBlock) return Connection.CONTROLLER.ordinal();
+        if (block instanceof NetworkControllerBlock controller) return controller.type() == bus.kind().type() ? Connection.CONTROLLER.ordinal() : 0;
         TransferKind<?> kind = bus.kind();
         Direction face = side.getOpposite();
         if (!kind.supports(level, neighbor, face, FaceMode.IGNORE)) return 0;

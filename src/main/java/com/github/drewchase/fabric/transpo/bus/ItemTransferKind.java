@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
-import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -83,7 +83,7 @@ public final class ItemTransferKind implements TransferKind<ItemVariant> {
 
     @Override
     public void passed(ServerLevel level, BlockPos controller, ItemVariant resource) {
-        if (level.getBlockEntity(controller) instanceof ItemNetworkControllerBlockEntity blockEntity) blockEntity.display(resource.getItem());
+        if (level.getBlockEntity(controller) instanceof NetworkControllerBlockEntity blockEntity) blockEntity.display(resource.getItem());
     }
 
     @Override

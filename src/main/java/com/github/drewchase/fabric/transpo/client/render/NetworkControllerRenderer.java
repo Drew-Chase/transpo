@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
-import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
@@ -20,19 +20,19 @@ import net.minecraft.world.level.Level;
  * Draws the item passing through the controller as a slowly spinning, bobbing item in the open core.
  */
 @Environment(EnvType.CLIENT)
-public class ItemNetworkControllerRenderer implements BlockEntityRenderer<ItemNetworkControllerBlockEntity> {
+public class NetworkControllerRenderer implements BlockEntityRenderer<NetworkControllerBlockEntity> {
     private static final float SPIN_DEGREES_PER_TICK = 3.0F;
     private static final float BOB_AMPLITUDE = 0.04F;
     private static final float SCALE = 1.0F;
 
     private final ItemRenderer itemRenderer;
 
-    public ItemNetworkControllerRenderer(BlockEntityRendererProvider.Context context) {
+    public NetworkControllerRenderer(BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
     }
 
     @Override
-    public void render(ItemNetworkControllerBlockEntity blockEntity, float partialTick, PoseStack poseStack,
+    public void render(NetworkControllerBlockEntity blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
         ItemStack stack = blockEntity.getDisplayedItem();
         Level level = blockEntity.getLevel();

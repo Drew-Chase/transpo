@@ -19,9 +19,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class ItemNetworkControllerItem extends BlockItem {
+public class NetworkControllerItem extends BlockItem {
 
-    public ItemNetworkControllerItem(Block block, Properties properties) {
+    public NetworkControllerItem(Block block, Properties properties) {
         super(block, properties);
     }
 

@@ -1,0 +1,168 @@
+package com.github.drewchase.fabric.transpo.block;
+
+import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.FaceMode;
+import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.text.DecimalFormat;
+import java.util.List;
+
+public class PumpBlock extends Block implements EntityBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    private static final int[] RADIUS = {1, 5, 16, 64};
+    private static final int[] INTERVAL = {20, 4, 1, 1};
+    private static final int[] BLOCKS = {1, 1, 4, 64};
+    private static final int[] SCAN = {9, 1024, 4096, 16384};
+    private static final long[] BUFFER = {4, 16, 64, 1024};
+    private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
+
+    private final BusTier tier;
+
+    public PumpBlock(Properties properties, BusTier tier) {
+        super(properties);
+        this.tier = tier;
+        registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.DOWN));
+    }
+
+    public BusTier tier() {
+        return tier;
+    }
+
+    public int radius() {
+        return RADIUS[tier.ordinal()];
+    }
+
+    public int depth() {
+        return tier == BusTier.TIER_1 ? 1 : 2 * radius() + 1;
+    }
+
+    public int interval() {
+        return INTERVAL[tier.ordinal()];
+    }
+
+    public int blocks() {
+        return BLOCKS[tier.ordinal()];
+    }
+
+    public int scan() {
+        return SCAN[tier.ordinal()];
+    }
+
+    public long buffer() {
+        return BUFFER[tier.ordinal()] * FluidConstants.BUCKET;
+    }
+
+    public BoundingBox area(BlockPos pos, Direction facing) {
+        int r = radius();
+        Direction.Axis axis = facing.getAxis();
+        int x = axis == Direction.Axis.X ? 0 : r;
+        int y = axis == Direction.Axis.Y ? 0 : r;
+        int z = axis == Direction.Axis.Z ? 0 : r;
+        BlockPos near = pos.relative(facing);
+        BlockPos far = pos.relative(facing, depth());
+        return BoundingBox.fromCorners(near.offset(-x, -y, -z), far.offset(x, y, z));
+    }
+
+    public Component size() {
+        int side = 2 * radius() + 1;
+        return Component.translatable("block.transpo.pump.size", side, side, depth());
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getNearestLookingDirection());
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new PumpBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide || type != TranspoRegistries.PUMP_BLOCK_ENTITY) return null;
+        return (world, pos, current, blockEntity) -> ((PumpBlockEntity) blockEntity).tick((ServerLevel) world, pos, current);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return player.getItemInHand(hand).isEmpty() ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!(level instanceof ServerLevel server) || !(placer instanceof Player player)) return;
+        for (Direction direction : Direction.values()) connect(server, pos.relative(direction), player);
+    }
+
+    public static void connect(ServerLevel level, BlockPos bus, Player player) {
+        if (!(level.getBlockState(bus).getBlock() instanceof TransferBusBlock block) || block.kind() != FluidTransferKind.INSTANCE) return;
+        BusSystem system = BusSystem.get(level.getServer());
+        if (!system.canUse(level, bus, player)) return;
+        for (Direction direction : Direction.values()) {
+            BlockState neighbor = level.getBlockState(bus.relative(direction));
+            if (!(neighbor.getBlock() instanceof PumpBlock) || neighbor.getValue(FACING) == direction.getOpposite()) continue;
+            if (system.mode(level, bus, direction) == FaceMode.IGNORE) system.setMode(level, bus, direction, FaceMode.PULL);
+        }
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.area", size().copy().withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.rate", Component.literal(NUMBER.format(blocks() * 20.0 / interval())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

@@ -1,9 +1,9 @@
 package com.github.drewchase.fabric.transpo.network;
 
 import com.github.drewchase.fabric.transpo.Transpo;
-import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
-import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
-import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.*;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
@@ -14,6 +14,7 @@ import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import io.wispforest.owo.network.OwoNetChannel;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.SharedConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -85,7 +86,7 @@ public final class ControllerNetworking {
         Item icon = icon(packet.icon());
         DyeColor color = color(packet.color());
         if (name == null || icon == null || color == null) return;
-        Network network = Network.create(viewer.player, TransferType.ITEM, name, icon, color, packet.isPublic());
+        Network network = Network.create(viewer.player, viewer.menu.type(), name, icon, color, packet.isPublic());
         viewer.networks().add(network);
         sync(viewer.player.server);
         CHANNEL.serverHandle(viewer.player).send(new NetworkCreated(network.getId()));
@@ -112,8 +113,8 @@ public final class ControllerNetworking {
         Network network = viewer.network(packet.id());
         if (network == null || !network.canLink(viewer.player)) return;
         viewer.menu.access().execute((level, pos) -> {
-            if (viewer.controls(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller ? controller : null)) {
-                ItemNetworkControllerBlock.link((ServerLevel) level, pos, network, viewer.player);
+            if (viewer.controls(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller ? controller : null)) {
+                NetworkControllerBlock.link((ServerLevel) level, pos, network, viewer.player);
             }
         });
         sync(viewer.player.server);
@@ -121,7 +122,7 @@ public final class ControllerNetworking {
 
     private static void unlink(UnlinkNetwork packet, Viewer viewer) {
         viewer.menu.access().execute((level, pos) -> {
-            if (viewer.controls(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller ? controller : null)) {
+            if (viewer.controls(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller ? controller : null)) {
                 ControllerIndex.get(viewer.player.server).unlink(ControllerIndex.key((ServerLevel) level, pos));
             }
         });
@@ -177,7 +178,7 @@ public final class ControllerNetworking {
     private static void syncMembers(MinecraftServer server, Network network) {
         NetworkMembers members = members(network);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.containerMenu instanceof ItemNetworkControllerMenu && network.canEdit(player)) CHANNEL.serverHandle(player).send(members);
+            if (player.containerMenu instanceof NetworkControllerMenu && network.canEdit(player)) CHANNEL.serverHandle(player).send(members);
         }
     }
 
@@ -202,9 +203,9 @@ public final class ControllerNetworking {
         return ordinal < 0 || ordinal >= DyeColor.values().length ? null : DyeColor.byId(ordinal);
     }
 
-    private record Viewer(ServerPlayer player, ItemNetworkControllerMenu menu) {
+    private record Viewer(ServerPlayer player, NetworkControllerMenu menu) {
         static @Nullable Viewer of(ServerPlayer player) {
-            return !player.hasDisconnected() && player.containerMenu instanceof ItemNetworkControllerMenu menu && menu.stillValid(player) ? new Viewer(player, menu) : null;
+            return !player.hasDisconnected() && player.containerMenu instanceof NetworkControllerMenu menu && menu.stillValid(player) ? new Viewer(player, menu) : null;
         }
 
         TranspoNetworks networks() {
@@ -213,7 +214,7 @@ public final class ControllerNetworking {
 
         @Nullable Network network(UUID id) {
             Network network = networks().network(id);
-            return network != null && network.getType() == TransferType.ITEM ? network : null;
+            return network != null && network.getType() == menu.type() ? network : null;
         }
 
         @Nullable Network editable(UUID id) {
@@ -221,7 +222,7 @@ public final class ControllerNetworking {
             return network != null && network.canEdit(player) ? network : null;
         }
 
-        boolean controls(@Nullable ItemNetworkControllerBlockEntity controller) {
+        boolean controls(@Nullable NetworkControllerBlockEntity controller) {
             if (controller == null) return false;
             Network current = controller.getNetwork();
             return current == null || current.canLink(player);
@@ -254,7 +255,7 @@ public final class ControllerNetworking {
             if (linked != null) entries.add(entry(linked, index));
             for (Network network : networks().all()) {
                 if (entries.size() >= MAX_LISTED) break;
-                if (network != linked && network.getType() == TransferType.ITEM && network.canLink(player)) entries.add(entry(network, index));
+                if (network != linked && network.getType() == menu.type() && network.canLink(player)) entries.add(entry(network, index));
             }
             return new NetworkList(entries, Optional.ofNullable(linked).map(Network::getId), restricted);
         }
@@ -276,8 +277,9 @@ public final class ControllerNetworking {
             int tick = player.server.getTickCount();
             TranspoNetworks networks = networks();
             List<NetworkRate> rates = new ArrayList<>();
+            double unit = menu.type() == TransferType.FLUID ? FluidConstants.BUCKET : 1;
             for (NetworkEntry entry : list.networks()) {
-                float rate = (float) networks.stats().rate(entry.id(), tick);
+                float rate = (float) (networks.stats().rate(entry.id(), tick) / unit);
                 if (rate > 0) rates.add(new NetworkRate(entry.id(), rate));
             }
             int since = list.linked().map(id -> networks.stats().ticksSinceTransfer(id, tick)).orElse(-1);

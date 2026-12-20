@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
-import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -47,7 +47,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 public final class BusSystem {
-    private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE);
+    private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE);
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final long TICK_BUDGET_NANOS = 10_000_000;
     private static final int AUDITS_PER_TICK = 32;
@@ -338,7 +338,7 @@ public final class BusSystem {
     private static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         BusSystem system = get(level.getServer());
         if (state.getBlock() instanceof TransferBusBlock) return system.canUse(level, pos, player) || deny(player);
-        return !(state.getBlock() instanceof ItemNetworkControllerBlock) || system.canUseController(level, pos, player) || deny(player);
+        return !(state.getBlock() instanceof NetworkControllerBlock) || system.canUseController(level, pos, player) || deny(player);
     }
 
     public static boolean deny(Player player) {
@@ -437,7 +437,7 @@ public final class BusSystem {
         GlobalPos controller = controllerAudit.next();
         ServerLevel level = server.getLevel(controller.dimension());
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
-        if (chunk != null && !(chunk.getBlockState(controller.pos()).getBlock() instanceof ItemNetworkControllerBlock)) controllers.unlink(controller);
+        if (chunk != null && !(chunk.getBlockState(controller.pos()).getBlock() instanceof NetworkControllerBlock)) controllers.unlink(controller);
     }
 
     private static final class Audit {

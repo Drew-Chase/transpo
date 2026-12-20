@@ -9,7 +9,7 @@
                                 u="0" v="0" region-width="320" region-height="208"
                                 texture-width="320" texture-height="208"
                         />
-                        <label>
+                        <label id="title">
                             <text translate="true">screen.transpo.item_network_controller</text>
                             <color>#404040</color>
                             <shadow>false</shadow>
@@ -103,7 +103,7 @@
                                                 u="0" v="198" region-width="18" region-height="18"
                                                 texture-width="256" texture-height="303"
                                         />
-                                        <item>
+                                        <item id="empty-icon">
                                             <stack>minecraft:ender_pearl</stack>
                                             <margins>
                                                 <top>1</top>

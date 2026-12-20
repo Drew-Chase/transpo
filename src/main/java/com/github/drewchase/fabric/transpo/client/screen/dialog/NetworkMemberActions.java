@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.AddMember;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RemoveMember;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestMembers;
@@ -10,7 +10,7 @@ import net.fabricmc.api.Environment;
 import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
-record NetworkMemberActions(ItemNetworkControllerScreen screen, UUID list) implements MemberActions {
+record NetworkMemberActions(NetworkControllerScreen screen, UUID list) implements MemberActions {
     @Override
     public boolean editable() {
         return screen.canEdit(list);

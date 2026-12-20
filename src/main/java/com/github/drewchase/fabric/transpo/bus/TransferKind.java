@@ -37,6 +37,18 @@ public interface TransferKind<R> {
 
     Item icon(R resource);
 
+    default long unit() {
+        return 1;
+    }
+
+    default String format(long amount) {
+        return Long.toString(amount);
+    }
+
+    default double perSecond(BusTier tier) {
+        return amount(tier) * 20.0 / tier.interval() / unit();
+    }
+
     interface Endpoint<R> {
         Object2LongMap<R> contents(long limit, Predicate<R> filter);
 

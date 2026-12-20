@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.SearchBox;
@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 @Environment(EnvType.CLIENT)
 public final class IconPickerDialog extends ControllerDialog {
-    private final ItemNetworkControllerScreen screen;
+    private final NetworkControllerScreen screen;
     private static final int WIDTH = 224;
     private static final int HEIGHT = 184;
     private static final int COLUMNS = 11;
@@ -46,7 +46,7 @@ public final class IconPickerDialog extends ControllerDialog {
     private String count = "";
     private int shownOffset = -1;
 
-    IconPickerDialog(ItemNetworkControllerScreen screen, Item selected, Consumer<Item> onPick) {
+    IconPickerDialog(NetworkControllerScreen screen, Item selected, Consumer<Item> onPick) {
         super(shell("icon_picker", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of("picker.title"));
         this.screen = screen;
         this.onPick = onPick;

@@ -1,11 +1,14 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import io.wispforest.owo.ui.component.ItemComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.NetworkDialog;
-import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
@@ -38,14 +41,16 @@ import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import static com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu.ORDER_BUTTON_OFFSET;
+import static com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu.ORDER_BUTTON_OFFSET;
 
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
-public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout, ItemNetworkControllerMenu> {
+public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout, NetworkControllerMenu> {
 
     private static final int DISABLED = 0x66000000;
     private static final int TOGGLE_TEXT_OFFSET = 8;
@@ -74,8 +79,9 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private boolean loaded;
     private int secondsSinceTransfer = -1;
 
-    public ItemNetworkControllerScreen(ItemNetworkControllerMenu menu, Inventory inventory, Component title) {
+    public NetworkControllerScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, FlowLayout.class, Transpo.id("item_network_controller"));
+        NetworkText.unit = menu.type() == TransferType.ITEM ? "" : "." + menu.type().id();
         imageWidth = 320;
         imageHeight = 208;
     }
@@ -97,6 +103,8 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private void buildNetworks(FlowLayout rootComponent) {
         panel = rootComponent.childById(StackLayout.class, "panel");
         emptyState = rootComponent.childById(FlowLayout.class, "empty-state");
+        rootComponent.childById(LabelComponent.class, "title").text(title);
+        if (menu.type() == TransferType.FLUID) emptyState.childById(ItemComponent.class, "empty-icon").stack(new ItemStack(Items.WATER_BUCKET));
         linkButton = rootComponent.childById(ButtonComponent.class, "link");
         editButton = rootComponent.childById(ButtonComponent.class, "edit");
         assert panel != null;
@@ -189,6 +197,10 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
 
     public <R extends Record> void send(R packet) {
         ControllerNetworking.CHANNEL.clientHandle().send(packet);
+    }
+
+    public TransferType type() {
+        return menu.type();
     }
 
     public void open(ControllerDialog dialog) {
@@ -313,7 +325,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         modeLine.child(0, arrow);
         modeLineArrow = arrow;
 
-        modeLineLabel.text(mode.desc());
+        modeLineLabel.text(menu.type() == TransferType.ITEM ? mode.desc() : NetworkText.of(menu.type().id() + "." + mode.name().toLowerCase(Locale.ROOT) + ".desc"));
         modeLineLabel.color(Color.ofRgb(mode.color()));
     }
 

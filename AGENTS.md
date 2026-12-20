@@ -41,8 +41,14 @@ Current state (update this as features land):
 - `BusFilter` belongs to a bus and applies to its own pull and push sides only. It is saved in `BusGraph`.
 - `BusSystem.convert` changes tiers in place and keeps sides, order, filter, access, and cargo.
   `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.
-- The engine is generic over `TransferKind`. `ItemTransferKind` is the only implementation. Fluid, energy, player, and
-  entity transfer are target scope, not existing behavior.
+- The engine is generic over `TransferKind`. `ItemTransferKind` and `FluidTransferKind` implement it. Fluid amounts are
+  Fabric droplets (`FluidConstants.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
+  display. Energy, player, and entity transfer are target scope, not existing behavior.
+- `NetworkControllerBlock` serves every transfer type: the item and fluid controllers are two blocks with one block entity
+  type and one menu type, and the menu carries the `TransferType`. The registry IDs still say `item_network_controller`
+  so old saves load.
+- `TankBlock` and `PumpBlock` expose `FluidStorage.SIDED`. Pumps scan their area a slice per tick from a saved cursor and
+  skip unloaded chunks. `client/render/PumpAreaRenderer` draws pump areas, including through blocks.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
 

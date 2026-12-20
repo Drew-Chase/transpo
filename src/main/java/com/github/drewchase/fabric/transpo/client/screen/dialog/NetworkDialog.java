@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.CreateNetwork;
@@ -31,7 +32,7 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public final class NetworkDialog extends ControllerDialog {
-    private final ItemNetworkControllerScreen screen;
+    private final NetworkControllerScreen screen;
     private static final int WIDTH = 224;
     private static final int HEIGHT = 182;
     private static final int ICON_Y = 70;
@@ -48,7 +49,12 @@ public final class NetworkDialog extends ControllerDialog {
     };
 
     private final @Nullable NetworkEntry network;
-    private final ItemStack[] icons = Arrays.stream(DEFAULT_ICONS).map(ItemStack::new).toArray(ItemStack[]::new);
+    private static final Item[] FLUID_ICONS = {
+            Items.WATER_BUCKET, Items.LAVA_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET, Items.BUCKET,
+            Items.SPONGE, Items.PRISMARINE_SHARD, Items.MAGMA_CREAM, Items.HONEY_BOTTLE, Items.EXPERIENCE_BOTTLE
+    };
+
+    private final ItemStack[] icons;
     private final Component[] labels = {NetworkText.of("dialog.name"), NetworkText.of("dialog.icon"), NetworkText.of("dialog.color"), NetworkText.of("dialog.access")};
     private final Component publicLabel = NetworkText.of("public");
     private final Component privateLabel = NetworkText.of("private");
@@ -60,10 +66,13 @@ public final class NetworkDialog extends ControllerDialog {
     private DyeColor color = DyeColor.WHITE;
     private boolean isPublic = true;
 
-    public NetworkDialog(ItemNetworkControllerScreen screen, @Nullable NetworkEntry network) {
+    public NetworkDialog(NetworkControllerScreen screen, @Nullable NetworkEntry network) {
         super(shell("create_network", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
         this.screen = screen;
         this.network = network;
+        Item[] defaults = screen.type() == TransferType.FLUID ? FLUID_ICONS : DEFAULT_ICONS;
+        icons = Arrays.stream(defaults).map(ItemStack::new).toArray(ItemStack[]::new);
+        icon = defaults[0];
         name = addTextBox(LEFT, 36, 208, Network.MAX_NAME_LENGTH);
 
         ButtonComponent browse = addButton(Component.empty(), 198, ICON_Y, 18, 18, () -> screen.open(new IconPickerDialog(screen, icon, this::setIcon)));

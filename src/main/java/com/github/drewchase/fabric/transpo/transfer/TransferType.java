@@ -1,7 +1,8 @@
 package com.github.drewchase.fabric.transpo.transfer;
 
 public enum TransferType {
-    ITEM("item");
+    ITEM("item"),
+    FLUID("fluid");
 
     private final String id;
 

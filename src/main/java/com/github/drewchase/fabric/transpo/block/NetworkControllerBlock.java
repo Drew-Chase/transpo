@@ -1,7 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
-import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
-import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -15,7 +15,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -36,19 +40,26 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class ItemNetworkControllerBlock extends Block implements EntityBlock {
+public class NetworkControllerBlock extends Block implements EntityBlock {
 
     public static final EnumProperty<ControllerMode> MODE = EnumProperty.create("mode", ControllerMode.class);
     private static final VoxelShape SHAPE = Shapes.block();
 
-    public ItemNetworkControllerBlock(Properties properties) {
+    private final TransferType type;
+
+    public NetworkControllerBlock(Properties properties, TransferType type) {
         super(properties);
+        this.type = type;
         registerDefaultState(this.getStateDefinition().any().setValue(MODE, ControllerMode.INPUT));
+    }
+
+    public TransferType type() {
+        return type;
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ItemNetworkControllerBlockEntity(pos, state);
+        return new NetworkControllerBlockEntity(pos, state);
     }
 
     @Override
@@ -61,7 +72,22 @@ public class ItemNetworkControllerBlock extends Block implements EntityBlock {
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(new SimpleMenuProvider((syncId, inventory, p) -> new ItemNetworkControllerMenu(syncId, ContainerLevelAccess.create(level, blockPos)), Component.translatable("screen.transpo.item_network_controller")));
+            serverPlayer.openMenu(new ExtendedScreenHandlerFactory() {
+                @Override
+                public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
+                    buffer.writeEnum(type);
+                }
+
+                @Override
+                public @NotNull Component getDisplayName() {
+                    return Component.translatable("screen.transpo." + type.id() + "_network_controller");
+                }
+
+                @Override
+                public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
+                    return new NetworkControllerMenu(syncId, ContainerLevelAccess.create(level, blockPos), type);
+                }
+            });
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -72,12 +98,12 @@ public class ItemNetworkControllerBlock extends Block implements EntityBlock {
         CompoundTag tag = BlockItem.getBlockEntityData(stack);
         if (tag == null || !tag.hasUUID("NetworkId") || !(level instanceof ServerLevel serverLevel) || !(placer instanceof Player player)) return;
         Network network = TranspoNetworks.get(serverLevel.getServer()).network(tag.getUUID("NetworkId"));
-        if (network != null && network.canLink(player)) link(serverLevel, pos, network, player);
+        if (network != null && network.getType() == type && network.canLink(player)) link(serverLevel, pos, network, player);
     }
 
     public static boolean link(ServerLevel level, BlockPos pos, Network network, Player player) {
         BlockState state = level.getBlockState(pos);
-        if (!state.hasProperty(MODE) || !(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller)) return false;
+        if (!(state.getBlock() instanceof NetworkControllerBlock block) || block.type != network.getType() || !(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller)) return false;
         ControllerIndex.get(level.getServer()).link(ControllerIndex.key(level, pos), new ControllerLink(network.getId(), player.getUUID(), state.getValue(MODE), controller.getOrder()));
         return true;
     }
@@ -94,13 +120,13 @@ public class ItemNetworkControllerBlock extends Block implements EntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller) controller.syncDisplay();
+        if (level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) controller.syncDisplay();
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!newState.is(this) && level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller) {
+        if (!newState.is(this) && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) {
             controller.unlinkRemoved();
         }
         super.onRemove(state, level, pos, newState, moved);

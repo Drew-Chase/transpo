@@ -1,7 +1,8 @@
 package com.github.drewchase.fabric.transpo.menu;
 
-import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
-import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
@@ -17,24 +18,27 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class ItemNetworkControllerMenu extends AbstractContainerMenu {
+public class NetworkControllerMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final ContainerData data;
+    private final TransferType type;
     public static final int ORDER_BUTTON_OFFSET = 10;
 
     public @Nullable NetworkList sentList;
     public @Nullable NetworkRates sentRates;
     public boolean lookingUpPlayer;
 
-    public ItemNetworkControllerMenu(int syncId) {
-        super(TranspoRegistries.ITEM_NETWORK_CONTROLLER_MENU, syncId);
+    public NetworkControllerMenu(int syncId, TransferType type) {
+        super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
+        this.type = type;
         this.access = ContainerLevelAccess.NULL;
         this.data = new SimpleContainerData(2);
         addDataSlots(this.data);
     }
 
-    public ItemNetworkControllerMenu(int syncId, ContainerLevelAccess access) {
-        super(TranspoRegistries.ITEM_NETWORK_CONTROLLER_MENU, syncId);
+    public NetworkControllerMenu(int syncId, ContainerLevelAccess access, TransferType type) {
+        super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
+        this.type = type;
         this.access = access;
         this.data = new ContainerData() {
             @Override
@@ -42,9 +46,9 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
                 return switch (i) {
                     case 0 -> access.evaluate((level, pos) -> {
                         BlockState state = level.getBlockState(pos);
-                        return state.hasProperty(ItemNetworkControllerBlock.MODE) ? state.getValue(ItemNetworkControllerBlock.MODE).ordinal() : 0;
+                        return state.hasProperty(NetworkControllerBlock.MODE) ? state.getValue(NetworkControllerBlock.MODE).ordinal() : 0;
                     }, 0);
-                    case 1 -> access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity be ? be.getOrder().ordinal() : 0, 0);
+                    case 1 -> access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity be ? be.getOrder().ordinal() : 0, 0);
                     default -> 0;
                 };
             }
@@ -60,6 +64,14 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
             }
         };
         addDataSlots(this.data);
+    }
+
+    public TransferType type() {
+        return type;
+    }
+
+    private boolean controller(BlockState state) {
+        return state.getBlock() instanceof NetworkControllerBlock block && block.type() == type;
     }
 
     public ContainerLevelAccess access() {
@@ -84,7 +96,7 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK);
+        return access.evaluate((level, pos) -> controller(level.getBlockState(pos)) && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64, true);
     }
 
     @Override
@@ -92,8 +104,8 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
         if (access == ContainerLevelAccess.NULL) return false;
         return access.evaluate((level, pos) -> {
             BlockState current = level.getBlockState(pos);
-            if (!current.is(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK)) return false;
-            if (!(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity be)) return false;
+            if (!controller(current)) return false;
+            if (!(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity be)) return false;
             Network network = be.getNetwork();
             if (network != null && !network.canLink(player)) return false;
             if (id >= ORDER_BUTTON_OFFSET) {
@@ -104,7 +116,7 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
             } else {
                 ControllerMode mode = ControllerMode.fromOrdinal(id);
                 if (mode == null) return false;
-                level.setBlockAndUpdate(pos, current.setValue(ItemNetworkControllerBlock.MODE, mode));
+                level.setBlockAndUpdate(pos, current.setValue(NetworkControllerBlock.MODE, mode));
                 if (player instanceof ServerPlayer serverPlayer) ControllerNetworking.sync(serverPlayer.server);
                 return true;
             }

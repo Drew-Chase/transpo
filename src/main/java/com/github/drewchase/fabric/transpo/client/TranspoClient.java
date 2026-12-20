@@ -1,9 +1,14 @@
 package com.github.drewchase.fabric.transpo.client;
 
 import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
-import com.github.drewchase.fabric.transpo.client.render.ItemNetworkControllerRenderer;
+import com.github.drewchase.fabric.transpo.client.render.PumpAreaRenderer;
+import com.github.drewchase.fabric.transpo.client.render.TankRenderer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.level.block.Block;
+import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,12 +24,15 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public class TranspoClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(TranspoRegistries.ITEM_NETWORK_CONTROLLER_MENU, ItemNetworkControllerScreen::new);
+        MenuScreens.register(TranspoRegistries.NETWORK_CONTROLLER_MENU, NetworkControllerScreen::new);
         MenuScreens.register(TranspoRegistries.TRANSFER_BUS_MENU, TransferBusScreen::new);
-        BlockEntityRenderers.register(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK_ENTITY, ItemNetworkControllerRenderer::new);
+        BlockEntityRenderers.register(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
         ControllerClientNetworking.register();
         BusClientNetworking.register();
         ConversionHologram.register();
+        PumpAreaRenderer.register();
+        BlockEntityRenderers.register(TranspoRegistries.TANK_BLOCK_ENTITY, TankRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), TranspoRegistries.TANKS.toArray(Block[]::new));
     }
 }

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class ItemNetworkControllerBlockEntity extends BlockEntity {
+public class NetworkControllerBlockEntity extends BlockEntity {
     private static final int DISPLAY_INTERVAL = 20;
 
     private TransferOrder order = TransferOrder.ROUND_ROBIN;
@@ -30,8 +30,8 @@ public class ItemNetworkControllerBlockEntity extends BlockEntity {
     private ItemStack displayedItem = new ItemStack(Items.ENDER_PEARL);
     private long nextDisplaySync;
 
-    public ItemNetworkControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK_ENTITY, pos, state);
+    public NetworkControllerBlockEntity(BlockPos pos, BlockState state) {
+        super(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, pos, state);
     }
 
     public ItemStack getDisplayedItem() {

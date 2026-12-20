@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "transpo:block/fluid_transfer_bus_tier_1"
+    }
+  }
+}
