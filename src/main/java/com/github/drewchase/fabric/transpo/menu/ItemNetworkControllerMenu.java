@@ -2,20 +2,29 @@ package com.github.drewchase.fabric.transpo.menu;
 
 import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ItemNetworkControllerMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final ContainerData data;
     public static final int ORDER_BUTTON_OFFSET = 10;
+
+    public @Nullable NetworkList sentList;
+    public @Nullable NetworkRates sentRates;
+    public boolean lookingUpPlayer;
 
     public ItemNetworkControllerMenu(int syncId) {
         super(TranspoRegistries.ITEM_NETWORK_CONTROLLER_MENU, syncId);
@@ -96,6 +105,7 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
                 ControllerMode mode = ControllerMode.fromOrdinal(id);
                 if (mode == null) return false;
                 level.setBlockAndUpdate(pos, current.setValue(ItemNetworkControllerBlock.MODE, mode));
+                if (player instanceof ServerPlayer serverPlayer) ControllerNetworking.sync(serverPlayer.server);
                 return true;
             }
         }, false);

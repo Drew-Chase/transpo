@@ -1,0 +1,40 @@
+package com.github.drewchase.fabric.transpo.client.screen.dialog;
+
+import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
+import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.DeleteNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import io.wispforest.owo.ui.core.Surface;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.List;
+
+@Environment(EnvType.CLIENT)
+final class DeleteDialog extends ControllerDialog {
+    private final NetworkEntry network;
+    private final List<FormattedCharSequence> warning;
+
+    DeleteDialog(ItemNetworkControllerScreen screen, NetworkEntry network) {
+        super(screen, Surface.PANEL, 200, 82, NetworkText.of("dialog.delete.title", network.name()));
+        this.network = network;
+        warning = Widgets.font().split(NetworkText.of("dialog.delete.warning", network.inputs() + network.outputs()), 184);
+        addButton(NetworkText.of("cancel"), LEFT, 54, 90, 20, screen::closeDialog);
+        addButton(NetworkText.of("dialog.delete"), 102, 54, 90, 20, () -> screen.send(new DeleteNetwork(network.id())));
+    }
+
+    @Override
+    public boolean isStale() {
+        return !screen.canEdit(network.id());
+    }
+
+    @Override
+    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+        for (int i = 0; i < warning.size(); i++) {
+            context.drawString(Widgets.font(), warning.get(i), x + LEFT, y + 25 + 10 * i, Widgets.MUTED, false);
+        }
+    }
+}

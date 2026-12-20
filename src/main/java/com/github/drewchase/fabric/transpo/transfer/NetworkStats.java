@@ -24,7 +24,8 @@ public class NetworkStats {
         window.advance(tick);
         long total = 0;
         for (long bucket : window.buckets) total += bucket;
-        return (double) total / WINDOW_SECONDS;
+        total -= window.buckets[window.second % WINDOW_SECONDS];
+        return (double) total / (WINDOW_SECONDS - 1);
     }
 
     public int ticksSinceTransfer(UUID network, int tick) {
