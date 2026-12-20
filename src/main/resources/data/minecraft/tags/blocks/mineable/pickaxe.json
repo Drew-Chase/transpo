@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "transpo:item_network_controller_block"
+    "transpo:item_network_controller_block",
+    "transpo:item_transfer_bus_tier_1",
+    "transpo:item_transfer_bus_tier_2",
+    "transpo:item_transfer_bus_tier_3",
+    "transpo:item_transfer_bus_tier_4"
   ]
 }

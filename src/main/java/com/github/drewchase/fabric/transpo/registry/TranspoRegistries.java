@@ -2,16 +2,24 @@ package com.github.drewchase.fabric.transpo.registry;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
+import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.ItemNetworkControllerItem;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +27,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Central place where every block, item, block entity type, menu type, and creative tab is registered.
@@ -32,6 +44,8 @@ public final class TranspoRegistries {
     public static final Item ITEM_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "item_network_controller_block", new ItemNetworkControllerItem(ITEM_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
     public static final BlockEntityType<ItemNetworkControllerBlockEntity> ITEM_NETWORK_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "item_network_controller", BlockEntityType.Builder.of(ItemNetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK).build(null));
     public static final MenuType<ItemNetworkControllerMenu> ITEM_NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new MenuType<>((syncId, inventory) -> new ItemNetworkControllerMenu(syncId), FeatureFlags.VANILLA_SET));
+    public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
+    public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
     public static final CreativeModeTab MAIN_TAB =
             register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
                     FabricItemGroup.builder()
@@ -39,6 +53,7 @@ public final class TranspoRegistries {
                             .title(Component.translatable("itemGroup.transpo.main"))
                             .displayItems((parameters, output) -> {
                                 output.accept(ITEM_NETWORK_CONTROLLER_BLOCK_ITEM);
+                                ITEM_TRANSFER_BUSES.forEach(output::accept);
                             })
                             .build());
 
@@ -48,6 +63,13 @@ public final class TranspoRegistries {
     public static void register() {
         Transpo.LOGGER.debug("Registered Transpo content");
         TranspoCommands.registerCommands();
+        BusSystem.register();
+    }
+
+    private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {
+        Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK), kind, tier));
+        register(BuiltInRegistries.ITEM, path, new BlockItem(block, new Item.Properties()));
+        return block;
     }
 
     private static <T, R extends T> R register(Registry<T> registry, String path, R value) {
