@@ -6,13 +6,14 @@
 
 Transpo is a Fabric mod for Minecraft 1.20.1 and newer. It is a universal remote transfer system: it moves **items, fluids, energy, players, and entities** over long distances and between dimensions.
 
-> **Status:** early development. The Item Network Controller block, menu, and screen exist. The other controllers and the entity portal are designed but not yet implemented. See [Roadmap](#roadmap).
+> **Status:** early development. The Item Network Controller and the Item Transfer Bus work. The other controllers and the entity portal are designed but not yet implemented. See [Roadmap](#roadmap).
 
 ## Features
 
 Planned, and in progress where noted:
 
-- **Item Network Controller** (in progress): links a block to an item network and moves items in or out of it.
+- **Item Network Controller:** links a block to an item network and moves items in or out of it through buses.
+- **Item Transfer Bus:** four tiers of pipe that connect inventories and controllers. Right-click one to set each side to pull, push, or off. The slowest tier on a route sets its speed.
 - **Fluid Network Controller** (designed): the same model for fluids, measured in mB/t.
 - **Energy Network Controller** (designed): the same model for energy, measured in E/t.
 - **Universal Controller** (designed): one block with an item, fluid, and energy channel, each with its own network and mode, running at the same time.
@@ -69,6 +70,7 @@ Base package: `com.github.drewchase.fabric.transpo`
 | Package       | Contents                                                 |
 |---------------|----------------------------------------------------------|
 | `block`       | Block classes, such as `ItemNetworkControllerBlock`           |
+| `bus`         | Bus graph, routing, and the transfer engine              |
 | `menu`        | Server-side container menus                              |
 | `client`      | Client entrypoint, screens, HUD, keybinds, and renderers |
 | `registry`    | Block, item, and menu registration                       |
@@ -95,7 +97,8 @@ Note that these files are under `src/main/resources`, so they are packed into th
 
 ## Roadmap
 
-- [ ] Item Network Controller: linking, transfer, and transfer orders
+- [x] Item Network Controller: linking, transfer, and transfer orders
+- [x] Item Transfer Bus
 - [ ] Fluid and Energy Network Controllers
 - [ ] Universal Controller
 - [ ] Entity Portal, including energy cost and the allowed filter

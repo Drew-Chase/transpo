@@ -17,10 +17,15 @@ entities** over fast distances and between dimensions.
 Current state (update this as features land):
 
 - Mod ID `transpo`, base package `com.github.drewchase.fabric.transpo`.
-- The source is still the Fabric example-mod template. `Transpo` only logs a message,
-  `ExampleMixin` is an empty placeholder, and `TranspoDataGenerator` is empty. There is
-  no client entrypoint or client source set yet. The transfer system is not built yet,
-  so treat the features above as target scope, not existing behavior.
+- The Item Network Controller is complete: players create, edit, link, and delete networks, and manage access
+  (public, or private with a player list).
+- The Item Transfer Bus has four tiers. `bus/` holds the engine: `BusGraph` (buses per dimension), `BusRouter`
+  (saved routes), and `TransferEngine` (scheduling and in-flight cargo). All three are `SavedData`, so they work while
+  chunks are unloaded.
+- The engine is generic over `TransferKind`. `ItemTransferKind` is the only implementation. Fluid, energy, player, and
+  entity transfer are target scope, not existing behavior.
+- `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
+- `network/ControllerNetworking` validates every client request on the server.
 
 ## The Stack
 
@@ -67,10 +72,10 @@ Key files:
 
 - `src/main/java/com/github/drewchase/fabric/transpo/Transpo.java`: `main` entrypoint,
   `MOD_ID`, `LOGGER`, `id()`
-- `src/main/java/com/github/drewchase/fabric/transpo/TranspoDataGenerator.java`:
-  `fabric-datagen` entrypoint
-- `src/main/java/com/github/drewchase/fabric/transpo/mixin/ExampleMixin.java`:
-  placeholder mixin on `MinecraftServer`
+- `registry/TranspoRegistries.java` (same package root): every block, item, menu, and event registration
+- `client/TranspoClient.java`: `client` entrypoint; all client-only code lives under `client/`
+- `bus/TransferEngine.java`, `bus/BusRouter.java`, `bus/BusGraph.java`: the transfer backend
+- `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`: saved networks and controller links
 - `src/main/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
 - `src/main/resources/transpo.mixins.json`: the mixin config
 - `build.gradle`, `settings.gradle`, `gradle.properties`: Loom, dependencies, Java
@@ -127,8 +132,7 @@ When reasoning about a change or answering a question about impact, work through
   HUD) out of anything a dedicated server can reach. If server code reaches a
   client-only class, the server fails with `NoClassDefFoundError`. Mark client-only
   classes with `@Environment(EnvType.CLIENT)` to make the intent explicit.
-- **Client setup**: No `client` entrypoint exists yet. Add one in `fabric.mod.json`
-  before you add client-only setup, and reach client code only from it.
+- **Client setup**: `client/TranspoClient` is the `client` entrypoint. Reach client code only from it.
 - **Test both sides**: Singleplayer runs the server inside the client JVM, so it hides
   dedicated-server failures. See Tooling Rules for the launch tasks.
 - **Operating systems**: Players run Minecraft on Windows, macOS, and Linux. Use
