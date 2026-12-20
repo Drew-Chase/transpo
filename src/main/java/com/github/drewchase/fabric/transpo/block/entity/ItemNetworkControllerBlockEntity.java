@@ -7,26 +7,60 @@ import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ItemNetworkControllerBlockEntity extends BlockEntity {
-    private static final ItemStack TEMPLATE_ITEM = new ItemStack(Items.ENDER_PEARL);
+    private static final int DISPLAY_INTERVAL = 20;
 
     private TransferOrder order = TransferOrder.ROUND_ROBIN;
     private @Nullable Network removedLink;
+    private ItemStack displayedItem = new ItemStack(Items.ENDER_PEARL);
+    private long nextDisplaySync;
 
     public ItemNetworkControllerBlockEntity(BlockPos pos, BlockState state) {
         super(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK_ENTITY, pos, state);
     }
 
     public ItemStack getDisplayedItem() {
-        return TEMPLATE_ITEM;
+        return displayedItem;
+    }
+
+    public void display(Item item) {
+        if (displayedItem.is(item) || !(level instanceof ServerLevel serverLevel)) return;
+        displayedItem = new ItemStack(item);
+        if (serverLevel.getBlockTicks().hasScheduledTick(worldPosition, getBlockState().getBlock())) return;
+        serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.max(1, nextDisplaySync - serverLevel.getGameTime()));
+    }
+
+    public void syncDisplay() {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        nextDisplaySync = serverLevel.getGameTime() + DISPLAY_INTERVAL;
+        serverLevel.getChunkSource().blockChanged(worldPosition);
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag() {
+        CompoundTag tag = super.getUpdateTag();
+        tag.putString("Displayed", BuiltInRegistries.ITEM.getKey(displayedItem.getItem()).toString());
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     public @Nullable Network getNetwork() {
@@ -57,6 +91,9 @@ public class ItemNetworkControllerBlockEntity extends BlockEntity {
         super.load(tag);
         TransferOrder loaded = TransferOrder.fromId(tag.getString("TransferOrder"));
         order = loaded != null ? loaded : TransferOrder.ROUND_ROBIN;
+        ResourceLocation displayed = ResourceLocation.tryParse(tag.getString("Displayed"));
+        Item item = displayed == null ? Items.AIR : BuiltInRegistries.ITEM.get(displayed);
+        if (item != Items.AIR) displayedItem = new ItemStack(item);
     }
 
     public void setOrder(TransferOrder order) {

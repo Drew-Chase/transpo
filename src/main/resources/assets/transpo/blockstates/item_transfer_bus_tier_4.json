@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "transpo:block/item_transfer_bus_tier_4"
+		}
+	}
+}
