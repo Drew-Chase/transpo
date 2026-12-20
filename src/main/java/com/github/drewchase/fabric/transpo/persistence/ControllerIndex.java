@@ -27,10 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class ControllerIndex extends SavedData {
     private final Map<GlobalPos, ControllerLink> links = new HashMap<>();
     private final Map<UUID, Set<GlobalPos>> byNetwork = new HashMap<>();
+    private BiConsumer<GlobalPos, UUID> listener = (pos, network) -> {
+    };
 
     public static ControllerIndex get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(ControllerIndex::load, ControllerIndex::new, "transpo_controllers");
@@ -42,6 +45,14 @@ public class ControllerIndex extends SavedData {
 
     public @Nullable ControllerLink get(GlobalPos pos) {
         return links.get(pos);
+    }
+
+    public void setListener(BiConsumer<GlobalPos, UUID> listener) {
+        this.listener = listener;
+    }
+
+    public Set<GlobalPos> positions() {
+        return Collections.unmodifiableSet(links.keySet());
     }
 
     public Set<GlobalPos> controllers(UUID network) {
@@ -106,6 +117,7 @@ public class ControllerIndex extends SavedData {
 
     private void changed(GlobalPos pos, UUID network) {
         setDirty();
+        listener.accept(pos, network);
     }
 
     @Override

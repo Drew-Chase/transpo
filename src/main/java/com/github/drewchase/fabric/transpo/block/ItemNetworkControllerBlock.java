@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -88,6 +89,12 @@ public class ItemNetworkControllerBlock extends Block implements EntityBlock {
         if (oldState.is(this) && level instanceof ServerLevel serverLevel) {
             ControllerIndex.get(serverLevel.getServer()).setMode(ControllerIndex.key(serverLevel, pos), state.getValue(MODE));
         }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller) controller.syncDisplay();
     }
 
     @Override
