@@ -1,58 +1,74 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
+import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.longs.LongArrays;
+import it.unimi.dsi.fastutil.longs.LongList;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 public final class BusSystem {
     private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE);
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final long TICK_BUDGET_NANOS = 10_000_000;
     private static final int AUDITS_PER_TICK = 32;
+    private static final int MAX_CONVERSIONS = 4096;
 
     private static @Nullable BusSystem instance;
 
     private final MinecraftServer server;
     private final ControllerIndex controllers;
+    private final TranspoNetworks networks;
     private final Map<ResourceKey<Level>, BusGraph> graphs = new HashMap<>();
     private final Map<ResourceKey<Level>, Audit> audits = new HashMap<>();
     private final Map<TransferType, TransferEngine<?>> engines = new EnumMap<>(TransferType.class);
     private final BusRouter router;
+    private Iterator<GlobalPos> controllerAudit = Collections.emptyIterator();
+    private boolean converting;
 
     private BusSystem(MinecraftServer server) {
         this.server = server;
         this.controllers = ControllerIndex.get(server);
-        TranspoNetworks networks = TranspoNetworks.get(server);
+        this.networks = TranspoNetworks.get(server);
         DimensionDataStorage storage = server.overworld().getDataStorage();
         for (ServerLevel level : server.getAllLevels()) loadGraph(level);
         router = storage.computeIfAbsent(tag -> {
@@ -70,6 +86,7 @@ public final class BusSystem {
     }
 
     public static void register() {
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !(level instanceof ServerLevel serverLevel) || mayBreak(serverLevel, pos, state, player));
         ServerLifecycleEvents.SERVER_STARTED.register(BusSystem::get);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> instance = null);
         ServerTickEvents.END_SERVER_TICK.register(server -> get(server).tick());
@@ -171,19 +188,22 @@ public final class BusSystem {
     public void place(ServerLevel level, BlockPos pos, TransferBusBlock block) {
         BusGraph graph = graph(level);
         long key = pos.asLong();
-        if (graph.node(key) != 0) return;
+        if (converting || graph.node(key) != 0) return;
         Set<UUID> touched = touchedNetworks(level.dimension(), pos);
         graph.place(key, block.kind().type(), block.tier(), !touched.isEmpty());
         touched.forEach(router::invalidate);
     }
 
     public void remove(ServerLevel level, BlockPos pos) {
+        if (converting) return;
         if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus) engine(bus).drop(level, bus);
         BusGraph graph = graph(level);
         long key = pos.asLong();
         if (graph.node(key) == 0) return;
         removeSources(level, graph, key);
+        BusFilter filter = graph.filter(key);
         graph.remove(key);
+        if (filter != null) Block.popResource(level, pos, filter.mesh());
     }
 
     private void removeSources(ServerLevel level, BusGraph graph, long pos) {
@@ -222,6 +242,143 @@ public final class BusSystem {
 
     public void setOrder(ServerLevel level, BlockPos pos, TransferOrder order) {
         graph(level).setOrder(pos.asLong(), order);
+    }
+
+    @Nullable BusFilter filter(Face face) {
+        BusGraph graph = graphs.get(face.dimension());
+        return graph == null ? null : graph.filter(face.bus().asLong());
+    }
+
+    public boolean converting() {
+        return converting;
+    }
+
+    public @Nullable BusFilter filter(ServerLevel level, BlockPos pos) {
+        return graph(level).filter(pos.asLong());
+    }
+
+    public @Nullable BusFilter setFilter(ServerLevel level, BlockPos pos, @Nullable BusFilter filter) {
+        BusFilter previous = graph(level).setFilter(pos.asLong(), filter);
+        for (Direction direction : DIRECTIONS) {
+            if (mode(level, pos, direction) == FaceMode.PULL) engines.get(BusGraph.type(graph(level).node(pos.asLong()))).wake(Face.ofBus(level.dimension(), pos, direction));
+        }
+        return previous;
+    }
+
+    public @Nullable Access access(ServerLevel level, BlockPos pos) {
+        return graph(level).access(pos.asLong());
+    }
+
+    public @Nullable Network attachedNetwork(ServerLevel level, BlockPos pos, @Nullable Player excluding) {
+        BusGraph graph = graph(level);
+        BusGraph.Line line = graph.lineAt(pos.asLong());
+        if (line == null) return null;
+        Network first = null;
+        for (long end : line.ends) {
+            if (!BusGraph.touchesController(graph.node(end))) continue;
+            for (UUID id : touchedNetworks(level.dimension(), BlockPos.of(end))) {
+                Network network = networks.network(id);
+                if (network == null) continue;
+                if (excluding != null && !network.canLink(excluding)) return network;
+                if (first == null) first = network;
+            }
+        }
+        return first;
+    }
+
+    public boolean canUse(ServerLevel level, BlockPos pos, Player player) {
+        Network network = attachedNetwork(level, pos, player);
+        if (network != null) return network.canLink(player);
+        Access access = access(level, pos);
+        return access == null || access.allows(player);
+    }
+
+    public boolean canEditAccess(ServerLevel level, BlockPos pos, Player player) {
+        Access access = access(level, pos);
+        return attachedNetwork(level, pos, null) == null && (access == null || access.canEdit(player));
+    }
+
+    public void editAccess(ServerLevel level, BlockPos pos, Player player, UnaryOperator<Access> edit) {
+        if (!canEditAccess(level, pos, player)) return;
+        Access current = access(level, pos);
+        Access changed = edit.apply(current == null ? Access.of(player) : current);
+        graph(level).setLineAccess(pos.asLong(), changed, access -> access == null || access.canEdit(player));
+    }
+
+    public void claim(ServerLevel level, BlockPos pos, Player player) {
+        BusGraph graph = graph(level);
+        if (graph.node(pos.asLong()) == 0) return;
+        Access inherited = null;
+        for (Direction direction : DIRECTIONS) {
+            long next = pos.relative(direction).asLong();
+            Access access = graph.access(next);
+            if (access == null || graph.lineAt(next) != graph.lineAt(pos.asLong())) continue;
+            if (inherited == null || inherited.isPublic()) inherited = access;
+        }
+        graph.setAccess(pos.asLong(), inherited == null ? Access.of(player) : inherited);
+    }
+
+    public static boolean mayConnect(ServerLevel level, BlockPos pos, boolean bus, @Nullable Player player) {
+        if (player == null) return true;
+        BusSystem system = get(level.getServer());
+        for (Direction direction : DIRECTIONS) {
+            BlockPos next = pos.relative(direction);
+            if (system.graph(level).node(next.asLong()) != 0 && !system.canUse(level, next, player)) return deny(player);
+            if (bus && !system.canUseController(level, next, player)) return deny(player);
+        }
+        return true;
+    }
+
+    private boolean canUseController(ServerLevel level, BlockPos pos, Player player) {
+        ControllerLink link = controllers.get(GlobalPos.of(level.dimension(), pos));
+        Network network = link == null ? null : networks.network(link.network());
+        return network == null || network.canLink(player);
+    }
+
+    private static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, Player player) {
+        BusSystem system = get(level.getServer());
+        if (state.getBlock() instanceof TransferBusBlock) return system.canUse(level, pos, player) || deny(player);
+        return !(state.getBlock() instanceof ItemNetworkControllerBlock) || system.canUseController(level, pos, player) || deny(player);
+    }
+
+    public static boolean deny(Player player) {
+        player.displayClientMessage(Component.translatable("message.transpo.private").withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
+    public int convertible(ServerLevel level, BlockPos pos, BusTier tier) {
+        BusGraph graph = graph(level);
+        BusGraph.Line line = graph.lineAt(pos.asLong());
+        if (line == null) return 0;
+        boolean upgrade = tier.ordinal() > BusGraph.tier(graph.node(pos.asLong()));
+        return upgrade ? line.count(0, tier.ordinal()) : line.count(tier.ordinal() + 1, BusTier.values().length);
+    }
+
+    public int[] convert(ServerLevel level, BlockPos origin, TransferBusBlock block, boolean wholeLine, int available, Player player) {
+        BusGraph graph = graph(level);
+        int[] replaced = new int[BusTier.values().length];
+        LongList found = graph.convertible(origin.asLong(), block.tier(), wholeLine ? Integer.MAX_VALUE : 1);
+        int remaining = Math.min(available, MAX_CONVERSIONS);
+        converting = true;
+        try {
+            for (int i = 0; i < found.size() && remaining > 0; i++) {
+                BlockPos pos = BlockPos.of(found.getLong(i));
+                if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null || !level.mayInteract(player, pos)) continue;
+                int node = graph.node(pos.asLong());
+                if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock old) || old.tier().ordinal() != BusGraph.tier(node)) continue;
+                if (!level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) continue;
+                graph.setTier(pos.asLong(), block.tier());
+                for (Direction direction : DIRECTIONS) {
+                    if (BusGraph.mode(node, direction) == FaceMode.PULL) engines.get(BusGraph.type(node)).add(Face.ofBus(level.dimension(), pos, direction), block.tier());
+                }
+                replaced[old.tier().ordinal()]++;
+                remaining--;
+            }
+        } finally {
+            converting = false;
+        }
+        graph.changed(graph.lineAt(origin.asLong()));
+        return replaced;
     }
 
     public boolean verify(ServerLevel level, BlockPos pos) {
@@ -265,8 +422,22 @@ public final class BusSystem {
     private void tick() {
         long now = server.overworld().getGameTime();
         long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
-        for (TransferEngine<?> engine : engines.values()) engine.tick(now, deadline);
+        int waiting = engines.size();
+        for (TransferEngine<?> engine : engines.values()) {
+            long start = System.nanoTime();
+            engine.tick(now, start + Math.max(0, deadline - start) / waiting--);
+        }
+        auditController();
         for (ServerLevel level : server.getAllLevels()) audits.computeIfAbsent(level.dimension(), key -> new Audit()).advance(this, level);
+    }
+
+    private void auditController() {
+        if (!controllerAudit.hasNext()) controllerAudit = List.copyOf(controllers.positions()).iterator();
+        if (!controllerAudit.hasNext()) return;
+        GlobalPos controller = controllerAudit.next();
+        ServerLevel level = server.getLevel(controller.dimension());
+        LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
+        if (chunk != null && !(chunk.getBlockState(controller.pos()).getBlock() instanceof ItemNetworkControllerBlock)) controllers.unlink(controller);
     }
 
     private static final class Audit {

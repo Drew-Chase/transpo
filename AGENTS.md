@@ -30,10 +30,21 @@ Current state (update this as features land):
 - The input bus owns the items it grabbed until they are delivered. `TransferBusBlockEntity` saves them as `Held` in its
   NBT, and the engine creates it only on buses that pull. Failed deliveries return to the source inventory, then wait in
   the bus. Breaking the bus drops them.
+- On arrival the engine checks that the route still exists, so cutting a line returns its cargo to the source.
+- One operation can fill several outputs of the same tier. `Target` reserves space per side, and its `credit` lets a line
+  keep its rate into a destination that is being emptied.
+- Chunk tickets only load chunks to `FULL`, and sources only pull in block-ticking chunks, so a line never keeps itself
+  loaded. The source bus and the destination stay loaded while cargo is moving.
+- `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits that network's access;
+  otherwise each bus has an `Access` in `BusGraph`, edited for the whole line. Placing, breaking, and changing buses are
+  all checked on the server.
+- `BusFilter` belongs to a bus and applies to its own pull and push sides only. It is saved in `BusGraph`.
+- `BusSystem.convert` changes tiers in place and keeps sides, order, filter, access, and cargo.
+  `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.
 - The engine is generic over `TransferKind`. `ItemTransferKind` is the only implementation. Fluid, energy, player, and
   entity transfer are target scope, not existing behavior.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
-- `network/ControllerNetworking` validates every client request on the server.
+- `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
 
 ## The Stack
 

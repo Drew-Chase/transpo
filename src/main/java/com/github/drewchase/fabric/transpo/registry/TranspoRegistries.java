@@ -11,6 +11,10 @@ import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.ItemNetworkControllerItem;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
+import com.github.drewchase.fabric.transpo.item.TransferBusItem;
+import com.github.drewchase.fabric.transpo.menu.FilterMenu;
+import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
@@ -21,8 +25,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -49,6 +53,8 @@ public final class TranspoRegistries {
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "transfer_bus", BlockEntityType.Builder.of(TransferBusBlockEntity::new, ITEM_TRANSFER_BUSES.toArray(Block[]::new)).build(null));
     public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
+    public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
+    public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     public static final CreativeModeTab MAIN_TAB =
             register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
                     FabricItemGroup.builder()
@@ -57,6 +63,7 @@ public final class TranspoRegistries {
                             .displayItems((parameters, output) -> {
                                 output.accept(ITEM_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ITEM_TRANSFER_BUSES.forEach(output::accept);
+                                output.accept(FILTER_MESH);
                             })
                             .build());
 
@@ -67,12 +74,14 @@ public final class TranspoRegistries {
         Transpo.LOGGER.debug("Registered Transpo content");
         TranspoCommands.registerCommands();
         ControllerNetworking.register();
+        BusNetworking.register();
         BusSystem.register();
+        FilterMeshItem.register();
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {
         Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK), kind, tier));
-        register(BuiltInRegistries.ITEM, path, new BlockItem(block, new Item.Properties()));
+        register(BuiltInRegistries.ITEM, path, new TransferBusItem(block, new Item.Properties()));
         return block;
     }
 

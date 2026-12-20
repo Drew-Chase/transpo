@@ -12,15 +12,19 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Predicate;
 
 public final class ItemTransferKind implements TransferKind<ItemVariant> {
     public static final ItemTransferKind INSTANCE = new ItemTransferKind();
@@ -82,20 +86,26 @@ public final class ItemTransferKind implements TransferKind<ItemVariant> {
         if (level.getBlockEntity(controller) instanceof ItemNetworkControllerBlockEntity blockEntity) blockEntity.display(resource.getItem());
     }
 
+    @Override
+    public boolean matches(BusFilter filter, ItemVariant resource) {
+        return filter.allows(resource.getItem());
+    }
+
+    @Override
+    public Item icon(ItemVariant resource) {
+        return resource.getItem();
+    }
+
     private record ItemEndpoint(BlockApiCache<Storage<ItemVariant>, Direction> cache, Direction side) implements Endpoint<ItemVariant> {
         @Override
-        public boolean exists() {
-            return cache.find(side) != null;
-        }
-
-        @Override
-        public Object2LongMap<ItemVariant> contents(long limit) {
+        public Object2LongMap<ItemVariant> contents(long limit, Predicate<ItemVariant> filter) {
             Storage<ItemVariant> storage = cache.find(side);
             if (storage == null || !storage.supportsExtraction()) return Object2LongMaps.emptyMap();
             Object2LongLinkedOpenHashMap<ItemVariant> contents = null;
             try (Transaction transaction = Transaction.openOuter()) {
                 for (StorageView<ItemVariant> view : storage.nonEmptyViews()) {
                     ItemVariant resource = view.getResource();
+                    if (!filter.test(resource)) continue;
                     long found = contents == null ? 0 : contents.getLong(resource);
                     if (found >= limit) continue;
                     long extracted = view.extract(resource, limit - found, transaction);
@@ -105,29 +115,6 @@ public final class ItemTransferKind implements TransferKind<ItemVariant> {
                 }
             }
             return contents == null ? Object2LongMaps.emptyMap() : contents;
-        }
-
-        @Override
-        public Object2LongMap<ItemVariant> accept(Object2LongMap<ItemVariant> offered, @Nullable Object2LongMap<ItemVariant> reserved, long limit) {
-            Storage<ItemVariant> storage = cache.find(side);
-            if (storage == null || !storage.supportsInsertion()) return Object2LongMaps.emptyMap();
-            Object2LongLinkedOpenHashMap<ItemVariant> accepted = null;
-            try (Transaction transaction = Transaction.openOuter()) {
-                if (reserved != null) {
-                    for (Object2LongMap.Entry<ItemVariant> entry : reserved.object2LongEntrySet()) {
-                        StorageUtil.tryInsertStacking(storage, entry.getKey(), entry.getLongValue(), transaction);
-                    }
-                }
-                for (Object2LongMap.Entry<ItemVariant> entry : offered.object2LongEntrySet()) {
-                    long inserted = StorageUtil.tryInsertStacking(storage, entry.getKey(), Math.min(limit, entry.getLongValue()), transaction);
-                    if (inserted <= 0) continue;
-                    if (accepted == null) accepted = new Object2LongLinkedOpenHashMap<>();
-                    accepted.put(entry.getKey(), inserted);
-                    limit -= inserted;
-                    if (limit <= 0) break;
-                }
-            }
-            return accepted == null ? Object2LongMaps.emptyMap() : accepted;
         }
 
         @Override
@@ -142,14 +129,9 @@ public final class ItemTransferKind implements TransferKind<ItemVariant> {
         }
 
         @Override
-        public long insert(ItemVariant resource, long amount) {
+        public long insert(ItemVariant resource, long amount, TransactionContext transaction) {
             Storage<ItemVariant> storage = cache.find(side);
-            if (storage == null) return 0;
-            try (Transaction transaction = Transaction.openOuter()) {
-                long inserted = StorageUtil.tryInsertStacking(storage, resource, amount, transaction);
-                transaction.commit();
-                return inserted;
-            }
+            return storage == null || !storage.supportsInsertion() ? 0 : StorageUtil.tryInsertStacking(storage, resource, amount, transaction);
         }
     }
 }

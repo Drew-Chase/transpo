@@ -1,15 +1,20 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -18,6 +23,11 @@ public class ItemNetworkControllerItem extends BlockItem {
 
     public ItemNetworkControllerItem(Block block, Properties properties) {
         super(block, properties);
+    }
+
+    @Override
+    protected boolean canPlace(@NotNull BlockPlaceContext context, @NotNull BlockState state) {
+        return super.canPlace(context, state) && (!(context.getLevel() instanceof ServerLevel level) || BusSystem.mayConnect(level, context.getClickedPos(), false, context.getPlayer()));
     }
 
     @Override

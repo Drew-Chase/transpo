@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -73,6 +74,23 @@ public final class BusRouter extends SavedData {
             sorted.sort(Comparator.comparingInt(node -> length(source, node)));
             return sorted;
         });
+    }
+
+    boolean reaches(Face source, Face target) {
+        BusGraph graph = graphs.get(source.dimension());
+        if (graph == null || graph.lineAt(source.bus().asLong()) == null) return false;
+        route(source);
+        Plan plan = plans.get(source);
+        if (plan.destinations == null) {
+            plan.destinations = new HashSet<>();
+            collect(plan.root, plan.destinations);
+        }
+        return plan.destinations.contains(target);
+    }
+
+    private static void collect(RouteNode node, Set<Face> destinations) {
+        if (node.face != null) destinations.add(node.face);
+        for (RouteNode child : node.children) collect(child, destinations);
     }
 
     int length(Face source, RouteNode destination) {
@@ -174,6 +192,7 @@ public final class BusRouter extends SavedData {
         private final Set<UUID> networks = new HashSet<>();
         private final Set<Face> sources = new HashSet<>();
         private final Map<Reach, Long2IntOpenHashMap> steps = new HashMap<>();
+        private @Nullable Set<Face> destinations;
         private final Map<BlockPos, List<RouteNode>> nearest = new HashMap<>();
 
         private Plan(TransferType type, BusGraph.Line start, RouteNode root) {

@@ -2,11 +2,15 @@ package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Predicate;
 
 public interface TransferKind<R> {
     TransferType type();
@@ -25,15 +29,19 @@ public interface TransferKind<R> {
 
     void passed(ServerLevel level, BlockPos controller, R resource);
 
+    default long amount(BusTier tier) {
+        return tier.amount();
+    }
+
+    boolean matches(BusFilter filter, R resource);
+
+    Item icon(R resource);
+
     interface Endpoint<R> {
-        boolean exists();
-
-        Object2LongMap<R> contents(long limit);
-
-        Object2LongMap<R> accept(Object2LongMap<R> offered, @Nullable Object2LongMap<R> reserved, long limit);
+        Object2LongMap<R> contents(long limit, Predicate<R> filter);
 
         long extract(R resource, long amount);
 
-        long insert(R resource, long amount);
+        long insert(R resource, long amount, TransactionContext transaction);
     }
 }

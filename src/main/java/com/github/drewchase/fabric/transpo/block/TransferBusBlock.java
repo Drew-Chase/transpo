@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -30,10 +31,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.text.DecimalFormat;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TransferBusBlock extends Block implements EntityBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
+
+    private static final Map<TransferKind<?>, TransferBusBlock[]> BLOCKS = new HashMap<>();
 
     private final TransferKind<?> kind;
     private final BusTier tier;
@@ -42,6 +47,11 @@ public class TransferBusBlock extends Block implements EntityBlock {
         super(properties);
         this.kind = kind;
         this.tier = tier;
+        BLOCKS.computeIfAbsent(kind, key -> new TransferBusBlock[BusTier.values().length])[tier.ordinal()] = this;
+    }
+
+    public static TransferBusBlock of(TransferKind<?> kind, BusTier tier) {
+        return BLOCKS.get(kind)[tier.ordinal()];
     }
 
     @Override
@@ -62,7 +72,12 @@ public class TransferBusBlock extends Block implements EntityBlock {
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
         if (level instanceof ServerLevel serverLevel) {
-            BusSystem.get(serverLevel.getServer()).verify(serverLevel, pos);
+            BusSystem system = BusSystem.get(serverLevel.getServer());
+            system.verify(serverLevel, pos);
+            if (!system.canUse(serverLevel, pos, player)) {
+                BusSystem.deny(player);
+                return InteractionResult.CONSUME;
+            }
             player.openMenu(new MenuFactory(serverLevel, pos, getName()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -76,9 +91,19 @@ public class TransferBusBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof Player player && level instanceof ServerLevel serverLevel) BusSystem.get(serverLevel.getServer()).claim(serverLevel, pos, player);
+    }
+
+    @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!newState.is(this) && level instanceof ServerLevel serverLevel) BusSystem.get(serverLevel.getServer()).remove(serverLevel, pos);
+        if (!newState.is(this) && level instanceof ServerLevel serverLevel) {
+            BusSystem system = BusSystem.get(serverLevel.getServer());
+            if (system.converting()) return;
+            system.remove(serverLevel, pos);
+        }
         super.onRemove(state, level, pos, newState, moved);
     }
 

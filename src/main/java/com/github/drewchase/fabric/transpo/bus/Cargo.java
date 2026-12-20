@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -28,6 +29,18 @@ public final class Cargo<R> {
         this.side = side;
         this.target = target;
         this.path = path;
+    }
+
+    Face source(BlockEntity bus) {
+        return Face.ofBus(bus.getLevel().dimension(), bus.getBlockPos(), side);
+    }
+
+    public boolean moving() {
+        return target != null;
+    }
+
+    public R resource() {
+        return resource;
     }
 
     public long amount() {
