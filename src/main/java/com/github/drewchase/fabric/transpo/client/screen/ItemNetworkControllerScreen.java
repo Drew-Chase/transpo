@@ -32,10 +32,8 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -61,12 +59,11 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private static final int TOGGLE_TEXT_OFFSET = 8;
 
     private ControllerMode mode = ControllerMode.INPUT;
-    private TransferOrder selectedOrder = TransferOrder.ROUND_ROBIN;
 
     private FlowLayout modeLine;
     private TextureComponent modeLineArrow;
     private LabelComponent modeLineLabel;
-    private ButtonComponent orderButton;
+    private OrderButton orderButton;
     private ButtonComponent inputButton;
     private ButtonComponent outputButton;
     private ButtonComponent linkButton;
@@ -100,7 +97,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
 
     @Override
     protected void build(FlowLayout rootComponent) {
-        buildTransferOrderButton(rootComponent);
+        orderButton = new OrderButton(rootComponent.childById(ButtonComponent.class, "transfer-order"), this::sendOrder);
         buildInputOutputToggle(rootComponent);
         buildNetworks(rootComponent);
     }
@@ -375,58 +372,6 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         modeLineLabel.color(Color.ofRgb(mode.color()));
     }
 
-    private void buildTransferOrderButton(FlowLayout rootComponent) {
-        orderButton = rootComponent.childById(ButtonComponent.class, "transfer-order");
-        assert orderButton != null;
-        orderButton.renderer((context, button, delta) -> {
-            ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
-            Sprite sprite = selectedOrder.getIcon();
-            if (!button.isActive()) sprite = selectedOrder.getDisabledIcon();
-            else if (button.isHovered()) sprite = selectedOrder.getHoverIcon();
-
-            Widgets.draw(context, sprite, button.getX() + (button.width() - sprite.width()) / 2, button.getY() + (button.height() - sprite.height()) / 2);
-        });
-
-        orderButton.tooltip(buildTransferOrderTooltip());
-        orderButton.onPress(button -> sendOrder(selectedOrder.next()));
-        orderButton.mouseDown().subscribe((mouseX, mouseY, mouseButtonId) -> {
-            if (!orderButton.active()) return false;
-            if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                UISounds.playButtonSound();
-                sendOrder(selectedOrder.previous());
-                return true;
-            } else if (mouseButtonId == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
-                UISounds.playButtonSound();
-                sendOrder(TransferOrder.ROUND_ROBIN);
-                return true;
-            }
-            return false;
-        });
-    }
-
-    private void setSelectedOrder(TransferOrder order) {
-        if (this.selectedOrder.equals(order))return;
-        this.selectedOrder = order;
-        orderButton.tooltip(buildTransferOrderTooltip());
-    }
-
-    private List<Component> buildTransferOrderTooltip() {
-        ArrayList<Component> tooltip = new ArrayList<>();
-        tooltip.add(Component.translatable("screen.transpo.transfer_order.title"));
-        for (TransferOrder order : TransferOrder.values()) {
-            if (order == selectedOrder) {
-                tooltip.add(Component.literal("> ").append(order.displayName()).withStyle(ChatFormatting.YELLOW));
-            } else {
-                tooltip.add(Component.literal("   ").append(order.displayName()).withStyle(ChatFormatting.GRAY));
-            }
-        }
-        tooltip.add(selectedOrder.description().withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.middle").withStyle(style -> style.withColor(0x7A7A7A)));
-        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.left").withStyle(style -> style.withColor(0x7A7A7A)));
-        tooltip.add(Component.translatable("screen.transpo.transfer_order.prompt.right").withStyle(style -> style.withColor(0x7A7A7A)));
-        return tooltip;
-    }
-
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
 
@@ -435,7 +380,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     @Override
     protected void containerTick() {
         applyMode(menu.getMode());
-        setSelectedOrder(menu.getOrder());
+        orderButton.select(menu.getOrder());
     }
 
     private record OpenDialog(ControllerDialog dialog, OwoUIAdapter<FlowLayout> adapter) {
