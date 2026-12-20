@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.item.ItemNetworkControllerItem;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.Registry;
@@ -48,6 +49,7 @@ public final class TranspoRegistries {
     public static void register() {
         Transpo.LOGGER.debug("Registered Transpo content");
         TranspoCommands.registerCommands();
+        ControllerNetworking.register();
     }
 
     private static <T, R extends T> R register(Registry<T> registry, String path, R value) {
