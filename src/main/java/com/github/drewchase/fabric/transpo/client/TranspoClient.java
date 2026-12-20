@@ -18,5 +18,6 @@ public class TranspoClient implements ClientModInitializer {
     public void onInitializeClient() {
         MenuScreens.register(TranspoRegistries.ITEM_NETWORK_CONTROLLER_MENU, ItemNetworkControllerScreen::new);
         BlockEntityRenderers.register(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK_ENTITY, ItemNetworkControllerRenderer::new);
+        ControllerClientNetworking.register();
     }
 }

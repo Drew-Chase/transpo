@@ -1,0 +1,189 @@
+package com.github.drewchase.fabric.transpo.client.screen.dialog;
+
+import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
+import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.CreateNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.UpdateNetwork;
+import com.github.drewchase.fabric.transpo.transfer.Network;
+import com.github.drewchase.fabric.transpo.transfer.Sprite;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import io.wispforest.owo.ui.util.UISounds;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.List;
+
+@Environment(EnvType.CLIENT)
+public final class NetworkDialog extends ControllerDialog {
+    private static final int WIDTH = 224;
+    private static final int HEIGHT = 182;
+    private static final int ICON_Y = 70;
+    private static final int ICON_STEP = 19;
+    private static final int COLOR_Y = 104;
+    private static final int COLOR_STEP = 13;
+    private static final int COLOR_SIZE = 11;
+    private static final int ACCESS_Y = 135;
+    private static final int ACCESS_STEP = 61;
+    private static final int HINT_X = 138;
+    private static final Item[] DEFAULT_ICONS = {
+            Items.HOPPER, Items.RAW_IRON, Items.IRON_INGOT, Items.WHEAT, Items.BLAZE_ROD,
+            Items.BONE, Items.COAL, Items.DIAMOND, Items.ENDER_PEARL, Items.REDSTONE
+    };
+
+    private final @Nullable NetworkEntry network;
+    private final ItemStack[] icons = Arrays.stream(DEFAULT_ICONS).map(ItemStack::new).toArray(ItemStack[]::new);
+    private final Component[] labels = {NetworkText.of("dialog.name"), NetworkText.of("dialog.icon"), NetworkText.of("dialog.color"), NetworkText.of("dialog.access")};
+    private final Component publicLabel = NetworkText.of("public");
+    private final Component privateLabel = NetworkText.of("private");
+    private final List<FormattedCharSequence> publicHint = Widgets.font().split(NetworkText.of("dialog.public_hint"), 80);
+    private final List<FormattedCharSequence> privateHint = Widgets.font().split(NetworkText.of("dialog.private_hint"), 80);
+    private final TextBoxComponent name;
+    private final ButtonComponent confirm;
+    private Item icon = Items.ENDER_PEARL;
+    private DyeColor color = DyeColor.WHITE;
+    private boolean isPublic = true;
+
+    public NetworkDialog(ItemNetworkControllerScreen screen, @Nullable NetworkEntry network) {
+        super(screen, shell("create_network", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
+        this.network = network;
+        name = addTextBox(LEFT, 36, 208, Network.MAX_NAME_LENGTH);
+
+        ButtonComponent browse = addButton(Component.empty(), 198, ICON_Y, 18, 18, () -> screen.open(new IconPickerDialog(screen, icon, this::setIcon)));
+        browse.renderer((context, button, delta) -> {
+            ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
+            Sprite sprite = button.isHoveredOrFocused() ? Widgets.BROWSE_HOVER : Widgets.BROWSE;
+            Widgets.draw(context, sprite, button.getX() + 5, button.getY() + 4);
+        });
+        browse.tooltip(List.of(NetworkText.of("dialog.browse"), NetworkText.of("dialog.browse.desc").copy().withStyle(ChatFormatting.GRAY)));
+
+        if (network == null) {
+            addButton(NetworkText.of("cancel"), LEFT, 158, 102, 20, screen::closeDialog);
+            confirm = addButton(NetworkText.of("dialog.create.confirm"), 114, 158, 102, 20, this::submit);
+        } else {
+            addButton(NetworkText.of("cancel"), LEFT, 158, 66, 20, screen::closeDialog);
+            addButton(NetworkText.of("dialog.delete"), 78, 158, 66, 20, () -> screen.open(new DeleteDialog(screen, network)));
+            confirm = addButton(NetworkText.of("dialog.save"), 148, 158, 68, 20, this::submit);
+            addButton(NetworkText.of("dialog.players"), HINT_X, ACCESS_Y - 1, 78, 18, () -> screen.open(new MembersDialog(screen, network)))
+                    .tooltip(NetworkText.of("dialog.players.desc"));
+            color = network.color();
+            isPublic = network.isPublic();
+            setIcon(BuiltInRegistries.ITEM.byId(network.icon()));
+        }
+        confirm.active(false);
+        name.onChanged().subscribe(value -> confirm.active(!value.isBlank()));
+    }
+
+    private void setIcon(Item icon) {
+        this.icon = icon;
+        for (ItemStack stack : icons) {
+            if (stack.is(icon)) return;
+        }
+        icons[icons.length - 1] = new ItemStack(icon);
+    }
+
+    @Override
+    public void opened() {
+        if (network != null) {
+            name.text(network.name());
+            name.moveCursorToEnd();
+        }
+        focus(name);
+    }
+
+    @Override
+    public boolean isStale() {
+        return network != null && !screen.canEdit(network.id());
+    }
+
+    @Override
+    public void submit() {
+        if (name.getValue().isBlank()) return;
+        ResourceLocation iconId = BuiltInRegistries.ITEM.getKey(icon);
+        screen.send(network == null
+                ? new CreateNetwork(name.getValue(), iconId, color.ordinal(), isPublic)
+                : new UpdateNetwork(network.id(), name.getValue(), iconId, color.ordinal(), isPublic));
+        screen.closeDialog();
+    }
+
+    @Override
+    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+        int[] labelY = {26, 60, 94, 124};
+        for (int i = 0; i < labels.length; i++) Widgets.text(context, labels[i], x + LEFT, y + labelY[i], Widgets.MUTED);
+
+        int hoveredIcon = iconAt(mouseX, mouseY);
+        for (int i = 0; i < icons.length; i++) {
+            int slotX = x + LEFT + i * ICON_STEP;
+            if (i == hoveredIcon) Widgets.draw(context, Widgets.SLOT_HOVER, slotX + 1, y + ICON_Y + 1);
+            if (icons[i].is(icon)) Widgets.draw(context, Widgets.SLOT_SELECTED, slotX - 1, y + ICON_Y - 1);
+            context.renderFakeItem(icons[i], slotX + 1, y + ICON_Y + 1);
+        }
+        Widgets.draw(context, Widgets.SWATCH_SELECTED, x + LEFT + color.ordinal() * COLOR_STEP - 2, y + COLOR_Y - 2);
+        drawAccess(context);
+    }
+
+    private void drawAccess(OwoUIDrawContext context) {
+        Font font = Widgets.font();
+        Widgets.draw(context, Widgets.ACCESS_ACTIVE, x + 9 + (isPublic ? 0 : ACCESS_STEP), y + ACCESS_Y);
+        context.drawCenteredString(font, publicLabel, x + 39, y + ACCESS_Y + 4, isPublic ? Widgets.WHITE : Widgets.INACTIVE);
+        int privateX = x + 70 + (ACCESS_STEP - font.width(privateLabel) - 8) / 2;
+        Widgets.draw(context, isPublic ? Widgets.LOCK_INACTIVE : Widgets.LOCK, privateX, y + ACCESS_Y + 5);
+        context.drawString(font, privateLabel, privateX + 8, y + ACCESS_Y + 4, isPublic ? Widgets.INACTIVE : Widgets.WHITE, true);
+        if (network != null) return;
+        List<FormattedCharSequence> hint = isPublic ? publicHint : privateHint;
+        for (int i = 0; i < hint.size(); i++) context.drawString(font, hint.get(i), x + HINT_X, y + ACCESS_Y + 9 * i, Widgets.MUTED, false);
+    }
+
+    @Override
+    protected boolean clicked(double mouseX, double mouseY) {
+        int clickedIcon = iconAt(mouseX, mouseY);
+        int clickedColor = colorAt(mouseX, mouseY);
+        if (clickedIcon >= 0) icon = icons[clickedIcon].getItem();
+        else if (clickedColor >= 0) color = DyeColor.byId(clickedColor);
+        else if (isInside(mouseX, mouseY, 9, ACCESS_Y, 2 * ACCESS_STEP, 16)) isPublic = mouseX < 9 + ACCESS_STEP;
+        else return false;
+        UISounds.playButtonSound();
+        return true;
+    }
+
+    @Override
+    protected List<Component> tooltipAt(int mouseX, int mouseY) {
+        int hoveredIcon = iconAt(mouseX, mouseY);
+        if (hoveredIcon >= 0) return List.of(icons[hoveredIcon].getHoverName());
+        int hoveredColor = colorAt(mouseX, mouseY);
+        if (hoveredColor >= 0) return List.of(Component.translatable("color.minecraft." + DyeColor.byId(hoveredColor).getName()));
+        if (network != null && isInside(mouseX, mouseY, 9, ACCESS_Y, 2 * ACCESS_STEP, 16)) {
+            return List.of(NetworkText.of(mouseX < 9 + ACCESS_STEP ? "dialog.public_hint" : "dialog.private_hint"));
+        }
+        return List.of();
+    }
+
+    private int iconAt(double mouseX, double mouseY) {
+        return cellAt(mouseX, mouseY, ICON_Y, ICON_STEP, 18, icons.length);
+    }
+
+    private static int colorAt(double mouseX, double mouseY) {
+        return cellAt(mouseX, mouseY, COLOR_Y, COLOR_STEP, COLOR_SIZE, DyeColor.values().length);
+    }
+
+    private static int cellAt(double mouseX, double mouseY, int y, int step, int size, int count) {
+        if (!isInside(mouseX, mouseY, LEFT, y, step * count, size)) return -1;
+        int offset = (int) mouseX - LEFT;
+        return offset % step < size ? offset / step : -1;
+    }
+}

@@ -68,6 +68,31 @@
                             <positioning type="absolute">210,6</positioning>
                         </flow-layout>
 
+                        <button id="new-network">
+                            <text>+</text>
+                            <sizing>
+                                <horizontal method="fixed">20</horizontal>
+                                <vertical method="fixed">18</vertical>
+                            </sizing>
+                            <positioning type="absolute">172,44</positioning>
+                        </button>
+                        <button id="link">
+                            <text translate="true">screen.transpo.item_network_controller.link</text>
+                            <sizing>
+                                <horizontal method="fixed">51</horizontal>
+                                <vertical method="fixed">20</vertical>
+                            </sizing>
+                            <positioning type="absolute">205,164</positioning>
+                        </button>
+                        <button id="edit">
+                            <text translate="true">screen.transpo.item_network_controller.edit</text>
+                            <sizing>
+                                <horizontal method="fixed">52</horizontal>
+                                <vertical method="fixed">20</vertical>
+                            </sizing>
+                            <positioning type="absolute">260,164</positioning>
+                        </button>
+
                         <!-- Empty Scrollview -->
                         <flow-layout id="empty-state" direction="vertical">
                             <children>
@@ -110,7 +135,7 @@
                                     </margins>
                                 </label>
 
-                                <button>
+                                <button id="create-network">
                                     <text translate="true">screen.transpo.item_network_controller.empty.scrollarea.cta</text>
                                     <sizing>
                                         <horizontal method="fixed">90</horizontal>
@@ -128,14 +153,6 @@
                             </sizing>
                             <horizontal-alignment>center</horizontal-alignment>
                         </flow-layout>
-
-                        <!-- Footer -->
-                        <label>
-                            <text translate="true">screen.transpo.item_network_controller.empty.footer</text>
-                            <color>#6B6B6B</color>
-                            <shadow>false</shadow>
-                            <positioning type="absolute">8,195</positioning>
-                        </label>
                     </children>
                     <sizing>
                         <horizontal method="fixed">320</horizontal>

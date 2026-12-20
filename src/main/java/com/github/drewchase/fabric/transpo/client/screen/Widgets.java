@@ -1,0 +1,107 @@
+package com.github.drewchase.fabric.transpo.client.screen;
+
+import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.Sprite;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
+
+@Environment(EnvType.CLIENT)
+public final class Widgets {
+    public static final ResourceLocation SHEET = Transpo.id("textures/gui/widgets.png");
+    public static final int SHEET_WIDTH = 256;
+    public static final int SHEET_HEIGHT = 303;
+
+    public static final int TEXT = 0x404040;
+    public static final int MUTED = 0x6B6B6B;
+    public static final int WHITE = 0xFFFFFF;
+    public static final int LIGHT = 0xE0E0E0;
+    public static final int INACTIVE = 0xC8C8C8;
+    public static final int ERROR = 0xA02020;
+    public static final int TRACK = 0xFF6E6E6E;
+
+    public static final Sprite ROW = new Sprite(0, 150, 170, 22);
+    public static final Sprite ROW_HOVER = new Sprite(0, 174, 170, 22);
+    public static final Sprite ROW_SELECTED = new Sprite(0, 76, 172, 24);
+    public static final Sprite CHEVRON_OPEN = new Sprite(46, 297, 5, 3);
+    public static final Sprite CHEVRON_CLOSED = new Sprite(21, 297, 3, 5);
+    public static final Sprite LOCK = new Sprite(0, 297, 5, 6);
+    public static final Sprite LOCK_DETAIL = new Sprite(7, 297, 5, 6);
+    public static final Sprite LOCK_INACTIVE = new Sprite(14, 297, 5, 6);
+    public static final Sprite DETAIL_DIVIDER = new Sprite(53, 297, 107, 2);
+    public static final Sprite DETAIL_SLOT = new Sprite(122, 0, 36, 36);
+    public static final Sprite SCROLL_THUMB = new Sprite(154, 218, 6, 16);
+    public static final Sprite SCROLL_THUMB_FULL = new Sprite(162, 218, 6, 16);
+    public static final Sprite SCROLL_THUMB_WIDE = new Sprite(144, 218, 8, 16);
+    public static final Sprite SEARCH = new Sprite(61, 287, 5, 7);
+    public static final Sprite BROWSE = new Sprite(16, 287, 6, 8);
+    public static final Sprite BROWSE_HOVER = new Sprite(8, 287, 6, 8);
+    public static final Sprite SLOT_HOVER = new Sprite(108, 218, 16, 16);
+    public static final Sprite SLOT_SELECTED = new Sprite(224, 174, 20, 20);
+    public static final Sprite SWATCH_SELECTED = new Sprite(170, 218, 15, 15);
+    public static final Sprite ACCESS_ACTIVE = new Sprite(156, 198, 61, 16);
+    public static final Sprite CROSS = new Sprite(118, 287, 6, 6);
+
+    private static final Sprite CHIP_INPUT = new Sprite(0, 265, 38, 10);
+    private static final Sprite CHIP_OUTPUT = new Sprite(40, 265, 38, 10);
+    private static final Sprite DOT_INPUT = new Sprite(34, 297, 4, 4);
+    private static final Sprite DOT_OUTPUT = new Sprite(40, 297, 4, 4);
+
+    private Widgets() {
+    }
+
+    public static Sprite chip(ControllerMode mode) {
+        return mode == ControllerMode.INPUT ? CHIP_INPUT : CHIP_OUTPUT;
+    }
+
+    public static Sprite dot(ControllerMode mode) {
+        return mode == ControllerMode.INPUT ? DOT_INPUT : DOT_OUTPUT;
+    }
+
+    public static void swatch(GuiGraphics context, DyeColor color, int x, int y) {
+        blit(context, 90 + 10 * color.ordinal(), 277, 8, 8, x, y, 8);
+    }
+
+    public static void draw(GuiGraphics context, Sprite sprite, int x, int y) {
+        blit(context, sprite.u(), sprite.v(), sprite.width(), sprite.height(), x, y, sprite.height());
+    }
+
+    public static void drawStretched(GuiGraphics context, Sprite sprite, int x, int y, int height) {
+        blit(context, sprite.u(), sprite.v(), sprite.width(), 2, x, y, 2);
+        blit(context, sprite.u(), sprite.v() + 2, sprite.width(), sprite.height() - 4, x, y + 2, height - 4);
+        blit(context, sprite.u(), sprite.v() + sprite.height() - 2, sprite.width(), 2, x, y + height - 2, 2);
+    }
+
+    public static void text(GuiGraphics context, Component text, int x, int y, int color) {
+        context.drawString(font(), text, x, y, color, false);
+    }
+
+    public static void text(GuiGraphics context, String text, int x, int y, int color) {
+        context.drawString(font(), text, x, y, color, false);
+    }
+
+    public static void textRight(GuiGraphics context, String text, int right, int y, int color) {
+        text(context, text, right - font().width(text), y, color);
+    }
+
+    public static String fit(String text, int width) {
+        Font font = font();
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+    }
+
+    public static Font font() {
+        return Minecraft.getInstance().font;
+    }
+
+    private static void blit(GuiGraphics context, int u, int v, int width, int height, int x, int y, int drawnHeight) {
+        RenderSystem.enableBlend();
+        context.blit(SHEET, x, y, width, drawnHeight, u, v, width, height, SHEET_WIDTH, SHEET_HEIGHT);
+    }
+}
