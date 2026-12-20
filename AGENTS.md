@@ -20,8 +20,11 @@ Current state (update this as features land):
 - The Item Network Controller is complete: players create, edit, link, and delete networks, and manage access
   (public, or private with a player list).
 - The Item Transfer Bus has four tiers. `bus/` holds the engine: `BusGraph` (buses per dimension), `BusRouter`
-  (saved routes), and `TransferEngine` (scheduling and in-flight cargo). All three are `SavedData`, so they work while
-  chunks are unloaded.
+  (saved routes), and `TransferEngine` (scheduling). The graph and routes are `SavedData`, so they work while chunks are
+  unloaded.
+- The input bus owns the items it grabbed until they are delivered. `TransferBusBlockEntity` saves them as `Held` in its
+  NBT, and the engine creates it only on buses that pull. Failed deliveries return to the source inventory, then wait in
+  the bus. Breaking the bus drops them.
 - The engine is generic over `TransferKind`. `ItemTransferKind` is the only implementation. Fluid, energy, player, and
   entity transfer are target scope, not existing behavior.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.

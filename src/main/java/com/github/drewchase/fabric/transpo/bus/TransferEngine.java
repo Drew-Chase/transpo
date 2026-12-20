@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -8,18 +9,12 @@ import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -30,14 +25,14 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.UUID;
 
-public final class TransferEngine<R> extends SavedData {
+public final class TransferEngine<R> {
     private static final TicketType<ChunkPos> TICKET = TicketType.create("transpo_transfer", Comparator.comparingLong(ChunkPos::toLong), 100);
     private static final int TICKET_REFRESH = 20;
     private static final int MAX_IDLE_DELAY = 20;
     private static final int LOADING_DELAY = 5;
     private static final int LOADING_TIMEOUT = 200;
     private static final int MAX_BACKOFF = 1200;
-    private static final int MAX_HOPS = 3;
+    private static final int MAX_HELD_DELAY = 100;
     private static final int UPKEEP_INTERVAL = 1200;
     private static final int SLEEP_CHECK_INTERVAL = 100;
 
@@ -48,10 +43,9 @@ public final class TransferEngine<R> extends SavedData {
     private final Map<Face, Source> sources = new HashMap<>();
     private final PriorityQueue<Source> polls = new PriorityQueue<>(Comparator.comparingLong(source -> source.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<List<Source>>> asleep = new HashMap<>();
-    private final PriorityQueue<Cargo<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(cargo -> cargo.due));
+    private final PriorityQueue<Arrival<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(arrival -> arrival.cargo.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<Target<R>>> targets = new HashMap<>();
     private final Map<Face, TransferKind.Endpoint<R>> endpoints = new HashMap<>();
-    private final ListTag unreadable = new ListTag();
     private long now;
 
     TransferEngine(BusSystem system, TransferKind<R> kind, TranspoNetworks networks) {
@@ -63,6 +57,33 @@ public final class TransferEngine<R> extends SavedData {
 
     public int inFlight() {
         return arrivals.size();
+    }
+
+    void attach(ServerLevel level, TransferBusBlockEntity bus) {
+        now = system.server().overworld().getGameTime();
+        for (Cargo<R> cargo : bus.held(kind)) {
+            if (cargo.queued) continue;
+            if (cargo.target != null) target(cargo.target).pending.addTo(cargo.resource, cargo.amount);
+            enqueue(level, bus, cargo, (int) Math.max(0, Math.min(MAX_BACKOFF, cargo.due - now)));
+        }
+    }
+
+    void detach(TransferBusBlockEntity bus) {
+        List<Cargo<R>> held = bus.held(kind);
+        if (held.isEmpty()) return;
+        arrivals.removeIf(arrival -> arrival.bus == bus);
+        for (Cargo<R> cargo : held) {
+            if (cargo.queued && cargo.target != null) release(cargo);
+            cargo.queued = false;
+        }
+    }
+
+    void drop(ServerLevel level, TransferBusBlockEntity bus) {
+        detach(bus);
+        List<Cargo<R>> held = bus.held(kind);
+        for (Cargo<R> cargo : held) kind.drop(level, bus.getBlockPos(), cargo.resource, cargo.amount);
+        held.clear();
+        bus.heldChanged();
     }
 
     void add(Face face, BusTier tier) {
@@ -99,7 +120,7 @@ public final class TransferEngine<R> extends SavedData {
 
     void tick(long now, long deadline) {
         this.now = now;
-        while (!arrivals.isEmpty() && arrivals.peek().due <= now) {
+        while (!arrivals.isEmpty() && arrivals.peek().cargo.due <= now) {
             arrive(arrivals.poll());
             if (System.nanoTime() > deadline) break;
         }
@@ -153,7 +174,7 @@ public final class TransferEngine<R> extends SavedData {
         Result result = Result.REJECTED;
         Dispatch dispatch = null;
         if (!contents.isEmpty()) {
-            dispatch = new Dispatch(source.face, kind.partner(level, pos), contents, endpoint, 0);
+            dispatch = new Dispatch(source.face, kind.partner(level, pos), contents, endpoint);
             result = walk(route, dispatch);
         }
         if (result == Result.MOVED) {
@@ -201,7 +222,7 @@ public final class TransferEngine<R> extends SavedData {
             if (amount <= 0) continue;
             moved = true;
             dispatch.moved += amount;
-            send(new Cargo<>(entry.getKey(), amount, source, face, route.path(), dispatch.hops), route.tier.hold());
+            send(source, new Cargo<>(entry.getKey(), amount, source.side().getOpposite(), face, route.path()), route.tier.hold());
         }
         if (!moved) {
             target.fail(now);
@@ -243,70 +264,76 @@ public final class TransferEngine<R> extends SavedData {
         return reserved;
     }
 
-    private void send(Cargo<R> cargo, int delay) {
-        cargo.due = now + delay;
+    private void send(Face source, Cargo<R> cargo, int delay) {
+        ServerLevel level = system.server().getLevel(source.dimension());
+        BlockPos pos = source.bus();
+        TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : new TransferBusBlockEntity(pos, level.getBlockState(pos));
+        if (bus.getLevel() == null) level.setBlockEntity(bus);
         target(cargo.target).pending.addTo(cargo.resource, cargo.amount);
-        arrivals.add(cargo);
-        setDirty();
+        enqueue(level, bus, cargo, delay);
+        bus.held(kind).add(cargo);
+        bus.heldChanged();
+    }
+
+    private void enqueue(ServerLevel level, TransferBusBlockEntity bus, Cargo<R> cargo, int delay) {
+        cargo.due = now + delay;
+        cargo.queued = true;
+        arrivals.add(new Arrival<>(level, bus, cargo));
     }
 
     private void release(Cargo<R> cargo) {
         Object2LongOpenHashMap<R> pending = target(cargo.target).pending;
         if (pending.addTo(cargo.resource, -cargo.amount) <= cargo.amount) pending.removeLong(cargo.resource);
-        setDirty();
     }
 
-    private void arrive(Cargo<R> cargo) {
-        release(cargo);
-        ServerLevel level = system.server().getLevel(cargo.target.dimension());
-        if (level == null) {
-            hold(cargo);
+    private void arrive(Arrival<R> arrival) {
+        Cargo<R> cargo = arrival.cargo;
+        TransferBusBlockEntity bus = arrival.bus;
+        BlockPos pos = bus.getBlockPos();
+        if (arrival.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+            enqueue(arrival.level, bus, cargo, LOADING_DELAY);
             return;
         }
-        if (!BusSystem.loaded(level, cargo.target.pos())) {
-            keepLoaded(level, cargo.target, target(cargo.target));
-            send(cargo, LOADING_DELAY);
-            return;
-        }
-        long inserted = endpoint(level, cargo.target).insert(cargo.resource, cargo.amount);
-        if (inserted > 0) {
+        if (cargo.target != null) {
+            ServerLevel level = system.server().getLevel(cargo.target.dimension());
+            if (level != null && !BusSystem.loaded(level, cargo.target.pos())) {
+                keepLoaded(level, cargo.target, target(cargo.target));
+                enqueue(arrival.level, bus, cargo, LOADING_DELAY);
+                return;
+            }
+            release(cargo);
+            long inserted = level == null ? 0 : endpoint(level, cargo.target).insert(cargo.resource, cargo.amount);
+            cargo.target = null;
             cargo.amount -= inserted;
-            delivered(cargo, inserted);
+            if (inserted > 0) delivered(cargo, inserted);
         }
-        if (cargo.amount > 0) settle(cargo);
+        int delay = cargo.amount > 0 ? settle(arrival) : 0;
+        if (cargo.amount > 0) {
+            enqueue(arrival.level, bus, cargo, delay);
+        } else {
+            cargo.queued = false;
+            bus.held(kind).remove(cargo);
+        }
+        bus.heldChanged();
     }
 
-    private void settle(Cargo<R> cargo) {
-        if (cargo.hops < MAX_HOPS && sources.containsKey(cargo.source)) {
-            RouteNode route = system.router().route(cargo.source);
+    private int settle(Arrival<R> arrival) {
+        Cargo<R> cargo = arrival.cargo;
+        Face source = Face.ofBus(arrival.level.dimension(), arrival.bus.getBlockPos(), cargo.side);
+        if (BusSystem.loaded(arrival.level, source.pos())) {
+            cargo.amount -= endpoint(arrival.level, source).insert(cargo.resource, cargo.amount);
+        }
+        if (cargo.amount > 0 && sources.containsKey(source)) {
+            RouteNode route = system.router().route(source);
             Result result = Result.MOVED;
             while (cargo.amount > 0 && result == Result.MOVED) {
-                Dispatch dispatch = new Dispatch(cargo.source, null, Object2LongMaps.singleton(cargo.resource, cargo.amount), null, cargo.hops + 1);
+                Dispatch dispatch = new Dispatch(source, null, Object2LongMaps.singleton(cargo.resource, cargo.amount), null);
                 result = walk(route, dispatch);
                 cargo.amount -= dispatch.moved;
             }
-            if (cargo.amount <= 0) return;
-            if (result == Result.LOADING) {
-                send(cargo, LOADING_DELAY);
-                return;
-            }
+            if (result == Result.LOADING) return LOADING_DELAY;
         }
-        ServerLevel level = system.server().getLevel(cargo.source.dimension());
-        if (level != null && BusSystem.loaded(level, cargo.source.pos())) {
-            TransferKind.Endpoint<R> origin = endpoint(level, cargo.source);
-            if (origin.exists()) {
-                cargo.amount -= origin.insert(cargo.resource, cargo.amount);
-            } else {
-                kind.drop(level, cargo.source.bus(), cargo.resource, cargo.amount);
-                cargo.amount = 0;
-            }
-        }
-        if (cargo.amount > 0) hold(cargo);
-    }
-
-    private void hold(Cargo<R> cargo) {
-        cargo.hops = 0;
-        send(cargo, Math.min(MAX_BACKOFF, 20 << Math.min(cargo.retries++, 6)));
+        return Math.min(MAX_HELD_DELAY, 20 << Math.min(cargo.retries++, 3));
     }
 
     private void delivered(Cargo<R> cargo, long amount) {
@@ -326,54 +353,6 @@ public final class TransferEngine<R> extends SavedData {
 
     private Target<R> target(Face face) {
         return targets.computeIfAbsent(face.dimension(), key -> new Long2ObjectOpenHashMap<>()).computeIfAbsent(face.pos().asLong(), key -> new Target<>());
-    }
-
-    @Override
-    public @NotNull CompoundTag save(CompoundTag tag) {
-        ListTag list = unreadable.copy();
-        for (Cargo<R> cargo : arrivals) {
-            CompoundTag entry = new CompoundTag();
-            entry.put("resource", kind.save(cargo.resource));
-            entry.putLong("amount", cargo.amount);
-            entry.putLong("due", cargo.due);
-            entry.putInt("hops", cargo.hops);
-            entry.putInt("retries", cargo.retries);
-            entry.put("source", cargo.source.save());
-            entry.put("target", cargo.target.save());
-            ListTag networkList = new ListTag();
-            for (UUID network : cargo.path.networks()) networkList.add(NbtUtils.createUUID(network));
-            ListTag controllerList = new ListTag();
-            for (GlobalPos controller : cargo.path.controllers()) controllerList.add(Face.savePos(controller));
-            entry.put("networks", networkList);
-            entry.put("controllers", controllerList);
-            list.add(entry);
-        }
-        tag.putInt("DataVersion", 1);
-        tag.put("cargo", list);
-        return tag;
-    }
-
-    void load(CompoundTag tag) {
-        for (Tag element : tag.getList("cargo", Tag.TAG_COMPOUND)) {
-            CompoundTag entry = (CompoundTag) element;
-            R resource = kind.load(entry.getCompound("resource"));
-            Face source = Face.load(entry.getCompound("source"));
-            Face target = Face.load(entry.getCompound("target"));
-            if (resource == null || source == null || target == null) {
-                unreadable.add(entry);
-                continue;
-            }
-            List<UUID> networkList = new ArrayList<>();
-            for (Tag network : entry.getList("networks", Tag.TAG_INT_ARRAY)) networkList.add(NbtUtils.loadUUID(network));
-            List<GlobalPos> controllerList = new ArrayList<>();
-            for (Tag controller : entry.getList("controllers", Tag.TAG_COMPOUND)) {
-                GlobalPos pos = Face.loadPos((CompoundTag) controller);
-                if (pos != null) controllerList.add(pos);
-            }
-            Cargo<R> cargo = new Cargo<>(resource, entry.getLong("amount"), source, target, new RouteNode.Path(networkList, controllerList), entry.getInt("hops"));
-            cargo.retries = entry.getInt("retries");
-            send(cargo, (int) Math.max(0, Math.min(MAX_BACKOFF, entry.getLong("due") - now)));
-        }
     }
 
     private enum Result {
@@ -407,24 +386,7 @@ public final class TransferEngine<R> extends SavedData {
         }
     }
 
-    private static final class Cargo<R> {
-        private final R resource;
-        private final Face source;
-        private final Face target;
-        private final RouteNode.Path path;
-        private long amount;
-        private long due;
-        private int hops;
-        private int retries;
-
-        private Cargo(R resource, long amount, Face source, Face target, RouteNode.Path path, int hops) {
-            this.resource = resource;
-            this.amount = amount;
-            this.source = source;
-            this.target = target;
-            this.path = path;
-            this.hops = hops;
-        }
+    private record Arrival<R>(ServerLevel level, TransferBusBlockEntity bus, Cargo<R> cargo) {
     }
 
     private final class Dispatch {
@@ -432,16 +394,14 @@ public final class TransferEngine<R> extends SavedData {
         private final @Nullable BlockPos partner;
         private final Object2LongMap<R> offered;
         private final @Nullable TransferKind.Endpoint<R> endpoint;
-        private final int hops;
         private BusTier tier = BusTier.TIER_1;
         private long moved;
 
-        private Dispatch(Face source, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint, int hops) {
+        private Dispatch(Face source, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint) {
             this.source = source;
             this.partner = partner;
             this.offered = offered;
             this.endpoint = endpoint;
-            this.hops = hops;
         }
     }
 }

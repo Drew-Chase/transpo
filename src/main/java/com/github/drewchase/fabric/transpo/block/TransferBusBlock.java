@@ -22,6 +22,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
@@ -30,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.text.DecimalFormat;
 import java.util.List;
 
-public class TransferBusBlock extends Block {
+public class TransferBusBlock extends Block implements EntityBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
 
     private final TransferKind<?> kind;
@@ -40,6 +42,11 @@ public class TransferBusBlock extends Block {
         super(properties);
         this.kind = kind;
         this.tier = tier;
+    }
+
+    @Override
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return null;
     }
 
     public TransferKind<?> kind() {

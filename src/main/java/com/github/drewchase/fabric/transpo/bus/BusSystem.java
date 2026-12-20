@@ -1,11 +1,13 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.longs.LongArrays;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -57,21 +59,13 @@ public final class BusSystem {
             loaded.load(tag);
             return loaded;
         }, () -> createRouter(networks), "transpo_routes");
-        for (TransferKind<?> kind : KINDS) engines.put(kind.type(), createEngine(storage, kind, networks));
+        for (TransferKind<?> kind : KINDS) engines.put(kind.type(), new TransferEngine<>(this, kind, networks));
         controllers.setListener(this::controllerChanged);
         for (ServerLevel level : server.getAllLevels()) addSources(level);
     }
 
     private BusRouter createRouter(TranspoNetworks networks) {
         return new BusRouter(graphs, controllers, networks, (type, face) -> engines.get(type).wake(face));
-    }
-
-    private <R> TransferEngine<R> createEngine(DimensionDataStorage storage, TransferKind<R> kind, TranspoNetworks networks) {
-        return storage.computeIfAbsent(tag -> {
-            TransferEngine<R> engine = new TransferEngine<>(this, kind, networks);
-            engine.load(tag);
-            return engine;
-        }, () -> new TransferEngine<>(this, kind, networks), "transpo_transfers_" + kind.type().id());
     }
 
     public static void register() {
@@ -84,6 +78,12 @@ public final class BusSystem {
         ServerWorldEvents.UNLOAD.register((server, level) -> {
             if (instance != null && instance.server == server && server.isRunning()) instance.detach(level);
         });
+        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
+            if (blockEntity instanceof TransferBusBlockEntity bus && !bus.held(bus.kind()).isEmpty()) get(level.getServer()).engine(bus).attach(level, bus);
+        });
+        ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
+            if (blockEntity instanceof TransferBusBlockEntity bus && instance != null && instance.server == level.getServer()) instance.engine(bus).detach(bus);
+        });
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             if (instance != null && instance.server == level.getServer()) {
                 for (TransferEngine<?> engine : instance.engines.values()) engine.chunkLoaded(level, chunk.getPos().toLong());
@@ -94,6 +94,10 @@ public final class BusSystem {
     public static BusSystem get(MinecraftServer server) {
         if (instance == null || instance.server != server) instance = new BusSystem(server);
         return instance;
+    }
+
+    private TransferEngine<?> engine(TransferBusBlockEntity bus) {
+        return engines.get(bus.kind().type());
     }
 
     public static boolean loaded(ServerLevel level, BlockPos pos) {
@@ -173,6 +177,7 @@ public final class BusSystem {
     }
 
     public void remove(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus) engine(bus).drop(level, bus);
         BusGraph graph = graph(level);
         long key = pos.asLong();
         if (graph.node(key) == 0) return;
