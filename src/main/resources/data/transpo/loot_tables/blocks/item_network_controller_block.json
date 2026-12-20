@@ -30,6 +30,16 @@
               "source": "TransferOrder",
               "target": "BlockEntityTag.TransferOrder",
               "op": "replace"
+            },
+            {
+              "source": "NetworkId",
+              "target": "BlockEntityTag.NetworkId",
+              "op": "replace"
+            },
+            {
+              "source": "network",
+              "target": "BlockEntityTag.network",
+              "op": "replace"
             }
           ]
         }

@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.ItemNetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -52,6 +53,10 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
         addDataSlots(this.data);
     }
 
+    public ContainerLevelAccess access() {
+        return access;
+    }
+
     public ControllerMode getMode() {
         ControllerMode mode = ControllerMode.fromOrdinal(data.get(0));
         return mode != null ? mode : ControllerMode.INPUT;
@@ -79,21 +84,20 @@ public class ItemNetworkControllerMenu extends AbstractContainerMenu {
         return access.evaluate((level, pos) -> {
             BlockState current = level.getBlockState(pos);
             if (!current.is(TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK)) return false;
+            if (!(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity be)) return false;
+            Network network = be.getNetwork();
+            if (network != null && !network.canLink(player)) return false;
             if (id >= ORDER_BUTTON_OFFSET) {
-                if (level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity be) {
-                    TransferOrder order = TransferOrder.fromOrdinal(id - ORDER_BUTTON_OFFSET);
-                    if (order == null) return false;
-                    be.setOrder(order);
-                    return true;
-                }
+                TransferOrder order = TransferOrder.fromOrdinal(id - ORDER_BUTTON_OFFSET);
+                if (order == null) return false;
+                be.setOrder(order);
+                return true;
             } else {
                 ControllerMode mode = ControllerMode.fromOrdinal(id);
                 if (mode == null) return false;
                 level.setBlockAndUpdate(pos, current.setValue(ItemNetworkControllerBlock.MODE, mode));
                 return true;
             }
-
-            return false;
         }, false);
     }
 }

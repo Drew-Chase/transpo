@@ -1,6 +1,8 @@
 package com.github.drewchase.fabric.transpo.server;
 
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.transfer.Network;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -12,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Items;
 
 public class TranspoCommands {
     public static void registerCommands() {
@@ -31,7 +35,7 @@ public class TranspoCommands {
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                                     TranspoNetworks networks = TranspoNetworks.get(ctx.getSource().getServer());
-                                    networks.createNetwork(ctx.getArgument("networkName", String.class), player.getUUID());
+                                    networks.add(Network.create(player, TransferType.ITEM, ctx.getArgument("networkName", String.class), Items.ENDER_PEARL, DyeColor.WHITE, true));
                                     ctx.getSource().sendSuccess(() -> Component.literal("Network created!"), false);
                                     return 1;
                                 })

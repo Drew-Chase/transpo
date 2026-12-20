@@ -2,15 +2,24 @@ package com.github.drewchase.fabric.transpo.block;
 
 import com.github.drewchase.fabric.transpo.block.entity.ItemNetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
+import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.Network;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -24,6 +33,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ItemNetworkControllerBlock extends Block implements EntityBlock {
 
@@ -53,6 +63,40 @@ public class ItemNetworkControllerBlock extends Block implements EntityBlock {
             serverPlayer.openMenu(new SimpleMenuProvider((syncId, inventory, p) -> new ItemNetworkControllerMenu(syncId, ContainerLevelAccess.create(level, blockPos)), Component.translatable("screen.transpo.item_network_controller")));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        if (tag == null || !tag.hasUUID("NetworkId") || !(level instanceof ServerLevel serverLevel) || !(placer instanceof Player player)) return;
+        Network network = TranspoNetworks.get(serverLevel.getServer()).network(tag.getUUID("NetworkId"));
+        if (network != null && network.canLink(player)) link(serverLevel, pos, network, player);
+    }
+
+    public static boolean link(ServerLevel level, BlockPos pos, Network network, Player player) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.hasProperty(MODE) || !(level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller)) return false;
+        ControllerIndex.get(level.getServer()).link(ControllerIndex.key(level, pos), new ControllerLink(network.getId(), player.getUUID(), state.getValue(MODE), controller.getOrder()));
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
+        super.onPlace(state, level, pos, oldState, moved);
+        if (oldState.is(this) && level instanceof ServerLevel serverLevel) {
+            ControllerIndex.get(serverLevel.getServer()).setMode(ControllerIndex.key(serverLevel, pos), state.getValue(MODE));
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!newState.is(this) && level.getBlockEntity(pos) instanceof ItemNetworkControllerBlockEntity controller) {
+            controller.unlinkRemoved();
+        }
+        super.onRemove(state, level, pos, newState, moved);
     }
 
 

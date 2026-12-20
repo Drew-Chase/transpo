@@ -1,60 +1,149 @@
 package com.github.drewchase.fabric.transpo.transfer;
 
-import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public class Network {
     public static final int MAX_NAME_LENGTH = 32;
-    private final UUID id;
-    private String name;
-    private final UUID owner;
+    public static final int MAX_MEMBERS = 64;
 
-    protected Network(UUID id, String name, UUID owner) {
+    private final UUID id;
+    private final UUID owner;
+    private final String ownerName;
+    private final TransferType type;
+    private final Map<UUID, String> members = new LinkedHashMap<>();
+    private String name;
+    private Item icon;
+    private DyeColor color;
+    private boolean isPublic;
+
+    private Network(UUID id, UUID owner, String ownerName, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {
         this.id = id;
-        this.setName(name);
         this.owner = owner;
+        this.ownerName = ownerName;
+        this.type = type;
+        set(name, icon, color, isPublic);
     }
 
-    public static Network create(String name, UUID owner) {
-        return new Network(UUID.randomUUID(), name, owner);
+    public static Network create(Player owner, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {
+        return new Network(UUID.randomUUID(), owner.getUUID(), owner.getGameProfile().getName(), type, name, icon, color, isPublic);
+    }
+
+    public void set(String name, Item icon, DyeColor color, boolean isPublic) {
+        this.name = name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH) : name;
+        this.icon = icon == Items.AIR ? Items.ENDER_PEARL : icon;
+        this.color = color;
+        this.isPublic = isPublic;
+    }
+
+    public boolean addMember(UUID player, String playerName) {
+        if (player.equals(owner) || members.size() >= MAX_MEMBERS) return false;
+        return members.putIfAbsent(player, playerName) == null;
+    }
+
+    public boolean removeMember(UUID player) {
+        return members.remove(player) != null;
+    }
+
+    public boolean allows(UUID player) {
+        return isPublic || owner.equals(player) || members.containsKey(player);
+    }
+
+    public boolean canLink(Player player) {
+        return allows(player.getUUID()) || player.hasPermissions(2);
+    }
+
+    public boolean canEdit(Player player) {
+        return owner.equals(player.getUUID()) || player.hasPermissions(2);
     }
 
     public UUID getId() {
         return id;
     }
 
-    public String getName() {
-        return name;
-    }
-
     public UUID getOwner() {
         return owner;
     }
 
-    /**
-     * This saves the name of the network in memory only, use {@link TranspoNetworks#rename(UUID, String)} to save the name to disk.
-     * @param name The new name of the network.
-     */
-    public void setName(String name) {
-        if (name.length() > MAX_NAME_LENGTH) name = name.substring(0, MAX_NAME_LENGTH);
-        this.name = name;
+    public String getOwnerName() {
+        return ownerName;
+    }
+
+    public TransferType getType() {
+        return type;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Item getIcon() {
+        return icon;
+    }
+
+    public DyeColor getColor() {
+        return color;
+    }
+
+    public boolean isPublic() {
+        return isPublic;
+    }
+
+    public Map<UUID, String> getMembers() {
+        return Collections.unmodifiableMap(members);
     }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("id", id);
-        tag.putString("name", name);
         tag.putUUID("owner", owner);
+        tag.putString("ownerName", ownerName);
+        tag.putString("type", type.id());
+        tag.putString("name", name);
+        tag.putString("icon", BuiltInRegistries.ITEM.getKey(icon).toString());
+        tag.putString("color", color.getName());
+        tag.putBoolean("public", isPublic);
+        ListTag memberList = new ListTag();
+        members.forEach((memberId, memberName) -> {
+            CompoundTag member = new CompoundTag();
+            member.putUUID("id", memberId);
+            member.putString("name", memberName);
+            memberList.add(member);
+        });
+        tag.put("members", memberList);
         return tag;
     }
 
     public static @Nullable Network load(CompoundTag tag) {
-        if (tag != null && tag.hasUUID("id") && tag.contains("name", CompoundTag.TAG_STRING) && tag.hasUUID("owner"))
-            return new Network(tag.getUUID("id"), tag.getString("name"), tag.getUUID("owner"));
-        return null;
+        if (!tag.hasUUID("id") || !tag.contains("name", Tag.TAG_STRING) || !tag.hasUUID("owner")) return null;
+        ResourceLocation iconId = ResourceLocation.tryParse(tag.getString("icon"));
+        Network network = new Network(
+                tag.getUUID("id"),
+                tag.getUUID("owner"),
+                tag.getString("ownerName"),
+                TransferType.fromId(tag.getString("type")),
+                tag.getString("name"),
+                iconId == null ? Items.AIR : BuiltInRegistries.ITEM.get(iconId),
+                DyeColor.byName(tag.getString("color"), DyeColor.WHITE),
+                !tag.contains("public") || tag.getBoolean("public")
+        );
+        for (Tag entry : tag.getList("members", Tag.TAG_COMPOUND)) {
+            CompoundTag member = (CompoundTag) entry;
+            if (member.hasUUID("id")) network.members.put(member.getUUID("id"), member.getString("name"));
+        }
+        return network;
     }
-
 }
