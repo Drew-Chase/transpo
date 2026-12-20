@@ -1,0 +1,86 @@
+package com.github.drewchase.fabric.transpo.bus;
+
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+final class RouteNode {
+    private static final Comparator<RouteNode> STABLE = Comparator
+            .comparing((RouteNode node) -> node.dimension().location())
+            .thenComparing(RouteNode::pos)
+            .thenComparingInt(node -> node.face == null ? 0 : node.face.side().ordinal());
+
+    final @Nullable RouteNode parent;
+    final @Nullable Face face;
+    final @Nullable GlobalPos controller;
+    final @Nullable UUID network;
+    final TransferOrder order;
+    final BusTier tier;
+    final List<RouteNode> children = new ArrayList<>(0);
+    int cursor;
+    private @Nullable Path path;
+
+    private RouteNode(@Nullable RouteNode parent, @Nullable Face face, @Nullable GlobalPos controller, @Nullable UUID network, TransferOrder order, BusTier tier) {
+        this.parent = parent;
+        this.face = face;
+        this.controller = controller;
+        this.network = network;
+        this.order = order;
+        this.tier = tier;
+    }
+
+    static RouteNode root(BusTier tier) {
+        return new RouteNode(null, null, null, null, TransferOrder.ROUND_ROBIN, tier);
+    }
+
+    static RouteNode controller(RouteNode parent, GlobalPos controller, @Nullable UUID network, TransferOrder order, BusTier tier) {
+        return new RouteNode(parent, null, controller, network, order, tier);
+    }
+
+    static RouteNode destination(RouteNode parent, Face face, BusTier tier) {
+        return new RouteNode(parent, face, null, null, TransferOrder.ROUND_ROBIN, tier);
+    }
+
+    ResourceKey<Level> dimension() {
+        return face != null ? face.dimension() : controller.dimension();
+    }
+
+    BlockPos pos() {
+        return face != null ? face.pos() : controller.pos();
+    }
+
+    void sort() {
+        children.sort(order == TransferOrder.NEAREST_FIRST && controller != null ? Comparator.comparingDouble(this::distance).thenComparing(STABLE) : STABLE);
+    }
+
+    private double distance(RouteNode node) {
+        return controller.dimension() == node.dimension() ? controller.pos().distSqr(node.pos()) : Double.MAX_VALUE;
+    }
+
+    Path path() {
+        if (path == null) {
+            List<UUID> networks = new ArrayList<>();
+            List<GlobalPos> controllers = new ArrayList<>();
+            for (RouteNode node = parent; node != null; node = node.parent) {
+                if (node.controller != null) controllers.add(node.controller);
+                if (node.network != null) networks.add(node.network);
+            }
+            Collections.reverse(networks);
+            Collections.reverse(controllers);
+            path = new Path(networks, controllers);
+        }
+        return path;
+    }
+
+    record Path(List<UUID> networks, List<GlobalPos> controllers) {
+    }
+}
