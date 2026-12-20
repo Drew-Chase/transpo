@@ -11,7 +11,7 @@
   "block.transpo.item_transfer_bus_tier_3": "Item Transfer Bus (Tier 3)",
   "block.transpo.item_transfer_bus_tier_4": "Item Transfer Bus (Tier 4)",
   "block.transpo.transfer_bus.tooltip.throughput.item": "Throughput: %s items/s",
-  "block.transpo.transfer_bus.tooltip.hold": "Hold time: %s s",
+  "block.transpo.transfer_bus.tooltip.hold": "Hold time: %s s per block",
   "screen.transpo.transfer_bus.mode.ignore": "Off",
   "screen.transpo.transfer_bus.mode.ignore.desc": "This side is not used",
   "screen.transpo.transfer_bus.mode.pull": "Pull",

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
@@ -7,6 +8,7 @@ import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -30,6 +32,8 @@ public final class BusGraph extends SavedData {
     private static final int ENDS = FACES | CONTROLLER;
     private static final int TYPE_SHIFT = 16;
     private static final int PRESENT = 1 << 24;
+    private static final int ORDER_SHIFT = 25;
+    private static final int CONNECTION = PRESENT | 0xFF << TYPE_SHIFT;
 
     private final Long2IntOpenHashMap nodes = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap lineIds = new Long2IntOpenHashMap();
@@ -51,12 +55,16 @@ public final class BusGraph extends SavedData {
         return FaceMode.values()[node >> direction.get3DDataValue() * 2 & 3];
     }
 
+    public static TransferOrder order(int node) {
+        return TransferOrder.values()[node >> ORDER_SHIFT & 3];
+    }
+
     public static boolean touchesController(int node) {
         return (node & CONTROLLER) != 0;
     }
 
     private static boolean connects(int node, int other) {
-        return other != 0 && (node >> TYPE_SHIFT) == (other >> TYPE_SHIFT);
+        return ((node ^ other) & CONNECTION) == 0;
     }
 
     public static long relative(long pos, Direction direction) {
@@ -127,7 +135,38 @@ public final class BusGraph extends SavedData {
             insert(pos, node, line);
         }
         setDirty();
-        if (merged || controller || neighbours > 1 && !line.uniform()) changed(line);
+        if (merged || controller || neighbours > 1) changed(line);
+    }
+
+    public Long2IntOpenHashMap steps(LongList starts, TransferType type, int minTier) {
+        Long2IntOpenHashMap ends = new Long2IntOpenHashMap();
+        LongOpenHashSet visited = new LongOpenHashSet();
+        LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
+        Set<Line> reached = new ReferenceOpenHashSet<>();
+        int remaining = 0;
+        for (long start : starts) {
+            int node = nodes.get(start);
+            if (node == 0 || type(node) != type || tier(node) < minTier || !visited.add(start)) continue;
+            queue.enqueue(start);
+            Line line = lineAt(start);
+            if (reached.add(line)) remaining += line.ends.size();
+        }
+        for (int step = 1; remaining > 0 && !queue.isEmpty(); step++) {
+            for (int i = queue.size(); i > 0; i--) {
+                long pos = queue.dequeueLong();
+                int node = nodes.get(pos);
+                if ((node & ENDS) != 0) {
+                    ends.put(pos, step);
+                    remaining--;
+                }
+                for (Direction direction : DIRECTIONS) {
+                    long next = relative(pos, direction);
+                    int other = nodes.get(next);
+                    if (connects(node, other) && tier(other) >= minTier && visited.add(next)) queue.enqueue(next);
+                }
+            }
+        }
+        return ends;
     }
 
     private void insert(long pos, int node, Line line) {
@@ -162,6 +201,11 @@ public final class BusGraph extends SavedData {
         int shift = direction.get3DDataValue() * 2;
         update(pos, node, node & ~(3 << shift) | mode.ordinal() << shift);
         return previous;
+    }
+
+    public void setOrder(long pos, TransferOrder order) {
+        int node = nodes.get(pos);
+        update(pos, node, node & ~(3 << ORDER_SHIFT) | order.ordinal() << ORDER_SHIFT);
     }
 
     public void setController(long pos, boolean controller) {

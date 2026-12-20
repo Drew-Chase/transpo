@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
@@ -212,6 +213,15 @@ public final class BusSystem {
         if (previous == FaceMode.PULL) removeSource(BusGraph.type(node), face);
         if (previous == FaceMode.PUSH || mode == FaceMode.PUSH) graph.changed(graph.lineAt(key));
         if (mode == FaceMode.PULL) engines.get(BusGraph.type(node)).add(face, BusTier.byOrdinal(BusGraph.tier(node)));
+    }
+
+    public TransferOrder order(ResourceKey<Level> dimension, BlockPos pos) {
+        BusGraph graph = graphs.get(dimension);
+        return graph == null ? TransferOrder.ROUND_ROBIN : BusGraph.order(graph.node(pos.asLong()));
+    }
+
+    public void setOrder(ServerLevel level, BlockPos pos, TransferOrder order) {
+        graph(level).setOrder(pos.asLong(), order);
     }
 
     public boolean verify(ServerLevel level, BlockPos pos) {

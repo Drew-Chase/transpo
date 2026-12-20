@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ public class TransferBusMenu extends AbstractContainerMenu {
         super(TranspoRegistries.TRANSFER_BUS_MENU, syncId);
         this.pos = pos;
         this.level = null;
-        this.data = new SimpleContainerData(SIDES);
+        this.data = new SimpleContainerData(SIDES + 1);
         addDataSlots(data);
     }
 
@@ -41,7 +42,7 @@ public class TransferBusMenu extends AbstractContainerMenu {
         this.data = new ContainerData() {
             @Override
             public int get(int side) {
-                return describe(level, Direction.from3DDataValue(side));
+                return side == SIDES ? BusSystem.get(level.getServer()).order(level.dimension(), pos).ordinal() : describe(level, Direction.from3DDataValue(side));
             }
 
             @Override
@@ -50,7 +51,7 @@ public class TransferBusMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return SIDES;
+                return SIDES + 1;
             }
         };
         addDataSlots(data);
@@ -58,6 +59,15 @@ public class TransferBusMenu extends AbstractContainerMenu {
 
     public static int buttonId(Direction side, FaceMode mode) {
         return side.get3DDataValue() * MODES + mode.ordinal();
+    }
+
+    public static int buttonId(TransferOrder order) {
+        return SIDES * MODES + order.ordinal();
+    }
+
+    public TransferOrder order() {
+        TransferOrder order = TransferOrder.fromOrdinal(data.get(SIDES));
+        return order == null ? TransferOrder.ROUND_ROBIN : order;
     }
 
     public BlockPos pos() {
@@ -95,8 +105,14 @@ public class TransferBusMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        FaceMode mode = FaceMode.fromOrdinal(Math.floorMod(id, MODES));
-        if (level == null || mode == null || id < 0 || id >= SIDES * MODES || !stillValid(player)) return false;
+        if (level == null || id < 0 || !stillValid(player)) return false;
+        if (id >= SIDES * MODES) {
+            TransferOrder order = TransferOrder.fromOrdinal(id - SIDES * MODES);
+            if (order == null) return false;
+            BusSystem.get(level.getServer()).setOrder(level, pos, order);
+            return true;
+        }
+        FaceMode mode = FaceMode.fromOrdinal(id % MODES);
         Direction side = Direction.from3DDataValue(id / MODES);
         if (!allows(side, mode)) return false;
         BusSystem.get(level.getServer()).setMode(level, pos, side, mode);

@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -33,6 +34,7 @@ public final class TransferEngine<R> {
     private static final int LOADING_TIMEOUT = 200;
     private static final int MAX_BACKOFF = 1200;
     private static final int MAX_HELD_DELAY = 100;
+    private static final int MAX_TRANSIT = 72000;
     private static final int UPKEEP_INTERVAL = 1200;
     private static final int SLEEP_CHECK_INTERVAL = 100;
 
@@ -64,7 +66,7 @@ public final class TransferEngine<R> {
         for (Cargo<R> cargo : bus.held(kind)) {
             if (cargo.queued) continue;
             if (cargo.target != null) target(cargo.target).pending.addTo(cargo.resource, cargo.amount);
-            enqueue(level, bus, cargo, (int) Math.max(0, Math.min(MAX_BACKOFF, cargo.due - now)));
+            enqueue(level, bus, cargo, (int) Math.max(0, Math.min(MAX_TRANSIT, cargo.due - now)));
         }
     }
 
@@ -174,7 +176,7 @@ public final class TransferEngine<R> {
         Result result = Result.REJECTED;
         Dispatch dispatch = null;
         if (!contents.isEmpty()) {
-            dispatch = new Dispatch(source.face, kind.partner(level, pos), contents, endpoint);
+            dispatch = new Dispatch(source, kind.partner(level, pos), contents, endpoint);
             result = walk(route, dispatch);
         }
         if (result == Result.MOVED) {
@@ -190,16 +192,22 @@ public final class TransferEngine<R> {
 
     private Result walk(RouteNode node, Dispatch dispatch) {
         if (node.face != null) return dispatch(node, dispatch);
-        int count = node.children.size();
-        int start = count == 0 ? 0 : switch (node.order) {
-            case ROUND_ROBIN -> Math.floorMod(node.cursor, count);
+        Source origin = node.parent == null ? dispatch.origin : null;
+        TransferOrder order = origin == null ? node.order : system.order(origin.face.dimension(), origin.face.bus());
+        List<RouteNode> children = origin != null && order == TransferOrder.NEAREST_FIRST ? system.router().nearest(origin.face) : node.children;
+        int count = children.size();
+        int start = count == 0 ? 0 : switch (order) {
+            case ROUND_ROBIN -> Math.floorMod(origin == null ? node.cursor : origin.cursor, count);
             case RANDOM -> random.nextInt(count);
             case FILL_FIRST, NEAREST_FIRST -> 0;
         };
         for (int i = 0; i < count; i++) {
             int index = (start + i) % count;
-            Result result = walk(node.children.get(index), dispatch);
-            if (result == Result.MOVED) node.cursor = index + 1;
+            Result result = walk(children.get(index), dispatch);
+            if (result == Result.MOVED) {
+                if (origin == null) node.cursor = index + 1;
+                else origin.cursor = index + 1;
+            }
             if (result != Result.REJECTED) return result;
         }
         return Result.REJECTED;
@@ -207,7 +215,7 @@ public final class TransferEngine<R> {
 
     private Result dispatch(RouteNode route, Dispatch dispatch) {
         Face face = route.face;
-        Face source = dispatch.source;
+        Face source = dispatch.origin.face;
         if (face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(dispatch.partner))) return Result.REJECTED;
         ServerLevel level = system.server().getLevel(face.dimension());
         if (level == null) return Result.REJECTED;
@@ -216,13 +224,18 @@ public final class TransferEngine<R> {
         target.loadBy = 0;
         long limit = dispatch.endpoint == null ? Long.MAX_VALUE : route.tier.amount();
         Object2LongMap<R> accepted = endpoint(level, face).accept(dispatch.offered, reserved(level, face, target), limit);
+        if (accepted.isEmpty()) {
+            target.fail(now);
+            return Result.REJECTED;
+        }
+        int hold = route.tier.hold() * system.router().length(source, route);
         boolean moved = false;
         for (Object2LongMap.Entry<R> entry : accepted.object2LongEntrySet()) {
             long amount = dispatch.endpoint == null ? entry.getLongValue() : dispatch.endpoint.extract(entry.getKey(), entry.getLongValue());
             if (amount <= 0) continue;
             moved = true;
             dispatch.moved += amount;
-            send(source, new Cargo<>(entry.getKey(), amount, source.side().getOpposite(), face, route.path()), route.tier.hold());
+            send(source, new Cargo<>(entry.getKey(), amount, source.side().getOpposite(), face, route.path()), hold);
         }
         if (!moved) {
             target.fail(now);
@@ -323,11 +336,12 @@ public final class TransferEngine<R> {
         if (BusSystem.loaded(arrival.level, source.pos())) {
             cargo.amount -= endpoint(arrival.level, source).insert(cargo.resource, cargo.amount);
         }
-        if (cargo.amount > 0 && sources.containsKey(source)) {
+        Source origin = sources.get(source);
+        if (cargo.amount > 0 && origin != null) {
             RouteNode route = system.router().route(source);
             Result result = Result.MOVED;
             while (cargo.amount > 0 && result == Result.MOVED) {
-                Dispatch dispatch = new Dispatch(source, null, Object2LongMaps.singleton(cargo.resource, cargo.amount), null);
+                Dispatch dispatch = new Dispatch(origin, null, Object2LongMaps.singleton(cargo.resource, cargo.amount), null);
                 result = walk(route, dispatch);
                 cargo.amount -= dispatch.moved;
             }
@@ -364,6 +378,7 @@ public final class TransferEngine<R> {
         private final BusTier tier;
         private long due;
         private int idle;
+        private int cursor;
         private boolean stalled;
         private boolean removed;
 
@@ -390,15 +405,15 @@ public final class TransferEngine<R> {
     }
 
     private final class Dispatch {
-        private final Face source;
+        private final Source origin;
         private final @Nullable BlockPos partner;
         private final Object2LongMap<R> offered;
         private final @Nullable TransferKind.Endpoint<R> endpoint;
         private BusTier tier = BusTier.TIER_1;
         private long moved;
 
-        private Dispatch(Face source, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint) {
-            this.source = source;
+        private Dispatch(Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint) {
+            this.origin = origin;
             this.partner = partner;
             this.offered = offered;
             this.endpoint = endpoint;

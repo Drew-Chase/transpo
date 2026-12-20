@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
+import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import io.wispforest.owo.ui.base.BaseOwoHandledScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -51,6 +52,7 @@ public class TransferBusScreen extends BaseOwoHandledScreen<FlowLayout, Transfer
     private static final int TITLE_COLOR = 0x404040;
     private static final int MUTED_COLOR = 0x6B6B6B;
 
+    private OrderButton orderButton;
     private final Map<Direction, Row> rows = new EnumMap<>(Direction.class);
 
     public TransferBusScreen(TransferBusMenu menu, Inventory inventory, Component title) {
@@ -77,25 +79,43 @@ public class TransferBusScreen extends BaseOwoHandledScreen<FlowLayout, Transfer
         panel.child(Components.label(title).color(Color.ofRgb(TITLE_COLOR)));
         panel.child(Components.label(Component.translatable("screen.transpo.transfer_bus.hint")).color(Color.ofRgb(MUTED_COLOR)));
         panel.child(list);
+        ButtonComponent order = Components.button(Component.empty(), pressed -> {
+        });
+        order.sizing(Sizing.fixed(18), Sizing.fixed(18)).positioning(Positioning.absolute(LIST_WIDTH - 18, 0));
+        orderButton = new OrderButton(order, this::send);
+        panel.child(order);
         root.surface(Surface.VANILLA_TRANSLUCENT)
                 .horizontalAlignment(HorizontalAlignment.CENTER)
                 .verticalAlignment(VerticalAlignment.CENTER);
         root.child(panel);
-        rows.values().forEach(Row::update);
+        update();
     }
 
     @Override
     protected void containerTick() {
-        rows.values().forEach(Row::update);
+        update();
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
     }
 
+    private void update() {
+        rows.values().forEach(Row::update);
+        orderButton.select(menu.order());
+    }
+
     private void send(Direction side, FaceMode mode) {
+        send(TransferBusMenu.buttonId(side, mode));
+    }
+
+    private void send(TransferOrder order) {
+        send(TransferBusMenu.buttonId(order));
+    }
+
+    private void send(int button) {
         if (minecraft == null || minecraft.gameMode == null) return;
-        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, TransferBusMenu.buttonId(side, mode));
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
     }
 
     private final class Row {

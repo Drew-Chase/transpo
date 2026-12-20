@@ -7,6 +7,9 @@ import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -60,6 +64,48 @@ public final class BusRouter extends SavedData {
             setDirty();
         }
         return plan.root;
+    }
+
+    List<RouteNode> nearest(Face source) {
+        Plan plan = plans.get(source);
+        return plan.nearest.computeIfAbsent(source.bus(), bus -> {
+            List<RouteNode> sorted = new ArrayList<>(plan.root.children);
+            sorted.sort(Comparator.comparingInt(node -> length(source, node)));
+            return sorted;
+        });
+    }
+
+    int length(Face source, RouteNode destination) {
+        Plan plan = plans.get(source);
+        int tier = destination.tier.ordinal();
+        int length = 0;
+        for (RouteNode end = destination; ; end = end.parent.parent) {
+            GlobalPos from = end.parent.controller;
+            Reach reach = new Reach(from != null ? from : GlobalPos.of(source.dimension(), source.bus()), from != null, tier);
+            Long2IntOpenHashMap steps = plan.steps.computeIfAbsent(reach, key -> measure(plan.type, key));
+            length += end.face != null ? steps.get(end.face.bus().asLong()) : nearest(steps, end.controller.pos()) + 1;
+            if (from == null) return Math.max(1, length);
+            length++;
+        }
+    }
+
+    private Long2IntOpenHashMap measure(TransferType type, Reach reach) {
+        LongList starts = new LongArrayList();
+        if (reach.controller) {
+            for (Direction direction : DIRECTIONS) starts.add(reach.from.pos().relative(direction).asLong());
+        } else {
+            starts.add(reach.from.pos().asLong());
+        }
+        return graphs.get(reach.from.dimension()).steps(starts, type, reach.tier);
+    }
+
+    private static int nearest(Long2IntOpenHashMap steps, BlockPos controller) {
+        int nearest = Integer.MAX_VALUE;
+        for (Direction direction : DIRECTIONS) {
+            int step = steps.get(controller.relative(direction).asLong());
+            if (step > 0) nearest = Math.min(nearest, step);
+        }
+        return nearest == Integer.MAX_VALUE ? 0 : nearest;
     }
 
     public int planCount() {
@@ -116,6 +162,9 @@ public final class BusRouter extends SavedData {
         }
     }
 
+    private record Reach(GlobalPos from, boolean controller, int tier) {
+    }
+
     static final class Plan {
         private final TransferType type;
         private final BusGraph.Line start;
@@ -124,6 +173,8 @@ public final class BusRouter extends SavedData {
         private final Set<BusGraph.Line> lines = dimensions.keySet();
         private final Set<UUID> networks = new HashSet<>();
         private final Set<Face> sources = new HashSet<>();
+        private final Map<Reach, Long2IntOpenHashMap> steps = new HashMap<>();
+        private final Map<BlockPos, List<RouteNode>> nearest = new HashMap<>();
 
         private Plan(TransferType type, BusGraph.Line start, RouteNode root) {
             this.type = type;

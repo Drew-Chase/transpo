@@ -13,7 +13,7 @@ Transpo is a Fabric mod for Minecraft 1.20.1 and newer. It is a universal remote
 Planned, and in progress where noted:
 
 - **Item Network Controller:** links a block to an item network and moves items in or out of it through buses.
-- **Item Transfer Bus:** four tiers of pipe that connect inventories and controllers. Right-click one to set each side to pull, push, or off. The slowest tier on a route sets its speed.
+- **Item Transfer Bus:** four tiers of pipe that connect inventories and controllers. Right-click one to set each side to pull, push, or off. The slowest tier on a route sets its speed, and longer routes take longer to arrive. Each bus has its own transfer order, which picks between the outputs its pull sides can reach.
 - **Fluid Network Controller** (designed): the same model for fluids, measured in mB/t.
 - **Energy Network Controller** (designed): the same model for energy, measured in E/t.
 - **Universal Controller** (designed): one block with an item, fluid, and energy channel, each with its own network and mode, running at the same time.

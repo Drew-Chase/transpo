@@ -22,6 +22,11 @@ Current state (update this as features land):
 - The Item Transfer Bus has four tiers. `bus/` holds the engine: `BusGraph` (buses per dimension), `BusRouter`
   (saved routes), and `TransferEngine` (scheduling). The graph and routes are `SavedData`, so they work while chunks are
   unloaded.
+- Hold time is the slowest tier's `hold` multiplied by the route length: every bus on the shortest path, plus both
+  controllers when it crosses a network. `BusRouter.length` measures it once per source and caches it in the plan.
+- Transfer order is layered: the pulling bus picks between the push sides and Input controllers on its line, the Input
+  controller picks between Output controllers, and the Output controller picks between the push sides behind it. A bus's
+  order lives in its `BusGraph` node.
 - The input bus owns the items it grabbed until they are delivered. `TransferBusBlockEntity` saves them as `Held` in its
   NBT, and the engine creates it only on buses that pull. Failed deliveries return to the source inventory, then wait in
   the bus. Breaking the bus drops them.
