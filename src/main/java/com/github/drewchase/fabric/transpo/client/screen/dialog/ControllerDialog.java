@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
 import com.github.drewchase.fabric.transpo.Transpo;
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -22,12 +21,10 @@ import java.util.List;
 public abstract class ControllerDialog extends StackLayout {
     protected static final int LEFT = 8;
 
-    protected final ItemNetworkControllerScreen screen;
     private final String title;
 
-    protected ControllerDialog(ItemNetworkControllerScreen screen, Surface surface, int width, int height, Component title) {
+    protected ControllerDialog(Surface surface, int width, int height, Component title) {
         super(Sizing.fixed(width), Sizing.fixed(height));
-        this.screen = screen;
         this.title = Widgets.fit(title.getString(), width - 2 * LEFT);
         surface(surface);
     }

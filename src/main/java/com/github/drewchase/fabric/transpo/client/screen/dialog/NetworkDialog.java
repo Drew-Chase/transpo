@@ -31,6 +31,7 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public final class NetworkDialog extends ControllerDialog {
+    private final ItemNetworkControllerScreen screen;
     private static final int WIDTH = 224;
     private static final int HEIGHT = 182;
     private static final int ICON_Y = 70;
@@ -60,7 +61,8 @@ public final class NetworkDialog extends ControllerDialog {
     private boolean isPublic = true;
 
     public NetworkDialog(ItemNetworkControllerScreen screen, @Nullable NetworkEntry network) {
-        super(screen, shell("create_network", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
+        super(shell("create_network", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
+        this.screen = screen;
         this.network = network;
         name = addTextBox(LEFT, 36, 208, Network.MAX_NAME_LENGTH);
 
@@ -79,7 +81,7 @@ public final class NetworkDialog extends ControllerDialog {
             addButton(NetworkText.of("cancel"), LEFT, 158, 66, 20, screen::closeDialog);
             addButton(NetworkText.of("dialog.delete"), 78, 158, 66, 20, () -> screen.open(new DeleteDialog(screen, network)));
             confirm = addButton(NetworkText.of("dialog.save"), 148, 158, 68, 20, this::submit);
-            addButton(NetworkText.of("dialog.players"), HINT_X, ACCESS_Y - 1, 78, 18, () -> screen.open(new MembersDialog(screen, network)))
+            addButton(NetworkText.of("dialog.players"), HINT_X, ACCESS_Y - 1, 78, 18, () -> screen.open(new MembersDialog(new NetworkMemberActions(screen, network.id()))))
                     .tooltip(NetworkText.of("dialog.players.desc"));
             color = network.color();
             isPublic = network.isPublic();

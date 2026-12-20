@@ -21,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -35,14 +34,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import java.util.regex.Pattern;
 
 public final class ControllerNetworking {
     public static final OwoNetChannel CHANNEL = OwoNetChannel.create(Transpo.id("controller"));
 
     private static final int REFRESH_TICKS = 20;
     private static final int MAX_LISTED = 2048;
-    private static final Pattern PLAYER_NAME = Pattern.compile("[!-~]{1,16}");
 
     private ControllerNetworking() {
     }
@@ -141,34 +138,21 @@ public final class ControllerNetworking {
         if (network == null) return;
         MinecraftServer server = viewer.player.server;
         String name = packet.name().trim();
-        if (!PLAYER_NAME.matcher(name).matches()) {
-            viewer.memberResult(network, name, MemberResult.NOT_FOUND);
-            return;
-        }
-        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
-        if (online != null) {
-            addMember(viewer, network, online.getUUID(), online.getGameProfile().getName());
-            return;
-        }
-        GameProfileCache profiles = server.getProfileCache();
-        if (profiles == null || viewer.menu.lookingUpPlayer) {
-            viewer.memberResult(network, name, profiles == null ? MemberResult.NOT_FOUND : MemberResult.BUSY);
+        if (viewer.menu.lookingUpPlayer) {
+            viewer.memberResult(network, name, MemberResult.BUSY);
             return;
         }
         viewer.menu.lookingUpPlayer = true;
         UUID networkId = network.getId();
-        profiles.getAsync(name, profile -> server.execute(() -> {
+        PlayerLookup.find(server, name, profile -> {
             viewer.menu.lookingUpPlayer = false;
             Viewer current = Viewer.of(viewer.player);
             if (current == null || current.menu != viewer.menu) return;
             Network target = current.editable(networkId);
             if (target == null) return;
-            if (profile == null || profile.isEmpty()) {
-                current.memberResult(target, name, MemberResult.NOT_FOUND);
-            } else {
-                addMember(current, target, profile.get().getId(), profile.get().getName());
-            }
-        }));
+            if (profile == null) current.memberResult(target, name, MemberResult.NOT_FOUND);
+            else addMember(current, target, profile.getId(), profile.getName());
+        });
     }
 
     private static void addMember(Viewer viewer, Network network, UUID player, String name) {

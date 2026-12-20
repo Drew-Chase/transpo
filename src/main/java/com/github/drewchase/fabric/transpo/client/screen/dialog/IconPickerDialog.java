@@ -24,7 +24,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 @Environment(EnvType.CLIENT)
-final class IconPickerDialog extends ControllerDialog {
+public final class IconPickerDialog extends ControllerDialog {
+    private final ItemNetworkControllerScreen screen;
     private static final int WIDTH = 224;
     private static final int HEIGHT = 184;
     private static final int COLUMNS = 11;
@@ -46,7 +47,8 @@ final class IconPickerDialog extends ControllerDialog {
     private int shownOffset = -1;
 
     IconPickerDialog(ItemNetworkControllerScreen screen, Item selected, Consumer<Item> onPick) {
-        super(screen, shell("icon_picker", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of("picker.title"));
+        super(shell("icon_picker", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of("picker.title"));
+        this.screen = screen;
         this.onPick = onPick;
         for (Item item : BuiltInRegistries.ITEM) {
             if (item != Items.AIR) entries.add(new Entry(item, item.getDescription().getString().toLowerCase(Locale.ROOT)));

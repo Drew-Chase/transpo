@@ -14,12 +14,14 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
-final class DeleteDialog extends ControllerDialog {
+public final class DeleteDialog extends ControllerDialog {
+    private final ItemNetworkControllerScreen screen;
     private final NetworkEntry network;
     private final List<FormattedCharSequence> warning;
 
     DeleteDialog(ItemNetworkControllerScreen screen, NetworkEntry network) {
-        super(screen, Surface.PANEL, 200, 82, NetworkText.of("dialog.delete.title", network.name()));
+        super(Surface.PANEL, 200, 82, NetworkText.of("dialog.delete.title", network.name()));
+        this.screen = screen;
         this.network = network;
         warning = Widgets.font().split(NetworkText.of("dialog.delete.warning", network.inputs() + network.outputs()), 184);
         addButton(NetworkText.of("cancel"), LEFT, 54, 90, 20, screen::closeDialog);

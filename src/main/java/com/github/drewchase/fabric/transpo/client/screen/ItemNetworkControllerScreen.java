@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.NetworkDialog;
@@ -24,14 +25,9 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.component.TextureComponent;
-import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.StackLayout;
 import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -44,18 +40,14 @@ import org.lwjgl.glfw.GLFW;
 
 import static com.github.drewchase.fabric.transpo.menu.ItemNetworkControllerMenu.ORDER_BUTTON_OFFSET;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
 public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout, ItemNetworkControllerMenu> {
 
-    private static final int DIM = 0x99000000;
     private static final int DISABLED = 0x66000000;
-    private static final int DIALOG_DEPTH = 500;
     private static final int TOGGLE_TEXT_OFFSET = 8;
 
     private ControllerMode mode = ControllerMode.INPUT;
@@ -73,7 +65,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     private NetworkListComponent list;
     private NetworkDetailComponent detail;
 
-    private final List<OpenDialog> dialogs = new ArrayList<>();
+    private final DialogStack dialogs = new DialogStack();
     private final Map<UUID, NetworkEntry> networks = new HashMap<>();
     private final Map<UUID, Float> rates = new HashMap<>();
     private @Nullable UUID linked;
@@ -91,7 +83,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     @Override
     protected void init() {
         super.init();
-        dialogs.forEach(dialog -> dialog.adapter.moveAndResize(0, 0, width, height));
+        dialogs.resize(width, height);
         send(new RequestList());
     }
 
@@ -144,10 +136,7 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
         if (!loaded && selected != null) list.reveal(networks.get(selected));
         loaded = true;
 
-        for (int i = 0; i < dialogs.size(); i++) {
-            if (!dialogs.get(i).dialog.isStale()) continue;
-            while (dialogs.size() > i) closeDialog();
-        }
+        dialogs.closeStale();
         refresh();
     }
 
@@ -160,15 +149,11 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     }
 
     public void showMembers(NetworkMembers packet) {
-        for (OpenDialog open : dialogs) {
-            if (open.dialog instanceof MembersDialog members) members.show(packet);
-        }
+        dialogs.each(MembersDialog.class, dialog -> dialog.show(packet.network(), packet.members()));
     }
 
     public void showMemberResult(MemberAdded packet) {
-        for (OpenDialog open : dialogs) {
-            if (open.dialog instanceof MembersDialog members) members.show(packet);
-        }
+        dialogs.each(MembersDialog.class, dialog -> dialog.show(packet.network(), packet.name(), packet.result()));
     }
 
     public void select(UUID network) {
@@ -207,97 +192,57 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     }
 
     public void open(ControllerDialog dialog) {
-        OwoUIAdapter<FlowLayout> adapter = OwoUIAdapter.createWithoutScreen(0, 0, width, height, Containers::verticalFlow);
-        adapter.rootComponent.child(dialog).surface(Surface.flat(DIM)).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
-        adapter.inflateAndMount();
-        dialogs.add(new OpenDialog(dialog, adapter));
-        dialog.opened();
+        dialogs.open(dialog);
     }
 
     public void closeDialog() {
-        if (!dialogs.isEmpty()) dialogs.remove(dialogs.size() - 1).adapter.dispose();
-    }
-
-    private @Nullable OpenDialog topDialog() {
-        return dialogs.isEmpty() ? null : dialogs.get(dialogs.size() - 1);
+        dialogs.close();
     }
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        OpenDialog top = topDialog();
-        if (top == null) {
-            super.render(context, mouseX, mouseY, delta);
-            return;
-        }
-        super.render(context, -1, -1, delta);
-        context.pose().pushPose();
-        context.pose().translate(0, 0, DIALOG_DEPTH);
-        top.adapter.render(context, mouseX, mouseY, delta);
-        context.pose().popPose();
+        boolean covered = !dialogs.isEmpty();
+        super.render(context, covered ? -1 : mouseX, covered ? -1 : mouseY, delta);
+        dialogs.render(context, mouseX, mouseY, delta);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        OpenDialog top = topDialog();
-        OwoUIAdapter<?> adapter = top == null ? uiAdapter : top.adapter;
-        io.wispforest.owo.ui.core.Component focused = adapter.rootComponent.focusHandler().focused();
-        boolean typing = focused instanceof TextBoxComponent;
-        boolean submitting = (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !(focused instanceof ButtonComponent);
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE && top != null) {
-            closeDialog();
-        } else if (keyCode == GLFW.GLFW_KEY_ESCAPE || top == null && !typing) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
-        } else if (top != null && submitting) {
-            top.dialog.submit();
-        } else {
-            adapter.keyPressed(keyCode, scanCode, modifiers);
-        }
+        if (dialogs.keyPressed(keyCode, scanCode, modifiers)) return true;
+        boolean typing = uiAdapter.rootComponent.focusHandler().focused() instanceof TextBoxComponent;
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE || !typing) return super.keyPressed(keyCode, scanCode, modifiers);
+        uiAdapter.keyPressed(keyCode, scanCode, modifiers);
         return true;
     }
 
     @Override
     public boolean charTyped(char character, int modifiers) {
-        OpenDialog top = topDialog();
-        if (top == null) return super.charTyped(character, modifiers);
-        top.adapter.charTyped(character, modifiers);
-        return true;
+        return dialogs.charTyped(character, modifiers) || super.charTyped(character, modifiers);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        OpenDialog top = topDialog();
-        if (top == null) return super.mouseClicked(mouseX, mouseY, button);
-        top.adapter.mouseClicked(mouseX, mouseY, button);
-        return true;
+        return dialogs.mouseClicked(mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        OpenDialog top = topDialog();
-        if (top == null) return super.mouseReleased(mouseX, mouseY, button);
-        top.adapter.mouseReleased(mouseX, mouseY, button);
-        return true;
+        return dialogs.mouseReleased(mouseX, mouseY, button) || super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        OpenDialog top = topDialog();
-        if (top == null) return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-        top.adapter.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-        return true;
+        return dialogs.mouseDragged(mouseX, mouseY, button, deltaX, deltaY) || super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-        OpenDialog top = topDialog();
-        if (top == null) return super.mouseScrolled(mouseX, mouseY, amount);
-        top.adapter.mouseScrolled(mouseX, mouseY, amount);
-        return true;
+        return dialogs.mouseScrolled(mouseX, mouseY, amount) || super.mouseScrolled(mouseX, mouseY, amount);
     }
 
     @Override
     public void removed() {
-        dialogs.forEach(dialog -> dialog.adapter.dispose());
+        dialogs.dispose();
         super.removed();
     }
 
@@ -381,8 +326,5 @@ public class ItemNetworkControllerScreen extends BaseUIModelHandledScreen<FlowLa
     protected void containerTick() {
         applyMode(menu.getMode());
         orderButton.select(menu.getOrder());
-    }
-
-    private record OpenDialog(ControllerDialog dialog, OwoUIAdapter<FlowLayout> adapter) {
     }
 }

@@ -1,17 +1,10 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.client.screen.ItemNetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.AddMember;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMembers;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.RemoveMember;
-import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestMembers;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -24,6 +17,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
 public final class MembersDialog extends ControllerDialog {
@@ -35,7 +29,7 @@ public final class MembersDialog extends ControllerDialog {
     private static final int TRACK_X = 208;
     private static final int REMOVE_X = LEFT + LIST_WIDTH - ROW_HEIGHT;
 
-    private final NetworkEntry network;
+    private final MemberActions actions;
     private final ScrollBar scroll = new ScrollBar(Widgets.SCROLL_THUMB_WIDE, Widgets.SCROLL_THUMB_WIDE, LIST_HEIGHT, VISIBLE_ROWS);
     private final Component empty = NetworkText.of("players.empty");
     private final TextBoxComponent name;
@@ -46,13 +40,13 @@ public final class MembersDialog extends ControllerDialog {
     private int statusColor = Widgets.MUTED;
     private boolean waiting;
 
-    MembersDialog(ItemNetworkControllerScreen screen, NetworkEntry network) {
-        super(screen, Surface.PANEL, 224, 184, NetworkText.of("players.title"));
-        this.network = network;
+    public MembersDialog(MemberActions actions) {
+        super(Surface.PANEL, 224, 184, NetworkText.of("players.title"));
+        this.actions = actions;
         name = addTextBox(LEFT, 26, 152, 16);
         name.setHint(NetworkText.of("players.hint").copy().withStyle(style -> style.withColor(0x808080)));
         add = addButton(NetworkText.of("players.add"), 163, 26, 53, 18, this::submit);
-        addButton(NetworkText.of("players.done"), 114, 158, 102, 20, screen::closeDialog);
+        addButton(NetworkText.of("players.done"), 114, 158, 102, 20, actions::close);
         name.onChanged().subscribe(value -> updateAdd());
         updateAdd();
         scroll.content(0);
@@ -67,31 +61,31 @@ public final class MembersDialog extends ControllerDialog {
         statusColor = color;
     }
 
-    public void show(NetworkMembers packet) {
-        if (!packet.network().equals(network.id())) return;
-        members = packet.members();
+    public void show(UUID list, List<NetworkMember> shown) {
+        if (!list.equals(actions.list())) return;
+        members = shown;
         count = members.size() + " / " + Network.MAX_MEMBERS;
         scroll.content(members.size());
     }
 
-    public void show(MemberAdded packet) {
-        if (!packet.network().equals(network.id())) return;
+    public void show(UUID list, String player, MemberResult result) {
+        if (!list.equals(actions.list())) return;
         waiting = false;
-        boolean added = packet.result() == MemberResult.ADDED;
-        setStatus(NetworkText.of("players.result." + packet.result().name().toLowerCase(Locale.ROOT), packet.name()), added ? Widgets.MUTED : Widgets.ERROR);
-        if (added && name.getValue().strip().equalsIgnoreCase(packet.name())) name.text("");
+        boolean added = result == MemberResult.ADDED;
+        setStatus(NetworkText.of("players.result." + result.name().toLowerCase(Locale.ROOT), player), added ? Widgets.MUTED : Widgets.ERROR);
+        if (added && name.getValue().strip().equalsIgnoreCase(player)) name.text("");
         updateAdd();
     }
 
     @Override
     public void opened() {
         focus(name);
-        screen.send(new RequestMembers(network.id()));
+        actions.request();
     }
 
     @Override
     public boolean isStale() {
-        return !screen.canEdit(network.id());
+        return !actions.editable();
     }
 
     @Override
@@ -100,7 +94,7 @@ public final class MembersDialog extends ControllerDialog {
         waiting = true;
         setStatus(NetworkText.of("players.searching"), Widgets.MUTED);
         updateAdd();
-        screen.send(new AddMember(network.id(), name.getValue().strip()));
+        actions.add(name.getValue().strip());
     }
 
     @Override
@@ -146,7 +140,7 @@ public final class MembersDialog extends ControllerDialog {
         int member = removeAt(mouseX, mouseY);
         if (member < 0) return false;
         UISounds.playButtonSound();
-        screen.send(new RemoveMember(network.id(), members.get(member).id()));
+        actions.remove(members.get(member).id());
         return true;
     }
 
