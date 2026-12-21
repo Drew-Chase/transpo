@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -31,57 +33,90 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
     @Override
     public void render(TankBlockEntity tank, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         FluidVariant fluid = tank.fluid();
-        if (fluid.isBlank() || tank.amount() <= 0 || !(tank.getBlockState().getBlock() instanceof TankBlock block)) return;
+        BlockState state = tank.getBlockState();
+        if (fluid.isBlank() || tank.amount() <= 0 || !(state.getBlock() instanceof TankBlock block)) return;
         TextureAtlasSprite sprite = FluidVariantRendering.getSprite(fluid);
         if (sprite == null) return;
         int color = FluidVariantRendering.getColor(fluid, tank.getLevel(), tank.getBlockPos());
-        float fill = Mth.clamp((float) tank.amount() / block.capacity(), LOWEST, 1F);
-        float height = (MAX - MIN) * fill;
+        float fill = fill(tank, block);
+        // Joined sides reach the block edge, so a joined tank reads as one body of fluid.
+        float x0 = joined(state, Direction.WEST) ? 0 : MIN, x1 = joined(state, Direction.EAST) ? 1 : MAX;
+        float z0 = joined(state, Direction.NORTH) ? 0 : MIN, z1 = joined(state, Direction.SOUTH) ? 1 : MAX;
+        float lo = joined(state, Direction.DOWN) ? 0 : MIN, hi = joined(state, Direction.UP) ? 1 : MAX;
+        float height = (hi - lo) * fill;
         boolean gas = FluidVariantAttributes.isLighterThanAir(fluid);
-        float bottom = gas ? MAX - height : MIN;
-        float top = gas ? MAX : MIN + height;
+        float bottom = gas ? hi - height : lo;
+        float top = gas ? hi : lo + height;
         int brightness = FluidVariantAttributes.getLuminance(fluid) > 0 ? LightTexture.FULL_BRIGHT : light;
         VertexConsumer consumer = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-        Matrix4f matrix = pose.last().pose();
-        Matrix3f normal = pose.last().normal();
-        Quad quad = new Quad(consumer, matrix, normal, sprite, color, brightness, overlay);
-        quad.top(top);
-        if (gas) quad.bottom(bottom);
-        quad.side(bottom, top);
+        Quad quad = new Quad(consumer, pose.last().pose(), pose.last().normal(), sprite, color, brightness, overlay, x0, x1, z0, z1);
+        if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
+        if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (!covered(tank, fluid, side, fill)) quad.side(side, bottom, top);
+        }
     }
 
-    private record Quad(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, TextureAtlasSprite sprite, int color, int light, int overlay) {
+    private static boolean joined(BlockState state, Direction side) {
+        return state.getValue(TankBlock.side(side));
+    }
+
+    private static float fill(TankBlockEntity tank, TankBlock block) {
+        return Mth.clamp((float) tank.amount() / block.capacity(), LOWEST, 1F);
+    }
+
+    /** A joined neighbour holding the same fluid at least as high hides this face. */
+    private static boolean covered(TankBlockEntity tank, FluidVariant fluid, Direction side, float fill) {
+        if (!joined(tank.getBlockState(), side) || tank.getLevel() == null) return false;
+        if (!(tank.getLevel().getBlockEntity(tank.getBlockPos().relative(side)) instanceof TankBlockEntity other) || !other.fluid().equals(fluid) || other.amount() <= 0) return false;
+        return !(other.getBlockState().getBlock() instanceof TankBlock block) || fill(other, block) >= fill;
+    }
+
+    private record Quad(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, TextureAtlasSprite sprite, int color, int light, int overlay,
+                        float x0, float x1, float z0, float z1) {
         void top(float y) {
-            vertex(MIN, y, MIN, MIN, MIN, 0, 1, 0);
-            vertex(MIN, y, MAX, MIN, MAX, 0, 1, 0);
-            vertex(MAX, y, MAX, MAX, MAX, 0, 1, 0);
-            vertex(MAX, y, MIN, MAX, MIN, 0, 1, 0);
+            vertex(x0, y, z0, x0, z0, 0, 1, 0);
+            vertex(x0, y, z1, x0, z1, 0, 1, 0);
+            vertex(x1, y, z1, x1, z1, 0, 1, 0);
+            vertex(x1, y, z0, x1, z0, 0, 1, 0);
         }
 
         void bottom(float y) {
-            vertex(MIN, y, MIN, MIN, MIN, 0, -1, 0);
-            vertex(MAX, y, MIN, MAX, MIN, 0, -1, 0);
-            vertex(MAX, y, MAX, MAX, MAX, 0, -1, 0);
-            vertex(MIN, y, MAX, MIN, MAX, 0, -1, 0);
+            vertex(x0, y, z0, x0, z0, 0, -1, 0);
+            vertex(x1, y, z0, x1, z0, 0, -1, 0);
+            vertex(x1, y, z1, x1, z1, 0, -1, 0);
+            vertex(x0, y, z1, x0, z1, 0, -1, 0);
         }
 
-        void side(float bottom, float top) {
-            vertex(MIN, bottom, MIN, MIN, 1 - bottom, 0, 0, -1);
-            vertex(MIN, top, MIN, MIN, 1 - top, 0, 0, -1);
-            vertex(MAX, top, MIN, MAX, 1 - top, 0, 0, -1);
-            vertex(MAX, bottom, MIN, MAX, 1 - bottom, 0, 0, -1);
-            vertex(MAX, bottom, MAX, MAX, 1 - bottom, 0, 0, 1);
-            vertex(MAX, top, MAX, MAX, 1 - top, 0, 0, 1);
-            vertex(MIN, top, MAX, MIN, 1 - top, 0, 0, 1);
-            vertex(MIN, bottom, MAX, MIN, 1 - bottom, 0, 0, 1);
-            vertex(MIN, bottom, MAX, MAX, 1 - bottom, -1, 0, 0);
-            vertex(MIN, top, MAX, MAX, 1 - top, -1, 0, 0);
-            vertex(MIN, top, MIN, MIN, 1 - top, -1, 0, 0);
-            vertex(MIN, bottom, MIN, MIN, 1 - bottom, -1, 0, 0);
-            vertex(MAX, bottom, MIN, MIN, 1 - bottom, 1, 0, 0);
-            vertex(MAX, top, MIN, MIN, 1 - top, 1, 0, 0);
-            vertex(MAX, top, MAX, MAX, 1 - top, 1, 0, 0);
-            vertex(MAX, bottom, MAX, MAX, 1 - bottom, 1, 0, 0);
+        void side(Direction side, float bottom, float top) {
+            switch (side) {
+                case NORTH -> {
+                    vertex(x0, bottom, z0, x0, 1 - bottom, 0, 0, -1);
+                    vertex(x0, top, z0, x0, 1 - top, 0, 0, -1);
+                    vertex(x1, top, z0, x1, 1 - top, 0, 0, -1);
+                    vertex(x1, bottom, z0, x1, 1 - bottom, 0, 0, -1);
+                }
+                case SOUTH -> {
+                    vertex(x1, bottom, z1, x1, 1 - bottom, 0, 0, 1);
+                    vertex(x1, top, z1, x1, 1 - top, 0, 0, 1);
+                    vertex(x0, top, z1, x0, 1 - top, 0, 0, 1);
+                    vertex(x0, bottom, z1, x0, 1 - bottom, 0, 0, 1);
+                }
+                case WEST -> {
+                    vertex(x0, bottom, z1, z1, 1 - bottom, -1, 0, 0);
+                    vertex(x0, top, z1, z1, 1 - top, -1, 0, 0);
+                    vertex(x0, top, z0, z0, 1 - top, -1, 0, 0);
+                    vertex(x0, bottom, z0, z0, 1 - bottom, -1, 0, 0);
+                }
+                case EAST -> {
+                    vertex(x1, bottom, z0, z0, 1 - bottom, 1, 0, 0);
+                    vertex(x1, top, z0, z0, 1 - top, 1, 0, 0);
+                    vertex(x1, top, z1, z1, 1 - top, 1, 0, 0);
+                    vertex(x1, bottom, z1, z1, 1 - bottom, 1, 0, 0);
+                }
+                default -> {
+                }
+            }
         }
 
         private void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {

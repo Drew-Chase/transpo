@@ -97,7 +97,7 @@ public final class TranspoRegistries {
         BusNetworking.register();
         BusSystem.register();
         FilterMeshItem.register();
-        FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.storage(), TANK_BLOCK_ENTITY);
+        FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.group(), TANK_BLOCK_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(PumpBlockEntity::storage, PUMP_BLOCK_ENTITY);
     }
 

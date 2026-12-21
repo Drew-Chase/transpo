@@ -1,0 +1,192 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "strap": "transpo:block/fluid_tank_tier_4_strap",
+    "particle": "transpo:block/fluid_tank_tier_4_strap"
+  },
+  "elements": [
+    {
+      "name": "strap_v",
+      "from": [
+        7,
+        4,
+        0
+      ],
+      "to": [
+        9,
+        12,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            4,
+            9,
+            12
+          ],
+          "texture": "#strap",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            15.5,
+            4,
+            16,
+            12
+          ],
+          "texture": "#strap"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            0.5,
+            12
+          ],
+          "texture": "#strap"
+        },
+        "up": {
+          "uv": [
+            7,
+            0,
+            9,
+            0.5
+          ],
+          "texture": "#strap"
+        },
+        "down": {
+          "uv": [
+            7,
+            15.5,
+            9,
+            16
+          ],
+          "texture": "#strap"
+        }
+      }
+    },
+    {
+      "name": "strap_l",
+      "from": [
+        4,
+        7,
+        0
+      ],
+      "to": [
+        7,
+        9,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            7,
+            12,
+            9
+          ],
+          "texture": "#strap",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            15.5,
+            7,
+            16,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            0.5,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            7,
+            0.5
+          ],
+          "texture": "#strap"
+        },
+        "down": {
+          "uv": [
+            4,
+            15.5,
+            7,
+            16
+          ],
+          "texture": "#strap"
+        }
+      }
+    },
+    {
+      "name": "strap_r",
+      "from": [
+        9,
+        7,
+        0
+      ],
+      "to": [
+        12,
+        9,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            7,
+            7,
+            9
+          ],
+          "texture": "#strap",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            15.5,
+            7,
+            16,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            0.5,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "up": {
+          "uv": [
+            9,
+            0,
+            12,
+            0.5
+          ],
+          "texture": "#strap"
+        },
+        "down": {
+          "uv": [
+            9,
+            15.5,
+            12,
+            16
+          ],
+          "texture": "#strap"
+        }
+      }
+    }
+  ]
+}

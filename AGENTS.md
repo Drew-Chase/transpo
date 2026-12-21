@@ -38,6 +38,20 @@ Current state (update this as features land):
 - `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits that network's access;
   otherwise each bus has an `Access` in `BusGraph`, edited for the whole line. Placing, breaking, and changing buses are
   all checked on the server.
+- Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or a pull or
+  push end at a storage or matching controller), set in `updateShape`. Storage ends follow the side's mode in
+  `BusGraph`, so `BusSystem.setMode` calls `TransferBusBlock.refresh`; an off side draws nothing, but it still keeps the hub showing
+  (no straight run), which marks the bus as configurable. `RUN` marks a bus
+  joined only to two buses on one axis, which draws a straight tube instead of its hub. The sides are visual only;
+  `BusGraph` decides links. The hub grows per tier (`HUB`), and the blockstates are multipart (hub or `_straight`, plus
+  rotated `_pipe`, `_pull` and `_push` models). The bus screen opens only next to a storage or matching controller.
+- Tanks of the same tier join (`PipeBlock.PROPERTY_BY_DIRECTION` on `TankBlock`): the multipart blockstate draws frame
+  and glass only on the group's outline, and `TankRenderer` hides faces shared with a joined tank. `TankGroup` is the
+  storage `FluidStorage.SIDED` and buckets see: it fills the lowest layer with room (evenly across it) and drains the
+  highest, so only one layer changes per operation. Each tank still saves its own share. The group is a flood fill over
+  loaded chunks, cached on its members and invalidated by `updateShape`, `setRemoved` and `clearRemoved`; a newly
+  joined group spreads its fluid over its layers once (`TankGroup.settle`, outside transactions). `getUpdateTag`
+  always carries `Fluid`, because an empty update tag is never sent.
 - `BusFilter` belongs to a bus and applies to its own pull and push sides only. It is saved in `BusGraph`.
 - `BusSystem.convert` changes tiers in place and keeps sides, order, filter, access, and cargo.
   `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.

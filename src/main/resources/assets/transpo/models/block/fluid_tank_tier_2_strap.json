@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "strap": "transpo:block/fluid_tank_tier_2_strap",
+    "particle": "transpo:block/fluid_tank_tier_2_strap"
+  },
+  "elements": [
+    {
+      "name": "strap",
+      "from": [
+        2,
+        7,
+        0
+      ],
+      "to": [
+        14,
+        9,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            7,
+            14,
+            9
+          ],
+          "texture": "#strap",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            15.5,
+            7,
+            16,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "west": {
+          "uv": [
+            0,
+            7,
+            0.5,
+            9
+          ],
+          "texture": "#strap"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            14,
+            0.5
+          ],
+          "texture": "#strap"
+        },
+        "down": {
+          "uv": [
+            2,
+            15.5,
+            14,
+            16
+          ],
+          "texture": "#strap"
+        }
+      }
+    }
+  ]
+}

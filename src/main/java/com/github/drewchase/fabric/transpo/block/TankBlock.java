@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.TankGroup;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -25,6 +26,12 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -41,6 +48,44 @@ public class TankBlock extends Block implements EntityBlock {
     public TankBlock(Properties properties, BusTier tier) {
         super(properties);
         this.tier = tier;
+        BlockState state = stateDefinition.any();
+        for (Direction direction : Direction.values()) state = state.setValue(side(direction), false);
+        registerDefaultState(state);
+    }
+
+    /** Whether this tank joins the neighbouring tank on that side. Visual only: each tank keeps its own fluid. */
+    public static BooleanProperty side(Direction direction) {
+        return PipeBlock.PROPERTY_BY_DIRECTION.get(direction);
+    }
+
+    private boolean joins(BlockState neighbor) {
+        return neighbor.getBlock() == this;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        for (Direction direction : Direction.values()) builder.add(side(direction));
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = defaultBlockState();
+        for (Direction direction : Direction.values()) {
+            state = state.setValue(side(direction), joins(context.getLevel().getBlockState(context.getClickedPos().relative(direction))));
+        }
+        return state;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        boolean joined = joins(neighborState);
+        if (joined != state.getValue(side(direction))) {
+            if (level.getBlockEntity(pos) instanceof TankBlockEntity tank) tank.invalidateGroup();
+            // A newly joined group spreads its fluid over its layers on the next tick.
+            if (joined) level.scheduleTick(pos, this, 1);
+        }
+        return state.setValue(side(direction), joined);
     }
 
     public BusTier tier() {
@@ -63,8 +108,9 @@ public class TankBlock extends Block implements EntityBlock {
         boolean container = ContainerItemContext.forPlayerInteraction(player, hand).find(FluidStorage.ITEM) != null;
         if (!held.isEmpty() && !container) return InteractionResult.PASS;
         if (level.isClientSide || !(level.getBlockEntity(pos) instanceof TankBlockEntity tank)) return InteractionResult.SUCCESS;
-        if (container) FluidStorageUtil.interactWithFluidStorage(tank.storage(), player, hand);
-        else player.displayClientMessage(describe(tank.fluid(), tank.amount(), capacity()), true);
+        TankGroup group = tank.group();
+        if (container) FluidStorageUtil.interactWithFluidStorage(group, player, hand);
+        else player.displayClientMessage(describe(group.getResource(), group.getAmount(), group.getCapacity()), true);
         return InteractionResult.CONSUME;
     }
 
@@ -77,6 +123,7 @@ public class TankBlock extends Block implements EntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof TankBlockEntity tank) tank.group().settle();
         level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         level.updateNeighbourForOutputSignal(pos, this);
     }

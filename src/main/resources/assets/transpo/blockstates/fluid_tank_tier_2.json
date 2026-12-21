@@ -1,7 +1,595 @@
 {
-  "variants": {
-    "": {
-      "model": "transpo:block/fluid_tank_tier_2"
+  "multipart": [
+    {
+      "when": {
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_corner",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_pane",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "transpo:block/fluid_tank_tier_2_strap",
+        "x": 90
+      }
     }
-  }
+  ]
 }
