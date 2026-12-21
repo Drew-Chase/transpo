@@ -1,8 +1,551 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
   "textures": {
-    "top": "minecraft:block/copper_block",
-    "front": "minecraft:block/iron_trapdoor",
-    "side": "minecraft:block/copper_block"
-  }
+    "body": "transpo:block/fluid_pump_tier_1_body",
+    "cw": "transpo:block/fluid_pump_tier_1_cw",
+    "ce": "transpo:block/fluid_pump_tier_1_ce",
+    "cu": "transpo:block/fluid_pump_tier_1_cu",
+    "cd": "transpo:block/fluid_pump_tier_1_cd",
+    "port": "transpo:block/fluid_pump_tier_1_port",
+    "back": "transpo:block/fluid_pump_tier_1_back",
+    "nozzle": "transpo:block/fluid_pump_tier_1_nozzle",
+    "particle": "transpo:block/fluid_pump_tier_1_body"
+  },
+  "elements": [
+    {
+      "name": "plate",
+      "from": [
+        1,
+        1,
+        10
+      ],
+      "to": [
+        15,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#body"
+        },
+        "south": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#back",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            6,
+            15
+          ],
+          "texture": "#ce"
+        },
+        "west": {
+          "uv": [
+            10,
+            1,
+            16,
+            15
+          ],
+          "texture": "#cw"
+        },
+        "up": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#cu"
+        },
+        "down": {
+          "uv": [
+            1,
+            0,
+            15,
+            6
+          ],
+          "texture": "#cd"
+        }
+      }
+    },
+    {
+      "name": "step1",
+      "from": [
+        2,
+        2,
+        5
+      ],
+      "to": [
+        14,
+        14,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#body"
+        },
+        "east": {
+          "uv": [
+            6,
+            2,
+            11,
+            14
+          ],
+          "texture": "#body"
+        },
+        "west": {
+          "uv": [
+            5,
+            2,
+            10,
+            14
+          ],
+          "texture": "#body"
+        },
+        "up": {
+          "uv": [
+            2,
+            5,
+            14,
+            10
+          ],
+          "texture": "#body"
+        },
+        "down": {
+          "uv": [
+            2,
+            6,
+            14,
+            11
+          ],
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "name": "step2",
+      "from": [
+        4,
+        4,
+        2
+      ],
+      "to": [
+        12,
+        12,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#body"
+        },
+        "east": {
+          "uv": [
+            11,
+            4,
+            14,
+            12
+          ],
+          "texture": "#body"
+        },
+        "west": {
+          "uv": [
+            2,
+            4,
+            5,
+            12
+          ],
+          "texture": "#body"
+        },
+        "up": {
+          "uv": [
+            4,
+            2,
+            12,
+            5
+          ],
+          "texture": "#body"
+        },
+        "down": {
+          "uv": [
+            4,
+            11,
+            12,
+            14
+          ],
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "name": "nozzle",
+      "from": [
+        5,
+        5,
+        0
+      ],
+      "to": [
+        11,
+        11,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#nozzle",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            14,
+            5,
+            16,
+            11
+          ],
+          "texture": "#nozzle"
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            2,
+            11
+          ],
+          "texture": "#nozzle"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            11,
+            2
+          ],
+          "texture": "#nozzle"
+        },
+        "down": {
+          "uv": [
+            5,
+            14,
+            11,
+            16
+          ],
+          "texture": "#nozzle"
+        }
+      }
+    },
+    {
+      "name": "port_e",
+      "from": [
+        15,
+        6,
+        12
+      ],
+      "to": [
+        16,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            1,
+            10
+          ],
+          "texture": "#port"
+        },
+        "south": {
+          "uv": [
+            15,
+            6,
+            16,
+            10
+          ],
+          "texture": "#port",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            4,
+            10
+          ],
+          "texture": "#port",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            12,
+            6,
+            16,
+            10
+          ],
+          "texture": "#port"
+        },
+        "up": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#port"
+        },
+        "down": {
+          "uv": [
+            15,
+            0,
+            16,
+            4
+          ],
+          "texture": "#port"
+        }
+      }
+    },
+    {
+      "name": "port_w",
+      "from": [
+        0,
+        6,
+        12
+      ],
+      "to": [
+        1,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            6,
+            16,
+            10
+          ],
+          "texture": "#port"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            1,
+            10
+          ],
+          "texture": "#port",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            4,
+            10
+          ],
+          "texture": "#port"
+        },
+        "west": {
+          "uv": [
+            12,
+            6,
+            16,
+            10
+          ],
+          "texture": "#port",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            1,
+            16
+          ],
+          "texture": "#port"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ],
+          "texture": "#port"
+        }
+      }
+    },
+    {
+      "name": "port_u",
+      "from": [
+        6,
+        15,
+        12
+      ],
+      "to": [
+        10,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            0,
+            10,
+            1
+          ],
+          "texture": "#port"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            10,
+            1
+          ],
+          "texture": "#port",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": "#port"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            1
+          ],
+          "texture": "#port"
+        },
+        "up": {
+          "uv": [
+            6,
+            12,
+            10,
+            16
+          ],
+          "texture": "#port",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            6,
+            0,
+            10,
+            4
+          ],
+          "texture": "#port"
+        }
+      }
+    },
+    {
+      "name": "port_d",
+      "from": [
+        6,
+        0,
+        12
+      ],
+      "to": [
+        10,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": "#port"
+        },
+        "south": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": "#port",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            15,
+            4,
+            16
+          ],
+          "texture": "#port"
+        },
+        "west": {
+          "uv": [
+            12,
+            15,
+            16,
+            16
+          ],
+          "texture": "#port"
+        },
+        "up": {
+          "uv": [
+            6,
+            12,
+            10,
+            16
+          ],
+          "texture": "#port"
+        },
+        "down": {
+          "uv": [
+            6,
+            0,
+            10,
+            4
+          ],
+          "texture": "#port",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }
