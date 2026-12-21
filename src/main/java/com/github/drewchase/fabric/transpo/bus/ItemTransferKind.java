@@ -19,6 +19,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -51,6 +52,11 @@ public final class ItemTransferKind implements TransferKind<ItemVariant> {
             case PULL -> storage.supportsExtraction();
             case PUSH -> storage.supportsInsertion();
         };
+    }
+
+    @Override
+    public boolean exposes(Level level, BlockPos pos, Direction side) {
+        return ItemStorage.SIDED.find(level, pos, side) != null;
     }
 
     @Override

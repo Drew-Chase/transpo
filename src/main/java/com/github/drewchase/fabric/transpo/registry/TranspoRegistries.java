@@ -102,7 +102,7 @@ public final class TranspoRegistries {
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {
-        Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK), kind, tier));
+        Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK), kind, tier));
         register(BuiltInRegistries.ITEM, path, new TransferBusItem(block, new Item.Properties()));
         return block;
     }

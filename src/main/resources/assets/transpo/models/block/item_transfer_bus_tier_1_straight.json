@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tube": "transpo:block/item_transfer_bus_tier_1_tube",
+    "tube_v": "transpo:block/item_transfer_bus_tier_1_tube_v",
+    "particle": "transpo:block/item_transfer_bus_tier_1_tube"
+  },
+  "elements": [
+    {
+      "name": "tube",
+      "from": [
+        6,
+        6,
+        5
+      ],
+      "to": [
+        10,
+        10,
+        11
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            5,
+            6,
+            11,
+            10
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#tube_v"
+        },
+        "down": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#tube_v"
+        }
+      }
+    }
+  ]
+}

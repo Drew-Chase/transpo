@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -18,6 +19,9 @@ public interface TransferKind<R> {
     Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side);
 
     boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode);
+
+    /** Whether the block at {@code pos} exposes this kind of storage on {@code side}. Runs on both sides, for bus connections. */
+    boolean exposes(Level level, BlockPos pos, Direction side);
 
     @Nullable BlockPos partner(ServerLevel level, BlockPos pos);
 

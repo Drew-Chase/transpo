@@ -1,0 +1,201 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tube": "transpo:block/item_transfer_bus_tier_4_tube",
+    "tube_v": "transpo:block/item_transfer_bus_tier_4_tube_v",
+    "flare": "transpo:block/item_transfer_bus_tier_4_pull_flare",
+    "particle": "transpo:block/item_transfer_bus_tier_4_tube"
+  },
+  "elements": [
+    {
+      "name": "tube",
+      "from": [
+        5,
+        5,
+        2
+      ],
+      "to": [
+        11,
+        11,
+        3
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            13,
+            5,
+            14,
+            11
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            2,
+            5,
+            3,
+            11
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            5,
+            2,
+            11,
+            3
+          ],
+          "texture": "#tube_v"
+        },
+        "down": {
+          "uv": [
+            5,
+            13,
+            11,
+            14
+          ],
+          "texture": "#tube_v"
+        }
+      }
+    },
+    {
+      "name": "ring_inner",
+      "from": [
+        4,
+        4,
+        1
+      ],
+      "to": [
+        12,
+        12,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#flare"
+        },
+        "south": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#flare"
+        },
+        "east": {
+          "uv": [
+            14,
+            4,
+            15,
+            12
+          ],
+          "texture": "#flare"
+        },
+        "west": {
+          "uv": [
+            1,
+            4,
+            2,
+            12
+          ],
+          "texture": "#flare"
+        },
+        "up": {
+          "uv": [
+            4,
+            1,
+            12,
+            2
+          ],
+          "texture": "#flare"
+        },
+        "down": {
+          "uv": [
+            4,
+            14,
+            12,
+            15
+          ],
+          "texture": "#flare"
+        }
+      }
+    },
+    {
+      "name": "ring_mouth",
+      "from": [
+        3,
+        3,
+        0
+      ],
+      "to": [
+        13,
+        13,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#flare",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#flare"
+        },
+        "east": {
+          "uv": [
+            15,
+            3,
+            16,
+            13
+          ],
+          "texture": "#flare"
+        },
+        "west": {
+          "uv": [
+            0,
+            3,
+            1,
+            13
+          ],
+          "texture": "#flare"
+        },
+        "up": {
+          "uv": [
+            3,
+            0,
+            13,
+            1
+          ],
+          "texture": "#flare"
+        },
+        "down": {
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ],
+          "texture": "#flare"
+        }
+      }
+    }
+  ]
+}

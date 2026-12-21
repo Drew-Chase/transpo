@@ -24,11 +24,24 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import java.util.EnumMap;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 
 import java.text.DecimalFormat;
 import java.util.HashMap;
@@ -39,6 +52,20 @@ public class TransferBusBlock extends Block implements EntityBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
 
     private static final Map<TransferKind<?>, TransferBusBlock[]> BLOCKS = new HashMap<>();
+    private static final Direction[] DIRECTIONS = Direction.values();
+    /** Hub width in pixels per tier; the models in {@code models/block/*_transfer_bus_tier_N.json} match it. */
+    private static final int[] HUB = {6, 8, 8, 10};
+    /** Arm width in pixels per tier, flange included. */
+    private static final int[] ARM = {6, 6, 8, 8};
+
+    private static final Map<Direction, EnumProperty<BusLink>> SIDES = new EnumMap<>(Direction.class);
+    public static final EnumProperty<BusRun> RUN = EnumProperty.create("run", BusRun.class);
+
+    static {
+        for (Direction direction : DIRECTIONS) SIDES.put(direction, EnumProperty.create(direction.getSerializedName(), BusLink.class));
+    }
+
+    private final VoxelShape[] shapes = new VoxelShape[1 << 6];
 
     private final TransferKind<?> kind;
     private final BusTier tier;
@@ -47,7 +74,145 @@ public class TransferBusBlock extends Block implements EntityBlock {
         super(properties);
         this.kind = kind;
         this.tier = tier;
+        BlockState state = stateDefinition.any();
+        for (Direction direction : DIRECTIONS) state = state.setValue(side(direction), BusLink.NONE);
+        state = state.setValue(RUN, BusRun.NONE);
+        registerDefaultState(state);
+        buildShapes();
         BLOCKS.computeIfAbsent(kind, key -> new TransferBusBlock[BusTier.values().length])[tier.ordinal()] = this;
+    }
+
+    public static EnumProperty<BusLink> side(Direction direction) {
+        return SIDES.get(direction);
+    }
+
+    private void buildShapes() {
+        double hub = HUB[tier.ordinal()] / 2.0;
+        double arm = ARM[tier.ordinal()] / 2.0;
+        VoxelShape core = Block.box(8 - hub, 8 - hub, 8 - hub, 8 + hub, 8 + hub, 8 + hub);
+        VoxelShape[] arms = new VoxelShape[DIRECTIONS.length];
+        for (Direction direction : DIRECTIONS) {
+            double[] min = {8 - arm, 8 - arm, 8 - arm};
+            double[] max = {8 + arm, 8 + arm, 8 + arm};
+            int axis = direction.getAxis().ordinal();
+            if (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE) max[axis] = 16;
+            else min[axis] = 0;
+            arms[direction.ordinal()] = Block.box(min[0], min[1], min[2], max[0], max[1], max[2]);
+        }
+        for (int mask = 0; mask < shapes.length; mask++) {
+            VoxelShape shape = core;
+            for (Direction direction : DIRECTIONS) {
+                if ((mask & 1 << direction.ordinal()) != 0) shape = Shapes.or(shape, arms[direction.ordinal()]);
+            }
+            shapes[mask] = shape.optimize();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        int mask = 0;
+        for (Direction direction : DIRECTIONS) {
+            BusLink link = state.getValue(side(direction));
+            if (link != BusLink.NONE && link != BusLink.OFF) mask |= 1 << direction.ordinal();
+        }
+        return shapes[mask];
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        for (Direction direction : DIRECTIONS) builder.add(side(direction));
+        builder.add(RUN);
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        BlockState state = defaultBlockState();
+        for (Direction direction : DIRECTIONS) {
+            BlockPos neighbor = pos.relative(direction);
+            state = state.setValue(side(direction), link(level, pos, neighbor, level.getBlockState(neighbor), direction));
+        }
+        return withRun(state);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return withRun(state.setValue(side(direction), link(level, pos, neighborPos, neighborState, direction)));
+    }
+
+    /** Visual connection only: the bus graph decides what actually links. */
+    private BusLink link(LevelAccessor level, BlockPos pos, BlockPos neighborPos, BlockState neighbor, Direction direction) {
+        if (neighbor.getBlock() instanceof TransferBusBlock bus) return bus.kind == kind ? BusLink.PIPE : BusLink.NONE;
+        if (neighbor.getBlock() instanceof NetworkControllerBlock controller) {
+            if (controller.type() != kind.type()) return BusLink.NONE;
+            return neighbor.getValue(NetworkControllerBlock.MODE) == ControllerMode.INPUT ? BusLink.PUSH : BusLink.PULL;
+        }
+        if (!neighbor.hasBlockEntity() || !(level instanceof Level world) || !kind.exposes(world, neighborPos, direction.getOpposite())) return BusLink.NONE;
+        // A new side starts off; the server state, which knows the mode, replaces the client's prediction.
+        if (!(level instanceof ServerLevel server)) return BusLink.OFF;
+        return switch (BusSystem.get(server.getServer()).mode(server, pos, direction)) {
+            case PULL -> BusLink.PULL;
+            case PUSH -> BusLink.PUSH;
+            case IGNORE -> BusLink.OFF;
+        };
+    }
+
+    /** Whether any side touches something the bus screen can configure: a storage of this kind or a matching controller. */
+    private boolean hasEndpoint(Level level, BlockPos pos) {
+        for (Direction direction : DIRECTIONS) {
+            BlockPos neighborPos = pos.relative(direction);
+            BlockState neighbor = level.getBlockState(neighborPos);
+            if (neighbor.getBlock() instanceof TransferBusBlock) continue;
+            if (neighbor.getBlock() instanceof NetworkControllerBlock controller) {
+                if (controller.type() == kind.type()) return true;
+                continue;
+            }
+            if (neighbor.hasBlockEntity() && kind.exposes(level, neighborPos, direction.getOpposite())) return true;
+        }
+        return false;
+    }
+
+    /** Re-reads one side after its mode changed in the bus graph, so the flare follows the bus screen. */
+    public static void refresh(ServerLevel level, BlockPos pos, Direction direction) {
+        if (!level.isLoaded(pos)) return;
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof TransferBusBlock bus)) return;
+        BlockPos neighbor = pos.relative(direction);
+        BlockState updated = withRun(state.setValue(side(direction), bus.link(level, pos, neighbor, level.getBlockState(neighbor), direction)));
+        if (updated != state) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+    }
+
+    /** A bus joined to exactly two buses on opposite sides, and nothing else, is the middle of a straight run. */
+    private static BlockState withRun(BlockState state) {
+        Direction first = null;
+        int links = 0;
+        for (Direction direction : DIRECTIONS) {
+            BusLink link = state.getValue(side(direction));
+            if (link == BusLink.NONE) continue;
+            if (link != BusLink.PIPE || ++links > 2) return state.setValue(RUN, BusRun.NONE);
+            if (first == null) first = direction;
+            else if (direction != first.getOpposite()) return state.setValue(RUN, BusRun.NONE);
+        }
+        return state.setValue(RUN, links == 2 ? BusRun.of(first.getAxis()) : BusRun.NONE);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState rotate(BlockState state, Rotation rotation) {
+        BlockState rotated = state;
+        for (Direction direction : Direction.Plane.HORIZONTAL) rotated = rotated.setValue(side(rotation.rotate(direction)), state.getValue(side(direction)));
+        return withRun(rotated);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull BlockState mirror(BlockState state, Mirror mirror) {
+        BlockState mirrored = state;
+        for (Direction direction : Direction.Plane.HORIZONTAL) mirrored = mirrored.setValue(side(mirror.mirror(direction)), state.getValue(side(direction)));
+        return withRun(mirrored);
     }
 
     public static TransferBusBlock of(TransferKind<?> kind, BusTier tier) {
@@ -71,6 +236,8 @@ public class TransferBusBlock extends Block implements EntityBlock {
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
+        // Nothing to configure without an inventory or controller beside it. Both sides run this, so the client never opens it either.
+        if (!hasEndpoint(level, pos)) return InteractionResult.PASS;
         if (level instanceof ServerLevel serverLevel) {
             BusSystem system = BusSystem.get(serverLevel.getServer());
             system.verify(serverLevel, pos);

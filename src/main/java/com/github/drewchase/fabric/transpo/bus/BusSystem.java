@@ -233,6 +233,7 @@ public final class BusSystem {
         if (previous == FaceMode.PULL) removeSource(BusGraph.type(node), face);
         if (previous == FaceMode.PUSH || mode == FaceMode.PUSH) graph.changed(graph.lineAt(key));
         if (mode == FaceMode.PULL) engines.get(BusGraph.type(node)).add(face, BusTier.byOrdinal(BusGraph.tier(node)));
+        TransferBusBlock.refresh(level, pos, direction);
     }
 
     public TransferOrder order(ResourceKey<Level> dimension, BlockPos pos) {
@@ -366,7 +367,7 @@ public final class BusSystem {
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null || !level.mayInteract(player, pos)) continue;
                 int node = graph.node(pos.asLong());
                 if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock old) || old.tier().ordinal() != BusGraph.tier(node)) continue;
-                if (!level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) continue;
+                if (!level.setBlock(pos, block.withPropertiesOf(level.getBlockState(pos)), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) continue;
                 graph.setTier(pos.asLong(), block.tier());
                 for (Direction direction : DIRECTIONS) {
                     if (BusGraph.mode(node, direction) == FaceMode.PULL) engines.get(BusGraph.type(node)).add(Face.ofBus(level.dimension(), pos, direction), block.tier());

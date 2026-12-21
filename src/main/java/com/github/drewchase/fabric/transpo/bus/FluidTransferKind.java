@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,6 +82,11 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
             case PULL -> storage.supportsExtraction();
             case PUSH -> storage.supportsInsertion();
         };
+    }
+
+    @Override
+    public boolean exposes(Level level, BlockPos pos, Direction side) {
+        return FluidStorage.SIDED.find(level, pos, side) != null;
     }
 
     @Override
