@@ -2,6 +2,8 @@ package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -48,6 +50,7 @@ public final class TransferEngine<R> {
     private final BusSystem system;
     private final TransferKind<R> kind;
     private final TranspoNetworks networks;
+    private final TransferHistory history;
     private final BatteryIndex batteries;
     private final RandomSource random = RandomSource.create();
     private final Map<Face, Source> sources = new HashMap<>();
@@ -65,6 +68,7 @@ public final class TransferEngine<R> {
         this.system = system;
         this.kind = kind;
         this.networks = networks;
+        this.history = TransferHistory.get(system.server());
         this.batteries = batteries;
         this.now = system.server().overworld().getGameTime();
     }
@@ -578,11 +582,12 @@ public final class TransferEngine<R> {
     }
 
     private void delivered(RouteNode.Path path, R resource, long amount) {
-        int tick = system.server().getTickCount();
         for (UUID network : path.networks()) {
-            if (networks.network(network) != null) networks.stats().record(network, amount, tick);
+            if (networks.network(network) != null) history.record(network, amount);
         }
-        for (GlobalPos controller : path.controllers()) {
+        for (RouteNode.Hop hop : path.controllers()) {
+            GlobalPos controller = hop.controller();
+            if (hop.network() != null && networks.network(hop.network()) != null) history.record(hop.network(), new Port(controller, kind.type()), amount);
             ServerLevel level = system.server().getLevel(controller.dimension());
             if (level != null && BusSystem.loaded(level, controller.pos())) kind.passed(level, controller.pos(), resource);
         }

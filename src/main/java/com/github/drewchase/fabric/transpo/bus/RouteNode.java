@@ -84,9 +84,10 @@ final class RouteNode {
     Path path() {
         if (path == null) {
             List<UUID> networks = new ArrayList<>();
-            List<GlobalPos> controllers = new ArrayList<>();
+            List<Hop> controllers = new ArrayList<>();
             for (RouteNode node = parent; node != null; node = node.parent) {
-                if (node.controller != null) controllers.add(node.controller);
+                // An Output controller belongs to the network its parent entered.
+                if (node.controller != null) controllers.add(new Hop(node.network != null ? node.network : node.parent.network, node.controller));
                 if (node.network != null) networks.add(node.network);
             }
             Collections.reverse(networks);
@@ -96,6 +97,10 @@ final class RouteNode {
         return path;
     }
 
-    record Path(List<UUID> networks, List<GlobalPos> controllers) {
+    record Path(List<UUID> networks, List<Hop> controllers) {
+    }
+
+    /** A controller on the way, and the network it is linked to, which cargo saved by older versions does not know. */
+    record Hop(@Nullable UUID network, GlobalPos controller) {
     }
 }

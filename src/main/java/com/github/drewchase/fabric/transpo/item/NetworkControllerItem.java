@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.item;
 import com.github.drewchase.fabric.transpo.block.ControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -40,6 +41,8 @@ public class NetworkControllerItem extends BlockItem {
         if (tag == null) return;
         CompoundTag state = tag.getCompound("BlockStateTag");
         CompoundTag data = tag.getCompound("BlockEntityTag");
+        String name = NodeIndex.nameOf(data);
+        if (!name.isEmpty()) list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.name", Component.literal(name).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
         List<TransferType> types = ((ControllerBlock) getBlock()).types();
         if (types.size() == 1) {
             channel(list, ControllerMode.fromId(state.getString("mode")), data);

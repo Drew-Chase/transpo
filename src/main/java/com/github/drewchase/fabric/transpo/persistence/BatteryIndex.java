@@ -76,6 +76,16 @@ public class BatteryIndex extends SavedData {
         return battery == null ? null : battery.network;
     }
 
+    public Set<GlobalPos> members(UUID network) {
+        Pool pool = pools.get(network);
+        return pool == null ? Set.of() : Collections.unmodifiableSet(pool.members);
+    }
+
+    public @Nullable UUID linkedBy(GlobalPos pos) {
+        Battery battery = batteries.get(pos);
+        return battery == null ? null : battery.linkedBy;
+    }
+
     /** The energy this battery holds, or would keep if it left its network now. */
     public long energy(GlobalPos pos) {
         Battery battery = batteries.get(pos);

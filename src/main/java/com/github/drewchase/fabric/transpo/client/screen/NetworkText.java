@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.fabricmc.api.EnvType;
@@ -44,7 +45,11 @@ public final class NetworkText {
     static String world(NetworkEntry network) {
         if (network.worlds() == 0) return "-";
         if (network.worlds() > 1) return of("worlds", network.worlds()).getString();
-        ResourceLocation id = new ResourceLocation(network.dimension());
+        return world(network.dimension());
+    }
+
+    static String world(String dimension) {
+        ResourceLocation id = new ResourceLocation(dimension);
         String key = id.toLanguageKey("dimension");
         return Language.getInstance().has(key) ? Language.getInstance().getOrDefault(key) : titleCase(id.getPath());
     }
@@ -58,6 +63,13 @@ public final class NetworkText {
         else if (rate >= 10 || rate == Math.round(rate)) amount = Long.toString(Math.round(rate));
         else amount = String.format(Locale.ROOT, "%.1f", rate);
         return of(type == TransferType.ITEM ? "rate.value" : "rate.value." + type.id(), amount).getString();
+    }
+
+    /** A plain amount, such as everything that moved in an hour. */
+    static String amount(TransferType type, long amount) {
+        if (type != TransferType.ITEM) return TransferKind.of(type).format(amount);
+        if (amount >= 1_000_000) return String.format(Locale.ROOT, "%.1fM", amount / 1_000_000.0);
+        return amount >= 10_000 ? String.format(Locale.ROOT, "%.1fk", amount / 1000.0) : Long.toString(amount);
     }
 
     static String lastTransfer(int seconds) {

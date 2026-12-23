@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -466,7 +467,10 @@ public final class BusSystem {
         Port controller = controllerAudit.next();
         ServerLevel level = server.getLevel(controller.dimension());
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
-        if (chunk != null && NetworkPort.modeOf(chunk.getBlockState(controller.pos()), controller.type()) == null) controllers.unlink(controller);
+        if (chunk != null && NetworkPort.modeOf(chunk.getBlockState(controller.pos()), controller.type()) == null) {
+            controllers.unlink(controller);
+            if (!(chunk.getBlockState(controller.pos()).getBlock() instanceof NetworkPort) && batteries.tier(controller.block()) == null) NodeIndex.remove(level, controller.pos());
+        }
     }
 
     private void auditBattery() {

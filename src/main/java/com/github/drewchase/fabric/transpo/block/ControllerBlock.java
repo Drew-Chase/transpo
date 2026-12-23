@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEn
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -58,6 +59,7 @@ public abstract class ControllerBlock extends Block implements EntityBlock, Netw
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel serverLevel) NodeIndex.place(serverLevel, pos, stack);
         CompoundTag tag = BlockItem.getBlockEntityData(stack);
         if (tag == null || !(level instanceof ServerLevel serverLevel) || !(placer instanceof Player player)) return;
         for (TransferType type : types) {

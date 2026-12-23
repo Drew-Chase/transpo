@@ -59,7 +59,12 @@ public class Network {
     }
 
     public boolean allows(UUID player) {
-        return isPublic || owner.equals(player) || members.containsKey(player);
+        return isPublic || isMember(player);
+    }
+
+    /** Whether the player belongs to the network, which being public does not make everyone. */
+    public boolean isMember(UUID player) {
+        return owner.equals(player) || members.containsKey(player);
     }
 
     public boolean canLink(Player player) {

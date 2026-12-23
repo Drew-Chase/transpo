@@ -2,7 +2,7 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1.0,
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
@@ -39,6 +39,11 @@
             {
               "source": "network",
               "target": "BlockEntityTag.network",
+              "op": "replace"
+            },
+            {
+              "source": "NodeName",
+              "target": "BlockEntityTag.NodeName",
               "op": "replace"
             }
           ]

@@ -85,14 +85,25 @@ public final class Widgets {
         context.pose().popPose();
     }
 
+    /** The line under a title. */
+    public static void divider(GuiGraphics context, int x, int y, int width) {
+        context.fill(x, y, x + width, y + 1, 0xFF8B8B8B);
+        context.fill(x, y + 1, x + width, y + 2, 0xFFFFFFFF);
+    }
+
+    /** A sunken area, such as the one behind a list. */
+    public static void inset(GuiGraphics context, int x, int y, int width, int height, int color) {
+        context.fill(x, y, x + width, y + height, 0xFF373737);
+        context.fill(x + 1, y + 1, x + width, y + height, 0xFFFFFFFF);
+        context.fill(x + 1, y + 1, x + width - 1, y + height - 1, color);
+    }
+
     /** A sunken bar that fills from the left with energy. */
     public static void energyBar(GuiGraphics context, int left, int top, int width, int height, long stored, long capacity) {
-        int right = left + width, bottom = top + height;
+        int bottom = top + height;
         int filled = (int) Math.round(Math.min(1, (double) stored / Math.max(1, capacity)) * (width - 2));
         if (stored > 0) filled = Math.max(1, filled);
-        context.fill(left, top, right, bottom, 0xFF373737);
-        context.fill(left + 1, top + 1, right, bottom, 0xFFFFFFFF);
-        context.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF1E1E22);
+        inset(context, left, top, width, height, 0xFF1E1E22);
         context.fillGradient(left + 1, top + 1, left + 1 + filled, bottom - 1, 0xFFD8321C, 0xFF8E0F05);
     }
 

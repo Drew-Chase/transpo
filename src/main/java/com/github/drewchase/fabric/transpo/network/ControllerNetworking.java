@@ -8,6 +8,7 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.*;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -60,7 +61,10 @@ public final class ControllerNetworking {
         handle(AddMember.class, ControllerNetworking::addMember);
         handle(RemoveMember.class, ControllerNetworking::removeMember);
 
+        NodeNetworking.register();
+
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            TransferHistory.get(server).tick(server);
             if (server.getTickCount() % REFRESH_TICKS == 0) sync(server);
         });
     }
@@ -68,11 +72,13 @@ public final class ControllerNetworking {
     public static void sync(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Viewer viewer = Viewer.of(player);
-            if (viewer != null) viewer.send(false);
+            if (viewer == null) continue;
+            viewer.send(false);
+            NodeNetworking.send(viewer, false);
         }
     }
 
-    private static <R extends Record> void handle(Class<R> type, BiConsumer<R, Viewer> handler) {
+    static <R extends Record> void handle(Class<R> type, BiConsumer<R, Viewer> handler) {
         CHANNEL.registerServerbound(type, (packet, access) -> {
             Viewer viewer = Viewer.of(access.player());
             if (viewer != null) handler.accept(packet, viewer);
@@ -195,7 +201,7 @@ public final class ControllerNetworking {
         return ordinal < 0 || ordinal >= DyeColor.values().length ? null : DyeColor.byId(ordinal);
     }
 
-    private record Viewer(ServerPlayer player, NetworkControllerMenu menu) {
+    record Viewer(ServerPlayer player, NetworkControllerMenu menu) {
         static @Nullable Viewer of(ServerPlayer player) {
             return !player.hasDisconnected() && player.containerMenu instanceof NetworkControllerMenu menu && menu.stillValid(player) ? new Viewer(player, menu) : null;
         }
@@ -207,6 +213,12 @@ public final class ControllerNetworking {
         @Nullable Network network(UUID id) {
             Network network = networks().network(id);
             return network != null && menu.types().contains(network.getType()) ? network : null;
+        }
+
+        /** A network this player may look into. */
+        @Nullable Network usable(UUID id) {
+            Network network = network(id);
+            return network != null && network.canLink(player) ? network : null;
         }
 
         @Nullable Network editable(UUID id) {
@@ -263,17 +275,16 @@ public final class ControllerNetworking {
         }
 
         private NetworkRates rates(NetworkList list) {
-            int tick = player.server.getTickCount();
-            TranspoNetworks networks = networks();
+            TransferHistory history = TransferHistory.get(player.server);
             List<NetworkRate> rates = new ArrayList<>();
             for (NetworkEntry entry : list.networks()) {
-                float rate = (float) (networks.stats().rate(entry.id(), tick) / TransferKind.of(entry.type()).unit());
+                float rate = (float) (history.rate(history.moved(entry.id())) / TransferKind.of(entry.type()).unit());
                 BatteryIndex.Pool batteries = BatteryIndex.get(player.server).pool(entry.id());
                 if (rate > 0 || batteries != null) rates.add(new NetworkRate(entry.id(), rate, batteries == null ? 0 : batteries.getAmount(), batteries == null ? 0 : batteries.getCapacity()));
             }
             List<Integer> seconds = new ArrayList<>();
             for (Channel channel : list.channels()) {
-                int since = channel.linked().map(id -> networks.stats().ticksSinceTransfer(id, tick)).orElse(-1);
+                int since = channel.linked().map(history::ticksSinceTransfer).orElse(-1);
                 seconds.add(since < 0 ? -1 : since / 20);
             }
             return new NetworkRates(rates, seconds);

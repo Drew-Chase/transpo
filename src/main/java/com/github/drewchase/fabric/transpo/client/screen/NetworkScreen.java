@@ -15,12 +15,20 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMemb
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestList;
+import com.github.drewchase.fabric.transpo.network.NodePackets;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
+import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import io.wispforest.owo.ui.base.BaseUIModelHandledScreen;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.container.StackLayout;
+import io.wispforest.owo.ui.core.Positioning;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,11 +42,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /** What the network screens share: the networks the server sent, what is linked and selected, and dialogs. */
 @Environment(EnvType.CLIENT)
 public abstract class NetworkScreen<M extends NetworkControllerMenu> extends BaseUIModelHandledScreen<FlowLayout, M> {
+    private static final int TABS_X = 6;
+
     protected final Map<UUID, NetworkEntry> networks = new HashMap<>();
     protected final Map<UUID, Float> rates = new HashMap<>();
     protected final Map<UUID, NetworkRate> batteries = new HashMap<>();
@@ -46,6 +57,13 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     protected @Nullable UUID selected;
     private final DialogStack dialogs = new DialogStack();
     private boolean loaded;
+    private Page page = Page.NETWORKS;
+    private FlowLayout root;
+    private StackLayout panel;
+    private PageTabs tabs;
+    private NodesPage nodes;
+    private StatisticsPage statistics;
+    private @Nullable Watch watched;
 
     protected NetworkScreen(M menu, Inventory inventory, Component title, String model, int width, int height) {
         super(menu, inventory, title, FlowLayout.class, Transpo.id(model));
@@ -57,7 +75,73 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     protected void init() {
         super.init();
         dialogs.resize(width, height);
+        // The panel is centered, and the tabs sit on its top edge.
+        tabs.positioning(Positioning.absolute((width - imageWidth) / 2 + TABS_X, (height - imageHeight) / 2 - PageTabs.HEIGHT + 3));
         send(new RequestList());
+    }
+
+    @Override
+    protected void build(FlowLayout root) {
+        this.root = root;
+        buildPanel(root);
+        panel = root.childById(StackLayout.class, "panel");
+        nodes = new NodesPage(this, imageWidth, imageHeight);
+        statistics = new StatisticsPage(this, imageWidth, imageHeight);
+        tabs = new PageTabs(this::show);
+        root.child(tabs);
+    }
+
+    /** Fills the component with the ID {@code panel}, which is what the Networks tab shows. */
+    protected abstract void buildPanel(FlowLayout root);
+
+    private StackLayout content(Page page) {
+        return switch (page) {
+            case NETWORKS -> panel;
+            case NODES -> nodes;
+            case STATISTICS -> statistics;
+        };
+    }
+
+    public void show(Page page) {
+        if (this.page == page) return;
+        root.removeChild(content(this.page));
+        this.page = page;
+        root.child(0, content(page));
+        tabs.select(page);
+        refreshPages();
+    }
+
+    private void refreshPages() {
+        NetworkEntry network = selected == null ? null : networks.get(selected);
+        nodes.network(network);
+        statistics.network(network, network == null ? null : batteries.get(selected));
+        watch();
+    }
+
+    /** Tells the server what the open tab needs, if that changed. */
+    void watch() {
+        Watch watch = switch (page) {
+            case NETWORKS -> null;
+            case NODES -> nodes.watch();
+            case STATISTICS -> statistics.watch();
+        };
+        if (Objects.equals(watch, watched)) return;
+        watched = watch;
+        send(watch != null ? watch : new Watch(Optional.empty(), false, NodePackets.WHOLE_NETWORK, false, Range.LIVE));
+    }
+
+    public void showNodes(NodeList packet) {
+        nodes.show(packet);
+        watch();
+    }
+
+    public void showNodeValues(NodeValues packet) {
+        nodes.show(packet);
+    }
+
+    public void showGraph(NodeGraph packet) {
+        if (page == Page.NODES) nodes.show(packet);
+        else if (page == Page.STATISTICS) statistics.show(packet);
     }
 
     /** Called with a new list, after the shared state changed. {@code first} is true for the first one. */
@@ -82,6 +166,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
         loaded = true;
         dialogs.closeStale();
         refresh();
+        refreshPages();
     }
 
     public void showRates(NetworkRates packet) {
@@ -96,6 +181,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
             channels.put(types().get(i), new ChannelState(channel.linked(), channel.restricted(), packet.secondsSinceTransfer().get(i)));
         }
         refresh();
+        refreshPages();
     }
 
     public void showMembers(NetworkMembers packet) {
@@ -210,6 +296,10 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     public void removed() {
         dialogs.dispose();
         super.removed();
+    }
+
+    public enum Page {
+        NETWORKS, NODES, STATISTICS
     }
 
     /** What the server said about one type. A restricted channel is linked to a network this player may not use. */

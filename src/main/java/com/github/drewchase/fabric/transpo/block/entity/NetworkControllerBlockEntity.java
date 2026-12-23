@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.block.ControllerBlock;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -40,6 +41,7 @@ public class NetworkControllerBlockEntity extends BlockEntity implements Network
 
     private final Map<TransferType, TransferOrder> orders = new EnumMap<>(TransferType.class);
     private @Nullable Map<TransferType, Network> removedLinks;
+    private @Nullable CompoundTag removedName;
     private ItemStack displayedItem = new ItemStack(Items.ENDER_PEARL);
     private long nextDisplaySync;
 
@@ -104,6 +106,10 @@ public class NetworkControllerBlockEntity extends BlockEntity implements Network
             if (network != null) removedLinks.put(type, network);
             unlink(type);
         }
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        removedName = new CompoundTag();
+        NodeIndex.write(serverLevel, worldPosition, removedName);
+        NodeIndex.remove(serverLevel, worldPosition);
     }
 
     @Override
@@ -124,6 +130,8 @@ public class NetworkControllerBlockEntity extends BlockEntity implements Network
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
+        if (removedName != null) tag.merge(removedName);
+        else if (level != null) NodeIndex.write(level, worldPosition, tag);
         List<TransferType> types = types();
         if (types.size() == 1) {
             save(types.get(0), tag);

@@ -71,7 +71,7 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     }
 
     @Override
-    protected void build(FlowLayout rootComponent) {
+    protected void buildPanel(FlowLayout rootComponent) {
         orderButton = new OrderButton(rootComponent.childById(ButtonComponent.class, "transfer-order"), order -> send(type, order));
         buildInputOutputToggle(rootComponent);
         buildNetworks(rootComponent);

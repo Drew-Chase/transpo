@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -80,10 +81,12 @@ public class NetworkBatteryBlockEntity extends BlockEntity implements NetworkLin
         removed = new CompoundTag();
         write(removed);
         BatteryIndex.get(server.getServer()).remove(key(server));
+        NodeIndex.remove(server, worldPosition);
     }
 
     private void write(CompoundTag tag) {
         if (!(level instanceof ServerLevel server)) return;
+        NodeIndex.write(server, worldPosition, tag);
         long energy = BatteryIndex.get(server.getServer()).energy(key(server));
         if (energy > 0) tag.putLong("Energy", energy);
         Network network = getNetwork();

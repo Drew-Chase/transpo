@@ -6,6 +6,9 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkCrea
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMembers;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -25,6 +28,9 @@ public final class ControllerClientNetworking {
         handle(NetworkCreated.class, (screen, packet) -> screen.select(packet.id()));
         handle(NetworkMembers.class, NetworkScreen::showMembers);
         handle(MemberAdded.class, NetworkScreen::showMemberResult);
+        handle(NodeList.class, NetworkScreen::showNodes);
+        handle(NodeValues.class, NetworkScreen::showNodeValues);
+        handle(NodeGraph.class, NetworkScreen::showGraph);
     }
 
     private static <R extends Record> void handle(Class<R> type, BiConsumer<NetworkScreen<?>, R> handler) {

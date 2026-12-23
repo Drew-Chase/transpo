@@ -58,7 +58,11 @@ public final class Cargo<R> {
         ListTag networks = new ListTag();
         for (UUID network : path.networks()) networks.add(NbtUtils.createUUID(network));
         ListTag controllers = new ListTag();
-        for (GlobalPos controller : path.controllers()) controllers.add(Face.savePos(controller));
+        for (RouteNode.Hop hop : path.controllers()) {
+            CompoundTag controller = Face.savePos(hop.controller());
+            if (hop.network() != null) controller.putUUID("network", hop.network());
+            controllers.add(controller);
+        }
         tag.put("networks", networks);
         tag.put("controllers", controllers);
         return tag;
@@ -69,10 +73,11 @@ public final class Cargo<R> {
         if (resource == null) return null;
         List<UUID> networks = new ArrayList<>();
         for (Tag network : tag.getList("networks", Tag.TAG_INT_ARRAY)) networks.add(NbtUtils.loadUUID(network));
-        List<GlobalPos> controllers = new ArrayList<>();
+        List<RouteNode.Hop> controllers = new ArrayList<>();
         for (Tag element : tag.getList("controllers", Tag.TAG_COMPOUND)) {
-            GlobalPos controller = Face.loadPos((CompoundTag) element);
-            if (controller != null) controllers.add(controller);
+            CompoundTag entry = (CompoundTag) element;
+            GlobalPos controller = Face.loadPos(entry);
+            if (controller != null) controllers.add(new RouteNode.Hop(entry.hasUUID("network") ? entry.getUUID("network") : null, controller));
         }
         Face target = tag.contains("target") ? Face.load(tag.getCompound("target")) : null;
         Cargo<R> cargo = new Cargo<>(resource, tag.getLong("amount"), Direction.from3DDataValue(tag.getByte("side")), target, new RouteNode.Path(networks, controllers));

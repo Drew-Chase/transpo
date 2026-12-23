@@ -4,6 +4,8 @@ import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
+import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -41,6 +43,9 @@ public class NetworkControllerMenu extends AbstractContainerMenu {
     public @Nullable NetworkList sentList;
     public @Nullable NetworkRates sentRates;
     public boolean lookingUpPlayer;
+    /** What the open tab of the screen shows. Null for the network list. */
+    public @Nullable Watch watch;
+    public @Nullable NodeList sentNodes;
 
     public NetworkControllerMenu(int syncId, FriendlyByteBuf buffer) {
         this(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId, null, buffer.readList(entry -> entry.readEnum(TransferType.class)), buffer.readVarLong(), buffer.readBoolean(), player -> true);

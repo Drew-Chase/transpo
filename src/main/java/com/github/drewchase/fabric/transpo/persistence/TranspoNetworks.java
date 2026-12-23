@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import com.github.drewchase.fabric.transpo.transfer.NetworkStats;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -20,7 +19,6 @@ import java.util.UUID;
 
 public class TranspoNetworks extends SavedData {
     private final Map<UUID, Network> networks = new HashMap<>();
-    private final NetworkStats stats = new NetworkStats();
 
     public static TranspoNetworks get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(TranspoNetworks::load, TranspoNetworks::new, "transpo_networks");
@@ -38,10 +36,6 @@ public class TranspoNetworks extends SavedData {
         return networks.size();
     }
 
-    public NetworkStats stats() {
-        return stats;
-    }
-
     public void add(Network network) {
         networks.put(network.getId(), network);
         setDirty();
@@ -57,7 +51,7 @@ public class TranspoNetworks extends SavedData {
         ControllerIndex.get(server).unlinkAll(network.getId());
         BatteryIndex.get(server).unlinkAll(network.getId());
         networks.remove(network.getId());
-        stats.remove(network.getId());
+        TransferHistory.get(server).remove(network.getId());
         setDirty();
     }
 

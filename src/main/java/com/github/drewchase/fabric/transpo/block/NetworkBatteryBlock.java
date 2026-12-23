@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -95,6 +96,7 @@ public class NetworkBatteryBlock extends Block implements EntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel server) NodeIndex.place(server, pos, stack);
         CompoundTag tag = BlockItem.getBlockEntityData(stack);
         if (tag == null || !(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery)) return;
         BatteryIndex.get(server.getServer()).fill(ControllerIndex.key(server, pos), tag.getLong("Energy"));
@@ -117,6 +119,8 @@ public class NetworkBatteryBlock extends Block implements EntityBlock {
         long energy = tag == null ? 0 : tag.getLong("Energy");
         String network = tag == null ? "" : tag.getString("network");
         tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(energy), Component.literal(EnergyTransferKind.energy(capacity())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        String name = tag == null ? "" : NodeIndex.nameOf(tag);
+        if (!name.isEmpty()) tooltip.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.name", Component.literal(name).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
         if (!network.isEmpty()) tooltip.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.network", Component.literal(network).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }

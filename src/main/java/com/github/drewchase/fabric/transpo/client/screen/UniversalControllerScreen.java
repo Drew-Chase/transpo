@@ -71,7 +71,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
     }
 
     @Override
-    protected void build(FlowLayout root) {
+    protected void buildPanel(FlowLayout root) {
         panel = root.childById(StackLayout.class, "panel");
         panel.sizing(Sizing.fixed(WIDTH), Sizing.fixed(HEIGHT));
         panel.child(new Backdrop());
