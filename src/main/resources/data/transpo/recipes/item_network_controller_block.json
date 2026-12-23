@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FXF",
+    "KNK",
+    "FXF"
+  ],
+  "key": {
+    "N": {
+      "item": "transpo:network_core"
+    },
+    "F": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "X": {
+      "item": "transpo:item_coupler"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_2"
+    }
+  },
+  "result": {
+    "item": "transpo:item_network_controller_block",
+    "count": 2
+  }
+}

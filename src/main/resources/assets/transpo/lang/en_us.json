@@ -212,5 +212,13 @@
   "block.transpo.network_battery_tier_4": "Network Battery (Tier 4)",
   "block.transpo.network_battery.tooltip.energy": "Stored: %s / %s",
   "block.transpo.network_battery.tooltip.use": "Stores energy for the network you link it to",
-  "screen.transpo.item_network_controller.battery.desc": "Adds %s of storage to the linked network"
+  "screen.transpo.item_network_controller.battery.desc": "Adds %s of storage to the linked network",
+  "item.transpo.transfer_core_tier_1": "Copper Transfer Core",
+  "item.transpo.transfer_core_tier_2": "Iron Transfer Core",
+  "item.transpo.transfer_core_tier_3": "Gold Transfer Core",
+  "item.transpo.transfer_core_tier_4": "Netherite Transfer Core",
+  "item.transpo.item_coupler": "Item Coupler",
+  "item.transpo.fluid_coupler": "Fluid Coupler",
+  "item.transpo.energy_coupler": "Energy Coupler",
+  "item.transpo.network_core": "Network Core"
 }

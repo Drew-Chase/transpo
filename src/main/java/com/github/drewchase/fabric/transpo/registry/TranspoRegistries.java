@@ -12,6 +12,7 @@ import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.recipe.UpgradeRecipe;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.NetworkControllerItem;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -82,6 +84,13 @@ public final class TranspoRegistries {
     public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
     public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
     public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
+    /** Crafting components. Each core is made from the one before it, and marks the tier of what it goes into. */
+    public static final List<Item> TRANSFER_CORES = Arrays.stream(BusTier.values()).map(tier -> registerItem("transfer_core_tier_" + tier.level())).toList();
+    public static final Item ITEM_COUPLER = registerItem("item_coupler");
+    public static final Item FLUID_COUPLER = registerItem("fluid_coupler");
+    public static final Item ENERGY_COUPLER = registerItem("energy_coupler");
+    public static final Item NETWORK_CORE = registerItem("network_core");
+    public static final RecipeSerializer<UpgradeRecipe> UPGRADE_RECIPE = register(BuiltInRegistries.RECIPE_SERIALIZER, "upgrade", new UpgradeRecipe.Serializer());
     public static final CreativeModeTab MAIN_TAB =
             register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
                     FabricItemGroup.builder()
@@ -98,6 +107,11 @@ public final class TranspoRegistries {
                                 output.accept(ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ENERGY_CABLES.forEach(output::accept);
                                 NETWORK_BATTERIES.forEach(output::accept);
+                                TRANSFER_CORES.forEach(output::accept);
+                                output.accept(ITEM_COUPLER);
+                                output.accept(FLUID_COUPLER);
+                                output.accept(ENERGY_COUPLER);
+                                output.accept(NETWORK_CORE);
                             })
                             .build());
 
@@ -120,6 +134,10 @@ public final class TranspoRegistries {
         Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK), kind, tier));
         register(BuiltInRegistries.ITEM, path, new TransferBusItem(block, new Item.Properties()));
         return block;
+    }
+
+    private static Item registerItem(String path) {
+        return register(BuiltInRegistries.ITEM, path, new Item(new Item.Properties()));
     }
 
     private static Block registerBlock(String path, Block block) {

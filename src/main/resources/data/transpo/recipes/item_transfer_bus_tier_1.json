@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CXC",
+    "C C",
+    "CKC"
+  ],
+  "key": {
+    "X": {
+      "item": "transpo:item_coupler"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_1"
+    }
+  },
+  "result": {
+    "item": "transpo:item_transfer_bus_tier_1",
+    "count": 8
+  }
+}

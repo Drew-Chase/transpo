@@ -1,0 +1,26 @@
+{
+  "type": "transpo:upgrade",
+  "category": "redstone",
+  "pattern": [
+    "MIM",
+    "IPI",
+    "MKM"
+  ],
+  "key": {
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    },
+    "M": {
+      "item": "minecraft:gold_ingot"
+    },
+    "I": {
+      "item": "minecraft:piston"
+    },
+    "P": {
+      "item": "transpo:fluid_pump_tier_2"
+    }
+  },
+  "result": {
+    "item": "transpo:fluid_pump_tier_3"
+  }
+}

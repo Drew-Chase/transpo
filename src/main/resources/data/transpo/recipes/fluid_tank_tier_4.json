@@ -1,0 +1,26 @@
+{
+  "type": "transpo:upgrade",
+  "category": "redstone",
+  "pattern": [
+    "MGM",
+    "GPG",
+    "MKM"
+  ],
+  "key": {
+    "K": {
+      "item": "transpo:transfer_core_tier_4"
+    },
+    "M": {
+      "item": "minecraft:diamond"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "P": {
+      "item": "transpo:fluid_tank_tier_3"
+    }
+  },
+  "result": {
+    "item": "transpo:fluid_tank_tier_4"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GDG",
+    "SPS",
+    "GDG"
+  ],
+  "key": {
+    "P": {
+      "item": "transpo:transfer_core_tier_2"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "S": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "item": "transpo:transfer_core_tier_3"
+  }
+}

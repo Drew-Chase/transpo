@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PPP",
+    "PKP",
+    "PPP"
+  ],
+  "key": {
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    },
+    "P": {
+      "item": "transpo:energy_cable_tier_2"
+    }
+  },
+  "result": {
+    "item": "transpo:energy_cable_tier_3",
+    "count": 8
+  }
+}

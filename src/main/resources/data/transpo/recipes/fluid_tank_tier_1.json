@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GCG",
+    "GXG",
+    "GKG"
+  ],
+  "key": {
+    "X": {
+      "item": "transpo:fluid_coupler"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_1"
+    }
+  },
+  "result": {
+    "item": "transpo:fluid_tank_tier_1"
+  }
+}

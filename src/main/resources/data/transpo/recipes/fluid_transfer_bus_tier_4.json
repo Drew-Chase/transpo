@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PPP",
+    "PKP",
+    "PPP"
+  ],
+  "key": {
+    "K": {
+      "item": "transpo:transfer_core_tier_4"
+    },
+    "P": {
+      "item": "transpo:fluid_transfer_bus_tier_3"
+    }
+  },
+  "result": {
+    "item": "transpo:fluid_transfer_bus_tier_4",
+    "count": 8
+  }
+}
