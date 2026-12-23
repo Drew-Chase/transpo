@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ABC",
+    " K "
+  ],
+  "key": {
+    "A": {
+      "item": "transpo:wireless_item_controller"
+    },
+    "B": {
+      "item": "transpo:wireless_fluid_controller"
+    },
+    "C": {
+      "item": "transpo:wireless_energy_controller"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    }
+  },
+  "result": {
+    "item": "transpo:wireless_universal_controller"
+  }
+}

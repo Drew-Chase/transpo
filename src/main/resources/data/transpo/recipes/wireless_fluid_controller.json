@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FPF",
+    "FXF",
+    "FNF"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:cut_copper"
+    },
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "X": {
+      "item": "transpo:fluid_coupler"
+    },
+    "N": {
+      "item": "transpo:network_core"
+    }
+  },
+  "result": {
+    "item": "transpo:wireless_fluid_controller"
+  }
+}

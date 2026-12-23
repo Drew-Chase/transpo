@@ -141,11 +141,6 @@ final class NodesPage extends NetworkPage {
         updateRename();
     }
 
-    private void toggle(io.wispforest.owo.ui.core.Component component, boolean visible) {
-        if (visible && !component.hasParent()) child(component);
-        else if (!visible && component.hasParent()) removeChild(component);
-    }
-
     private void updateRename() {
         NodeEntry node = selected();
         rename.active(node != null && !name.getValue().strip().equals(node.name()));

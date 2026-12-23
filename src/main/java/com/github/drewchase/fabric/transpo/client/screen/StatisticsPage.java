@@ -43,8 +43,7 @@ final class StatisticsPage extends NetworkPage {
         }
         this.network = network;
         hasBatteries = battery != null;
-        if (hasBatteries && !source.hasParent()) child(source);
-        else if (!hasBatteries && source.hasParent()) removeChild(source);
+        toggle(source, hasBatteries);
     }
 
     void show(NodeGraph packet) {

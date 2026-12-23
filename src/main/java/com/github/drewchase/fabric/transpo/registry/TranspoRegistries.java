@@ -23,6 +23,7 @@ import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
 import com.github.drewchase.fabric.transpo.item.NetworkControllerItem;
 import com.github.drewchase.fabric.transpo.item.TransferBusItem;
+import com.github.drewchase.fabric.transpo.item.WirelessControllerItem;
 import com.github.drewchase.fabric.transpo.item.WrenchItem;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
@@ -94,6 +95,10 @@ public final class TranspoRegistries {
     public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "void_generator", BlockEntityType.Builder.of(VoidGeneratorBlockEntity::new, VOID_GENERATOR).build(null));
     public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", new MenuType<>(VoidGeneratorMenu::new, FeatureFlags.VANILLA_SET));
     public static final Item WRENCH = register(BuiltInRegistries.ITEM, "wrench", new WrenchItem(new Item.Properties().stacksTo(1)));
+    public static final Item WIRELESS_ITEM_CONTROLLER = registerWireless("item", TransferType.ITEM);
+    public static final Item WIRELESS_FLUID_CONTROLLER = registerWireless("fluid", TransferType.FLUID);
+    public static final Item WIRELESS_ENERGY_CONTROLLER = registerWireless("energy", TransferType.ENERGY);
+    public static final Item WIRELESS_UNIVERSAL_CONTROLLER = registerWireless("universal", UniversalControllerBlock.TYPES.toArray(TransferType[]::new));
     public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
     public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     /** Crafting components. Each core is made from the one before it, and marks the tier of what it goes into. */
@@ -110,6 +115,10 @@ public final class TranspoRegistries {
                             .title(Component.translatable("itemGroup.transpo.main"))
                             .displayItems((parameters, output) -> {
                                 output.accept(WRENCH);
+                                output.accept(WIRELESS_UNIVERSAL_CONTROLLER);
+                                output.accept(WIRELESS_ITEM_CONTROLLER);
+                                output.accept(WIRELESS_FLUID_CONTROLLER);
+                                output.accept(WIRELESS_ENERGY_CONTROLLER);
                                 output.accept(UNIVERSAL_CONTROLLER_ITEM);
                                 output.accept(ITEM_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ITEM_TRANSFER_BUSES.forEach(output::accept);
@@ -151,6 +160,10 @@ public final class TranspoRegistries {
         Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK), kind, tier));
         register(BuiltInRegistries.ITEM, path, new TransferBusItem(block, new Item.Properties()));
         return block;
+    }
+
+    private static Item registerWireless(String name, TransferType... types) {
+        return register(BuiltInRegistries.ITEM, "wireless_" + name + "_controller", new WirelessControllerItem(new Item.Properties(), List.of(types)));
     }
 
     private static Item registerItem(String path) {

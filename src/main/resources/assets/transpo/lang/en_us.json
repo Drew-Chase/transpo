@@ -300,5 +300,11 @@
   "screen.transpo.item_network_controller.stat.peak": "Peak",
   "screen.transpo.item_network_controller.stat.total": "Total",
   "screen.transpo.item_network_controller.stat.stored": "Stored",
-  "screen.transpo.item_network_controller.stat.capacity": "Capacity"
+  "screen.transpo.item_network_controller.stat.capacity": "Capacity",
+  "item.transpo.wireless_item_controller": "Wireless Item Controller",
+  "item.transpo.wireless_fluid_controller": "Wireless Fluid Controller",
+  "item.transpo.wireless_energy_controller": "Wireless Energy Controller",
+  "item.transpo.wireless_universal_controller": "Wireless Universal Controller",
+  "item.transpo.wireless_controller.tooltip": "Right-click to manage networks from anywhere",
+  "screen.transpo.item_network_controller.footer.count.one": "1 network"
 }

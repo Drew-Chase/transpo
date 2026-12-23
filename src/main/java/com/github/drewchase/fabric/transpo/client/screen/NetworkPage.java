@@ -46,6 +46,13 @@ abstract class NetworkPage extends StackLayout {
         return panelWidth - LEFT - RANGE_STEP * Range.values().length - 2;
     }
 
+    /** Adds or removes a component. A page is changed before it is shown too, when its components have no parent yet. */
+    protected final void toggle(io.wispforest.owo.ui.core.Component component, boolean visible) {
+        boolean present = children().contains(component);
+        if (visible && !present) child(component);
+        else if (!visible && present) removeChild(component);
+    }
+
     abstract @Nullable Watch watch();
 
     protected abstract int titleWidth();

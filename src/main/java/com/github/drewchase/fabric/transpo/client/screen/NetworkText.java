@@ -26,6 +26,10 @@ public final class NetworkText {
         return Component.translatable(KEY + key, args);
     }
 
+    static Component count(int networks) {
+        return networks == 1 ? of("footer.count.one") : of("footer.count", networks);
+    }
+
     public static Component name(TransferType type) {
         return of("type." + type.id());
     }

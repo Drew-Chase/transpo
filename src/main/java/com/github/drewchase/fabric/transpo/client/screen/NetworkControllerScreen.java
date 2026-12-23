@@ -145,7 +145,7 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
         list.mode(type, mode);
         detail.show(network, menu.handheld() ? null : isLinked, network == null ? 0 : rates.getOrDefault(selected, 0f), mode, network == null ? null : batteries.get(selected));
 
-        if (menu.handheld()) detail.footer(NetworkText.of("footer.count", networks.size()), Widgets.MUTED, -1);
+        if (menu.handheld()) detail.footer(NetworkText.count(networks.size()), Widgets.MUTED, -1);
         else if (channel.linked() != null) detail.footer(NetworkText.of("footer.linked", channel.linked().name()), Widgets.TEXT, channel.seconds());
         else detail.footer(NetworkText.of(channel.restricted() ? "footer.private" : "empty.footer"), Widgets.MUTED, -1);
 

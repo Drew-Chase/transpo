@@ -190,7 +190,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
             detail.show(network, null, network == null ? 0 : rates.getOrDefault(selected, 0F), ControllerMode.INPUT, network == null ? null : batteries.get(selected));
             detail.footer(Component.empty(), Widgets.MUTED, -1);
             editButton.active(network != null && network.canEdit());
-            status = NetworkText.of("footer.count", networks.size()).getString();
+            status = NetworkText.count(networks.size()).getString();
         } else {
             long linked = types().stream().filter(type -> channel(type).linked() != null).count();
             status = NetworkText.of("channels.linked", linked, types().size()).getString();

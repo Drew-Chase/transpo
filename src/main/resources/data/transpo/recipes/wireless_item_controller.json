@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FPF",
+    "FXF",
+    "FNF"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "P": {
+      "item": "minecraft:glass_pane"
+    },
+    "X": {
+      "item": "transpo:item_coupler"
+    },
+    "N": {
+      "item": "transpo:network_core"
+    }
+  },
+  "result": {
+    "item": "transpo:wireless_item_controller"
+  }
+}
