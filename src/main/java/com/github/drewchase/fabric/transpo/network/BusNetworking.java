@@ -49,6 +49,7 @@ public final class BusNetworking {
         CHANNEL.registerClientboundDeferred(BusState.class);
         CHANNEL.registerClientboundDeferred(BusMemberResult.class);
         CHANNEL.registerClientboundDeferred(ConversionPreview.class);
+        CHANNEL.registerClientboundDeferred(PumpState.class);
 
         handle(RequestBusState.class, (packet, viewer) -> {
             viewer.menu.sentState = null;

@@ -12,17 +12,12 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,14 +30,13 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Draws the area a pump drains as a tinted volume: walls that glow towards their edges, a solid frame with heavier
- * corners, and a pulse that travels towards the pump. Parts behind blocks or water are drawn fainter.
+ * While the player sneaks, draws the area drained by the pump they look at or are about to place. It is a tinted volume:
+ * walls that glow towards their edges, a solid frame with heavier corners, and a pulse that travels towards the pump.
+ * Parts behind blocks or water are drawn fainter.
  */
 @Environment(EnvType.CLIENT)
 public final class PumpAreaRenderer {
@@ -65,8 +59,6 @@ public final class PumpAreaRenderer {
     private static final double FAR_WIDTH = 0.0012;
     private static final double INSET = 0.01;
 
-    /** Pumps whose area was switched on. */
-    private static final Set<BlockPos> SHOWN = new HashSet<>();
     /** How far each visible area has opened, from 0 to 1. */
     private static final Map<BlockPos, Float> OPEN = new HashMap<>();
     private static @Nullable ResourceKey<Level> dimension;
@@ -84,23 +76,12 @@ public final class PumpAreaRenderer {
 
     public static void register() {
         WorldRenderEvents.AFTER_TRANSLUCENT.register(PumpAreaRenderer::render);
-        UseBlockCallback.EVENT.register(PumpAreaRenderer::use);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PumpAreaRenderer::clear));
     }
 
     private static void clear() {
-        SHOWN.clear();
         OPEN.clear();
         dimension = null;
-    }
-
-    private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
-        if (!(level.getBlockState(hit.getBlockPos()).getBlock() instanceof PumpBlock pump)) return InteractionResult.PASS;
-        BlockPos pos = hit.getBlockPos().immutable();
-        boolean shown = !SHOWN.remove(pos) && SHOWN.add(pos);
-        player.displayClientMessage(shown ? Component.translatable("message.transpo.pump.shown", pump.size()) : Component.translatable("message.transpo.pump.hidden"), true);
-        return InteractionResult.PASS;
     }
 
     private static void render(WorldRenderContext context) {
@@ -115,7 +96,7 @@ public final class PumpAreaRenderer {
         BlockPos looked = null;
         BlockPos previewPos = null;
         PumpBlock preview = null;
-        if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+        if (client.player.isShiftKeyDown() && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             BlockState state = level.getBlockState(hit.getBlockPos());
             if (state.getBlock() instanceof PumpBlock) {
                 looked = hit.getBlockPos();
@@ -165,15 +146,13 @@ public final class PumpAreaRenderer {
         RenderSystem.disableBlend();
     }
 
-    /** Opens the areas that should be visible, closes the others, and forgets pumps that are gone. */
+    /** Opens the area of the pump being looked at, closes the others, and forgets pumps that are gone. */
     private static void update(Level level, @Nullable BlockPos looked, float step) {
-        SHOWN.removeIf(pos -> level.isLoaded(pos) && !(level.getBlockState(pos).getBlock() instanceof PumpBlock));
-        for (BlockPos pos : SHOWN) OPEN.putIfAbsent(pos, 0F);
         if (looked != null) OPEN.putIfAbsent(looked.immutable(), 0F);
         for (Iterator<Map.Entry<BlockPos, Float>> entries = OPEN.entrySet().iterator(); entries.hasNext(); ) {
             Map.Entry<BlockPos, Float> entry = entries.next();
             BlockPos pos = entry.getKey();
-            boolean visible = SHOWN.contains(pos) || pos.equals(looked);
+            boolean visible = pos.equals(looked);
             float open = Mth.clamp(entry.getValue() + (visible ? step : -step), 0F, 1F);
             if (!visible && (open <= 0F || !(level.getBlockState(pos).getBlock() instanceof PumpBlock))) entries.remove();
             else entry.setValue(open);

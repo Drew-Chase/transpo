@@ -44,6 +44,10 @@ public final class BusPackets {
     public record ConversionPreview(BlockPos pos, int tier, int line, boolean allowed) {
     }
 
+    /** What a pump holds, for the player looking at its screen. */
+    public record PumpState(BlockPos pos, int fluid, long amount, long energy, int status) {
+    }
+
     public record ConvertBus(BlockPos pos, boolean wholeLine) {
     }
 }

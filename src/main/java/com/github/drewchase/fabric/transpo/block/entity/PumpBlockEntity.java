@@ -22,6 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
+import team.reborn.energy.api.EnergyStorage;
+import team.reborn.energy.api.base.LimitingEnergyStorage;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 public class PumpBlockEntity extends BlockEntity {
     private static final int IDLE_TICKS = 40;
@@ -44,6 +47,8 @@ public class PumpBlockEntity extends BlockEntity {
         }
     };
     private final Storage<FluidVariant> exposed = FilteringStorage.extractOnlyOf(storage);
+    private final SimpleEnergyStorage energy;
+    private final EnergyStorage energyInput;
     @SuppressWarnings("unchecked")
     private final BlockApiCache<Storage<FluidVariant>, Direction>[] outputs = new BlockApiCache[DIRECTIONS.length];
     private final BlockPos.MutableBlockPos cursorPos = new BlockPos.MutableBlockPos();
@@ -51,9 +56,38 @@ public class PumpBlockEntity extends BlockEntity {
     private int cooldown;
     private int sleep;
     private boolean found;
+    private Status status = Status.IDLE;
 
     public PumpBlockEntity(BlockPos pos, BlockState state) {
         super(TranspoRegistries.PUMP_BLOCK_ENTITY, pos, state);
+        energy = new SimpleEnergyStorage(((PumpBlock) state.getBlock()).energyCapacity(), Long.MAX_VALUE, Long.MAX_VALUE) {
+            @Override
+            protected void onFinalCommit() {
+                setChanged();
+            }
+        };
+        energyInput = new LimitingEnergyStorage(energy, Long.MAX_VALUE, 0);
+    }
+
+    /** What buses, cables and machines see: no side may drain the energy, and the nozzle takes nothing. */
+    public @Nullable EnergyStorage energy(@Nullable Direction side) {
+        return side != null && side == getBlockState().getValue(PumpBlock.FACING) ? null : energyInput;
+    }
+
+    public FluidVariant fluid() {
+        return storage.variant;
+    }
+
+    public long amount() {
+        return storage.amount;
+    }
+
+    public long energyAmount() {
+        return energy.amount;
+    }
+
+    public Status status() {
+        return energy.amount < PumpBlock.ENERGY_PER_BUCKET ? Status.NO_POWER : status;
     }
 
     public @Nullable Storage<FluidVariant> storage(@Nullable Direction side) {
@@ -83,6 +117,7 @@ public class PumpBlockEntity extends BlockEntity {
     }
 
     private void pump(ServerLevel level, BlockPos pos, Direction facing, PumpBlock block) {
+        if (energy.amount < PumpBlock.ENERGY_PER_BUCKET) return;
         int radius = block.radius();
         int side = 2 * radius + 1;
         int layer = side * side;
@@ -95,6 +130,7 @@ public class PumpBlockEntity extends BlockEntity {
                 cursor = 0;
                 if (!found) {
                     sleep = IDLE_TICKS;
+                    status = Status.IDLE;
                     return;
                 }
                 found = false;
@@ -112,6 +148,11 @@ public class PumpBlockEntity extends BlockEntity {
             try (Transaction transaction = Transaction.openOuter()) {
                 if (storage.insert(FluidVariant.of(fluid.getType()), FluidConstants.BUCKET, transaction) != FluidConstants.BUCKET) {
                     cursor--;
+                    status = Status.FULL;
+                    return;
+                }
+                if (energy.extract(PumpBlock.ENERGY_PER_BUCKET, transaction) != PumpBlock.ENERGY_PER_BUCKET) {
+                    cursor--;
                     return;
                 }
                 if (pickup.pickupBlock(level, cursorPos, state).isEmpty()) continue;
@@ -119,6 +160,7 @@ public class PumpBlockEntity extends BlockEntity {
             }
             taken++;
             found = true;
+            status = Status.WORKING;
         }
     }
 
@@ -126,11 +168,17 @@ public class PumpBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         TankBlockEntity.save(storage, tag);
+        tag.putLong("Energy", energy.amount);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         TankBlockEntity.load(storage, tag);
+        energy.amount = Math.max(0, Math.min(energy.capacity, tag.getLong("Energy")));
+    }
+
+    public enum Status {
+        IDLE, WORKING, FULL, NO_POWER
     }
 }

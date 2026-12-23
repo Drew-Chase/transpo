@@ -19,6 +19,7 @@ import com.github.drewchase.fabric.transpo.item.TransferBusItem;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -47,6 +48,7 @@ import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import java.util.stream.Stream;
+import team.reborn.energy.api.EnergyStorage;
 
 /**
  * Central place where every block, item, block entity type, menu type, and creative tab is registered.
@@ -73,6 +75,7 @@ public final class TranspoRegistries {
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_tank", BlockEntityType.Builder.of(TankBlockEntity::new, TANKS.toArray(Block[]::new)).build(null));
     public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), new PumpBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_pump", BlockEntityType.Builder.of(PumpBlockEntity::new, PUMPS.toArray(Block[]::new)).build(null));
+    public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
     public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
     public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     public static final CreativeModeTab MAIN_TAB =
@@ -105,6 +108,7 @@ public final class TranspoRegistries {
         FilterMeshItem.register();
         FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.group(), TANK_BLOCK_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(PumpBlockEntity::storage, PUMP_BLOCK_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity(PumpBlockEntity::energy, PUMP_BLOCK_ENTITY);
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {

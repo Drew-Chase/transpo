@@ -3,19 +3,30 @@ package com.github.drewchase.fabric.transpo.block;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -42,6 +53,9 @@ import java.util.List;
 
 public class PumpBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final long ENERGY_PER_BUCKET = 100;
+    private static final int ENERGY_TICKS = 80;
+    private static final long MIN_ENERGY = 1000;
     private static final int[] RADIUS = {1, 5, 16, 64};
     private static final int[] INTERVAL = {20, 4, 1, 1};
     private static final int[] BLOCKS = {1, 1, 4, 64};
@@ -83,6 +97,19 @@ public class PumpBlock extends Block implements EntityBlock {
 
     public long buffer() {
         return BUFFER[tier.ordinal()] * FluidConstants.BUCKET;
+    }
+
+    /** Energy per tick at full speed. */
+    public long energyUse() {
+        return ENERGY_PER_BUCKET * blocks() / interval();
+    }
+
+    public long energyCapacity() {
+        return Math.max(MIN_ENERGY, energyUse() * ENERGY_TICKS);
+    }
+
+    public double bucketsPerSecond() {
+        return blocks() * 20.0 / interval();
     }
 
     public BoundingBox area(BlockPos pos, Direction facing) {
@@ -137,7 +164,11 @@ public class PumpBlock extends Block implements EntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return player.getItemInHand(hand).isEmpty() ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+        if (player.getItemInHand(hand).getItem() instanceof BlockItem item && (item.getBlock() instanceof TransferBusBlock || item.getBlock() instanceof PumpBlock)) return InteractionResult.PASS;
+        if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof PumpBlockEntity pump)) return InteractionResult.SUCCESS;
+        if (ContainerItemContext.forPlayerInteraction(player, hand).find(FluidStorage.ITEM) != null) FluidStorageUtil.interactWithFluidStorage(pump.storage(null), player, hand);
+        else player.openMenu(new MenuFactory(server, pos, getName()));
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -147,14 +178,17 @@ public class PumpBlock extends Block implements EntityBlock {
         for (Direction direction : Direction.values()) connect(server, pos.relative(direction), player);
     }
 
+    /** Turns on the sides between a bus and the pumps around it: fluid buses pull from them, energy cables power them. */
     public static void connect(ServerLevel level, BlockPos bus, Player player) {
-        if (!(level.getBlockState(bus).getBlock() instanceof TransferBusBlock block) || block.kind() != FluidTransferKind.INSTANCE) return;
+        if (!(level.getBlockState(bus).getBlock() instanceof TransferBusBlock block)) return;
+        FaceMode mode = block.kind() == FluidTransferKind.INSTANCE ? FaceMode.PULL : block.kind() == EnergyTransferKind.INSTANCE ? FaceMode.PUSH : null;
+        if (mode == null) return;
         BusSystem system = BusSystem.get(level.getServer());
         if (!system.canUse(level, bus, player)) return;
         for (Direction direction : Direction.values()) {
             BlockState neighbor = level.getBlockState(bus.relative(direction));
             if (!(neighbor.getBlock() instanceof PumpBlock) || neighbor.getValue(FACING) == direction.getOpposite()) continue;
-            if (system.mode(level, bus, direction) == FaceMode.IGNORE) system.setMode(level, bus, direction, FaceMode.PULL);
+            if (system.mode(level, bus, direction) == FaceMode.IGNORE) system.setMode(level, bus, direction, mode);
         }
     }
 
@@ -162,7 +196,26 @@ public class PumpBlock extends Block implements EntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("block.transpo.pump.tooltip.area", size().copy().withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("block.transpo.pump.tooltip.rate", Component.literal(NUMBER.format(blocks() * 20.0 / interval())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.rate", Component.literal(NUMBER.format(bucketsPerSecond())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.tank", Component.literal(FluidTransferKind.buckets(buffer())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.pump.tooltip.energy", Component.literal(NUMBER.format(energyUse())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.pump.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements ExtendedScreenHandlerFactory {
+        @Override
+        public @NotNull Component getDisplayName() {
+            return title;
+        }
+
+        @Override
+        public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
+            buffer.writeBlockPos(pos);
+        }
+
+        @Override
+        public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
+            return new PumpMenu(syncId, level, pos, (ServerPlayer) player);
+        }
     }
 }

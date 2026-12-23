@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.PumpScreen;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.fabricmc.api.ClientModInitializer;
@@ -28,6 +29,7 @@ public class TranspoClient implements ClientModInitializer {
         MenuScreens.register(TranspoRegistries.TRANSFER_BUS_MENU, TransferBusScreen::new);
         BlockEntityRenderers.register(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
+        MenuScreens.register(TranspoRegistries.PUMP_MENU, PumpScreen::new);
         ControllerClientNetworking.register();
         BusClientNetworking.register();
         ConversionHologram.register();
