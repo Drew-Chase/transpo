@@ -55,15 +55,31 @@ Current state (update this as features land):
 - `BusFilter` belongs to a bus and applies to its own pull and push sides only. It is saved in `BusGraph`.
 - `BusSystem.convert` changes tiers in place and keeps sides, order, filter, access, and cargo.
   `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.
-- The engine is generic over `TransferKind`. `ItemTransferKind` and `FluidTransferKind` implement it. Fluid amounts are
+- The engine is generic over `TransferKind`. `ItemTransferKind`, `FluidTransferKind` and `EnergyTransferKind` implement it. Fluid amounts are
   Fabric droplets (`FluidConstants.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
-  display. Energy, player, and entity transfer are target scope, not existing behavior.
-- `NetworkControllerBlock` serves every transfer type: the item and fluid controllers are two blocks with one block entity
-  type and one menu type, and the menu carries the `TransferType`. The registry IDs still say `item_network_controller`
+  display. Player and entity transfer are target scope, not existing behavior.
+- Energy (Team Reborn Energy, `EnergyStorage.SIDED`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
+  to destination in one transaction, so cables hold nothing and never get a block entity. Instant kinds poll every tick,
+  back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
+  Rates read as E/t (`TransferKind.unit`). Filter meshes do not attach to cables (`filterable()`).
+- Placing a cable sets its sides from what its neighbors support: give-only is pulled, take-only is pushed, and both
+  stays off. A machine placed later is set by hand, except pumps (`PumpBlock.connect`).
+- Network batteries (`NetworkBatteryBlock`, four tiers) add storage to an energy network and expose no `EnergyStorage`.
+  `BatteryIndex` is the only source of truth for their energy and links: one `Pool` per network, and a battery that leaves
+  takes its share by capacity. The energy in the block entity NBT is only for the dropped item and is never loaded back.
+- Batteries charge from what a source's outputs leave over (`TransferEngine.charge`, capped by the tier in
+  `BusRouter.reached`) and supply outputs after all sources (`Drain`, over `BusRouter.storageRoute`). Draining never charges
+  another network and never loads a chunk. Only deliveries count toward a network's rate, not charging.
+- `BusRouter` discards saved routes with another `DATA_VERSION`; routes rebuild on demand.
+- `NetworkControllerBlock` serves every transfer type: the item, fluid and energy controllers are three blocks with one block entity
+  type and one menu type, and the menu carries the `TransferType`. Batteries reuse that menu and screen through
+  `NetworkLinked`; `NetworkControllerMenu.batteryCapacity()` above zero hides the mode and order. The registry IDs still say `item_network_controller`
   so old saves load.
 - `TankBlock` and `PumpBlock` expose `FluidStorage.SIDED`. Pumps scan their area a slice per tick from a saved cursor and
-  skip unloaded chunks. `client/render/PumpAreaRenderer` draws pump areas as tinted volumes in two depth passes: normal,
-  then fainter where blocks or water are in front.
+  skip unloaded chunks. A pump pays `ENERGY_PER_BUCKET` in the same transaction as each bucket, and takes energy on every
+  side except its nozzle. `PumpMenu` is read-only and sends `PumpState` to its viewer when it changes.
+  `client/render/PumpAreaRenderer` draws pump areas only while the player sneaks, as tinted volumes in two depth passes:
+  normal, then fainter where blocks or water are in front.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
 
@@ -115,7 +131,8 @@ Key files:
 - `registry/TranspoRegistries.java` (same package root): every block, item, menu, and event registration
 - `client/TranspoClient.java`: `client` entrypoint; all client-only code lives under `client/`
 - `bus/TransferEngine.java`, `bus/BusRouter.java`, `bus/BusGraph.java`: the transfer backend
-- `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`: saved networks and controller links
+- `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`, `persistence/BatteryIndex.java`: saved networks,
+  controller links, and batteries
 - `src/main/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
 - `src/main/resources/transpo.mixins.json`: the mixin config
 - `build.gradle`, `settings.gradle`, `gradle.properties`: Loom, dependencies, Java
