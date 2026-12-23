@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEn
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -59,11 +60,14 @@ public final class TranspoRegistries {
     public static final Item ITEM_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "item_network_controller_block", new NetworkControllerItem(ITEM_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
     public static final Block FLUID_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "fluid_network_controller_block", new NetworkControllerBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.FLUID));
     public static final Item FLUID_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "fluid_network_controller_block", new NetworkControllerItem(FLUID_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
-    public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "item_network_controller", BlockEntityType.Builder.of(NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK).build(null));
+    public static final Block ENERGY_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "energy_network_controller_block", new NetworkControllerBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ENERGY));
+    public static final Item ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "energy_network_controller_block", new NetworkControllerItem(ENERGY_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
+    public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "item_network_controller", BlockEntityType.Builder.of(NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK).build(null));
     public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer.readEnum(TransferType.class))));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
-    public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "transfer_bus", BlockEntityType.Builder.of(TransferBusBlockEntity::new, Stream.concat(ITEM_TRANSFER_BUSES.stream(), FLUID_TRANSFER_BUSES.stream()).toArray(Block[]::new)).build(null));
+    public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
+    public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "transfer_bus", BlockEntityType.Builder.of(TransferBusBlockEntity::new, Stream.of(ITEM_TRANSFER_BUSES, FLUID_TRANSFER_BUSES, ENERGY_CABLES).flatMap(List::stream).toArray(Block[]::new)).build(null));
     public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
     public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), new TankBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_tank", BlockEntityType.Builder.of(TankBlockEntity::new, TANKS.toArray(Block[]::new)).build(null));
@@ -84,6 +88,8 @@ public final class TranspoRegistries {
                                 FLUID_TRANSFER_BUSES.forEach(output::accept);
                                 TANKS.forEach(output::accept);
                                 PUMPS.forEach(output::accept);
+                                output.accept(ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM);
+                                ENERGY_CABLES.forEach(output::accept);
                             })
                             .build());
 

@@ -18,6 +18,11 @@
     "transpo:fluid_pump_tier_2",
     "transpo:fluid_pump_tier_3",
     "transpo:fluid_pump_tier_4",
-    "transpo:fluid_network_controller_block"
+    "transpo:fluid_network_controller_block",
+    "transpo:energy_network_controller_block",
+    "transpo:energy_cable_tier_1",
+    "transpo:energy_cable_tier_2",
+    "transpo:energy_cable_tier_3",
+    "transpo:energy_cable_tier_4"
   ]
 }

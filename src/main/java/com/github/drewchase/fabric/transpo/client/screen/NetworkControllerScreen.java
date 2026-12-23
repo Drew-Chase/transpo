@@ -104,7 +104,7 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
         panel = rootComponent.childById(StackLayout.class, "panel");
         emptyState = rootComponent.childById(FlowLayout.class, "empty-state");
         rootComponent.childById(LabelComponent.class, "title").text(title);
-        if (menu.type() == TransferType.FLUID) emptyState.childById(ItemComponent.class, "empty-icon").stack(new ItemStack(Items.WATER_BUCKET));
+        if (menu.type() != TransferType.ITEM) emptyState.childById(ItemComponent.class, "empty-icon").stack(new ItemStack(menu.type() == TransferType.FLUID ? Items.WATER_BUCKET : Items.REDSTONE));
         linkButton = rootComponent.childById(ButtonComponent.class, "link");
         editButton = rootComponent.childById(ButtonComponent.class, "edit");
         assert panel != null;

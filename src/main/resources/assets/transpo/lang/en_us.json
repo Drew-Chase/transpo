@@ -180,5 +180,17 @@
   "block.transpo.pump.tooltip.rate": "Pumps up to %s B/s",
   "block.transpo.pump.tooltip.use": "Pulls from the face you place it toward. Right-click with an empty hand to show its area",
   "message.transpo.pump.shown": "Showing the pump's %s area",
-  "message.transpo.pump.hidden": "Hiding the pump's area"
+  "message.transpo.pump.hidden": "Hiding the pump's area",
+  "block.transpo.energy_cable_tier_1": "Energy Cable (Tier 1)",
+  "block.transpo.energy_cable_tier_2": "Energy Cable (Tier 2)",
+  "block.transpo.energy_cable_tier_3": "Energy Cable (Tier 3)",
+  "block.transpo.energy_cable_tier_4": "Energy Cable (Tier 4)",
+  "block.transpo.energy_network_controller_block": "Energy Network Controller",
+  "item.transpo.energy_network_controller_block": "Energy Network Controller",
+  "screen.transpo.energy_network_controller": "Energy Network Controller",
+  "screen.transpo.item_network_controller.energy.input.desc": "Input: energy enters the linked network",
+  "screen.transpo.item_network_controller.energy.output.desc": "Output: energy leaves the linked network",
+  "screen.transpo.item_network_controller.rate.value.energy": "%s E/t",
+  "block.transpo.transfer_bus.tooltip.throughput.energy": "Throughput: %s E/t",
+  "message.transpo.filter.unsupported": "Energy cables can't use filters"
 }

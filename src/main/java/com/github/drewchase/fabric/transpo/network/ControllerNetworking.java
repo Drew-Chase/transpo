@@ -10,11 +10,10 @@ import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import io.wispforest.owo.network.OwoNetChannel;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.SharedConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -277,7 +276,7 @@ public final class ControllerNetworking {
             int tick = player.server.getTickCount();
             TranspoNetworks networks = networks();
             List<NetworkRate> rates = new ArrayList<>();
-            double unit = menu.type() == TransferType.FLUID ? FluidConstants.BUCKET : 1;
+            double unit = TransferKind.of(menu.type()).unit();
             for (NetworkEntry entry : list.networks()) {
                 float rate = (float) (networks.stats().rate(entry.id(), tick) / unit);
                 if (rate > 0) rates.add(new NetworkRate(entry.id(), rate));

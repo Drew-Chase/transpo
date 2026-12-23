@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "energy_cable_tier_2_pipe",
+  "parent": "block/block",
+  "java_block_version": "1.20.1",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "tube",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        6,
+        6,
+        0
+      ],
+      "to": [
+        10,
+        10,
+        5
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            6,
+            16,
+            10
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            5,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            6,
+            0,
+            10,
+            5
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            6,
+            11,
+            10,
+            16
+          ],
+          "texture": 1
+        }
+      },
+      "type": "cube",
+      "uuid": "b7a9c533-590a-f1c6-3d6d-08408e858a1c"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "b7a9c533-590a-f1c6-3d6d-08408e858a1c"
+  ],
+  "textures": [
+    {
+      "name": "energy_cable_tier_2_tube",
+      "path": "",
+      "folder": "block",
+      "namespace": "transpo",
+      "id": "0",
+      "group": "",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "67fe54f4-d795-8584-d340-b4ff53d0a3d9",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mO4du3ef0oww6gBg8GA/1EO/2F4gQDrf1L5DP39s/9TghmSk/P/U4JHDRgMBgAAiQjUPzcDcSEAAAAASUVORK5CYII="
+    },
+    {
+      "name": "energy_cable_tier_2_tube_v",
+      "path": "",
+      "folder": "block",
+      "namespace": "transpo",
+      "id": "1",
+      "group": "",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": false,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "27bfd6c1-d2a9-1889-5b6c-079eab303a91",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALklEQVR42mO4du3ef1z4f5TD//7+2f+Tk/NxYobBbcACAdah7oXRMBgNA7qFAQB3btQ/ieK43AAAAABJRU5ErkJggg=="
+    }
+  ]
+}

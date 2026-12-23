@@ -1,6 +1,5 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
@@ -54,6 +53,11 @@ public final class NetworkDialog extends ControllerDialog {
             Items.SPONGE, Items.PRISMARINE_SHARD, Items.MAGMA_CREAM, Items.HONEY_BOTTLE, Items.EXPERIENCE_BOTTLE
     };
 
+    private static final Item[] ENERGY_ICONS = {
+            Items.REDSTONE, Items.GLOWSTONE_DUST, Items.BLAZE_POWDER, Items.COAL, Items.LIGHTNING_ROD,
+            Items.COPPER_INGOT, Items.NETHER_STAR, Items.AMETHYST_SHARD, Items.REDSTONE_TORCH, Items.DAYLIGHT_DETECTOR
+    };
+
     private final ItemStack[] icons;
     private final Component[] labels = {NetworkText.of("dialog.name"), NetworkText.of("dialog.icon"), NetworkText.of("dialog.color"), NetworkText.of("dialog.access")};
     private final Component publicLabel = NetworkText.of("public");
@@ -70,7 +74,11 @@ public final class NetworkDialog extends ControllerDialog {
         super(shell("create_network", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
         this.screen = screen;
         this.network = network;
-        Item[] defaults = screen.type() == TransferType.FLUID ? FLUID_ICONS : DEFAULT_ICONS;
+        Item[] defaults = switch (screen.type()) {
+            case ITEM -> DEFAULT_ICONS;
+            case FLUID -> FLUID_ICONS;
+            case ENERGY -> ENERGY_ICONS;
+        };
         icons = Arrays.stream(defaults).map(ItemStack::new).toArray(ItemStack[]::new);
         icon = defaults[0];
         name = addTextBox(LEFT, 36, 208, Network.MAX_NAME_LENGTH);

@@ -14,7 +14,25 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Predicate;
 
 public interface TransferKind<R> {
+    static TransferKind<?> of(TransferType type) {
+        return switch (type) {
+            case ITEM -> ItemTransferKind.INSTANCE;
+            case FLUID -> FluidTransferKind.INSTANCE;
+            case ENERGY -> EnergyTransferKind.INSTANCE;
+        };
+    }
+
     TransferType type();
+
+    /** Whether transfers arrive in the tick they leave. Instant kinds never put cargo in a bus. */
+    default boolean instant() {
+        return false;
+    }
+
+    /** Whether a filter mesh can sort this kind. */
+    default boolean filterable() {
+        return true;
+    }
 
     Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side);
 
@@ -37,10 +55,15 @@ public interface TransferKind<R> {
         return tier.amount();
     }
 
+    default int interval(BusTier tier) {
+        return tier.interval();
+    }
+
     boolean matches(BusFilter filter, R resource);
 
     Item icon(R resource);
 
+    /** Divides an amount per second into the unit rates are shown in. */
     default long unit() {
         return 1;
     }
@@ -50,13 +73,13 @@ public interface TransferKind<R> {
     }
 
     default double perSecond(BusTier tier) {
-        return amount(tier) * 20.0 / tier.interval() / unit();
+        return amount(tier) * 20.0 / interval(tier) / unit();
     }
 
     interface Endpoint<R> {
         Object2LongMap<R> contents(long limit, Predicate<R> filter);
 
-        long extract(R resource, long amount);
+        long extract(R resource, long amount, TransactionContext transaction);
 
         long insert(R resource, long amount, TransactionContext transaction);
     }

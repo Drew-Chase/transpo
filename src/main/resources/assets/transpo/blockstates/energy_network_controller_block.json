@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "mode=input": {
+      "model": "transpo:block/energy_network_controller_block"
+    },
+    "mode=output": {
+      "model": "transpo:block/energy_network_controller_block"
+    }
+  }
+}

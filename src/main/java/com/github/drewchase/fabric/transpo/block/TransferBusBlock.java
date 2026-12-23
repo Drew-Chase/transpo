@@ -2,6 +2,8 @@ package com.github.drewchase.fabric.transpo.block;
 
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
@@ -57,6 +59,9 @@ public class TransferBusBlock extends Block implements EntityBlock {
     private static final int[] HUB = {6, 8, 8, 10};
     /** Arm width in pixels per tier, flange included. */
     private static final int[] ARM = {6, 6, 8, 8};
+    /** The same widths for energy cables, which are thinner; see {@code models/block/energy_cable_tier_N.json}. */
+    private static final int[] CABLE_HUB = {4, 6, 6, 8};
+    private static final int[] CABLE_ARM = {4, 4, 6, 6};
 
     private static final Map<Direction, EnumProperty<BusLink>> SIDES = new EnumMap<>(Direction.class);
     public static final EnumProperty<BusRun> RUN = EnumProperty.create("run", BusRun.class);
@@ -87,8 +92,9 @@ public class TransferBusBlock extends Block implements EntityBlock {
     }
 
     private void buildShapes() {
-        double hub = HUB[tier.ordinal()] / 2.0;
-        double arm = ARM[tier.ordinal()] / 2.0;
+        boolean cable = kind == EnergyTransferKind.INSTANCE;
+        double hub = (cable ? CABLE_HUB : HUB)[tier.ordinal()] / 2.0;
+        double arm = (cable ? CABLE_ARM : ARM)[tier.ordinal()] / 2.0;
         VoxelShape core = Block.box(8 - hub, 8 - hub, 8 - hub, 8 + hub, 8 + hub, 8 + hub);
         VoxelShape[] arms = new VoxelShape[DIRECTIONS.length];
         for (Direction direction : DIRECTIONS) {
@@ -263,6 +269,19 @@ public class TransferBusBlock extends Block implements EntityBlock {
         if (placer instanceof Player player && level instanceof ServerLevel serverLevel) {
             BusSystem.get(serverLevel.getServer()).claim(serverLevel, pos, player);
             PumpBlock.connect(serverLevel, pos, player);
+            if (kind == EnergyTransferKind.INSTANCE) connectEnergy(serverLevel, pos);
+        }
+    }
+
+    /** Sets the sides that can only go one way. Blocks that both give and take energy stay off until the player decides. */
+    private void connectEnergy(ServerLevel level, BlockPos pos) {
+        BusSystem system = BusSystem.get(level.getServer());
+        for (Direction direction : DIRECTIONS) {
+            BlockPos neighbor = pos.relative(direction);
+            if (!level.getBlockState(neighbor).hasBlockEntity() || system.mode(level, pos, direction) != FaceMode.IGNORE) continue;
+            boolean gives = kind.supports(level, neighbor, direction.getOpposite(), FaceMode.PULL);
+            boolean takes = kind.supports(level, neighbor, direction.getOpposite(), FaceMode.PUSH);
+            if (gives != takes) system.setMode(level, pos, direction, gives ? FaceMode.PULL : FaceMode.PUSH);
         }
     }
 
@@ -288,7 +307,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.throughput." + kind.type().id(), Component.literal(NUMBER.format(kind.perSecond(tier))).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
     }
 
     private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements ExtendedScreenHandlerFactory {

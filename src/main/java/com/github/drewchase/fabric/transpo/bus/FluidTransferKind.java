@@ -172,14 +172,9 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
         }
 
         @Override
-        public long extract(FluidVariant resource, long amount) {
+        public long extract(FluidVariant resource, long amount, TransactionContext transaction) {
             Storage<FluidVariant> storage = cache.find(side);
-            if (storage == null) return 0;
-            try (Transaction transaction = Transaction.openOuter()) {
-                long extracted = storage.extract(resource, amount, transaction);
-                transaction.commit();
-                return extracted;
-            }
+            return storage == null ? 0 : storage.extract(resource, amount, transaction);
         }
 
         @Override

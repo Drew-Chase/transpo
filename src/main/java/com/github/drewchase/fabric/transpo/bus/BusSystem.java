@@ -47,7 +47,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 public final class BusSystem {
-    private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE);
+    private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE, EnergyTransferKind.INSTANCE);
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final long TICK_BUDGET_NANOS = 10_000_000;
     private static final int AUDITS_PER_TICK = 32;

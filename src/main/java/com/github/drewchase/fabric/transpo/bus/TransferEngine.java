@@ -34,6 +34,7 @@ public final class TransferEngine<R> {
     private static final TicketType<ChunkPos> TICKET = TicketType.create("transpo_transfer", Comparator.comparingLong(ChunkPos::toLong), 100);
     private static final int TICKET_REFRESH = 20;
     private static final int MAX_IDLE_DELAY = 20;
+    private static final int MAX_INSTANT_IDLE_DELAY = 5;
     private static final int LOADING_DELAY = 5;
     private static final int LOADING_TIMEOUT = 200;
     private static final long MEASURE = 1L << 40;
@@ -206,12 +207,12 @@ public final class TransferEngine<R> {
         }
         if (dispatch != null && dispatch.moved > 0) {
             source.idle = 0;
-            schedule(source, dispatch.tier.interval());
+            schedule(source, kind.interval(dispatch.tier));
         } else if (result == Result.LOADING) {
             schedule(source, LOADING_DELAY);
         } else {
             source.idle = Math.min(source.idle + 1, 5);
-            schedule(source, Math.min(MAX_IDLE_DELAY, Math.max(source.tier.interval(), 1 << source.idle)));
+            schedule(source, Math.min(kind.instant() ? MAX_INSTANT_IDLE_DELAY : MAX_IDLE_DELAY, Math.max(kind.interval(source.tier), 1 << source.idle)));
         }
     }
 
@@ -243,7 +244,8 @@ public final class TransferEngine<R> {
         Face face = route.face;
         Face source = dispatch.origin.face;
         if (face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(dispatch.partner))) return Result.REJECTED;
-        if (dispatch.tier != null && dispatch.tier != route.tier) return Result.REJECTED;
+        // One operation shares one hold time, so it fills one tier. Instant kinds have no hold time.
+        if (!kind.instant() && dispatch.tier != null && dispatch.tier != route.tier) return Result.REJECTED;
         ServerLevel level = system.server().getLevel(face.dimension());
         if (level == null) return Result.REJECTED;
         BusFilter filter = system.filter(face);
@@ -252,6 +254,7 @@ public final class TransferEngine<R> {
         if (!BusSystem.loaded(level, face.pos())) return load(level, face, target);
         target.loadBy = 0;
         long limit = dispatch.endpoint == null ? dispatch.remaining : Math.min(dispatch.remaining, kind.amount(route.tier));
+        if (kind.instant()) return deliver(level, face, target, route, dispatch, filter, limit);
         R sampled = target.finishedSample(now);
         if (sampled != null) target.finishSample(room(level, face, sampled));
         Object2LongMap<R> accepted = accept(level, face, target, dispatch.offered, filter, limit);
@@ -263,12 +266,10 @@ public final class TransferEngine<R> {
         int hold = hold(source, route);
         boolean moved = false;
         for (Object2LongMap.Entry<R> entry : accepted.object2LongEntrySet()) {
-            long amount = dispatch.endpoint == null ? entry.getLongValue() : dispatch.endpoint.extract(entry.getKey(), entry.getLongValue());
+            long amount = dispatch.endpoint == null ? entry.getLongValue() : extract(dispatch.endpoint, entry.getKey(), entry.getLongValue());
             if (amount <= 0) continue;
             moved = true;
-            dispatch.moved += amount;
-            dispatch.remaining -= amount;
-            if (dispatch.offered.put(entry.getKey(), dispatch.offered.getLong(entry.getKey()) - amount) <= amount) dispatch.offered.removeLong(entry.getKey());
+            dispatch.took(entry.getKey(), amount);
             send(source, new Cargo<>(entry.getKey(), amount, source.side().getOpposite(), face, route.path()), hold);
         }
         if (!moved) {
@@ -279,6 +280,42 @@ public final class TransferEngine<R> {
         dispatch.tier = route.tier;
         keepLoaded(level, face, target);
         return Result.MOVED;
+    }
+
+    /** Moves straight from the source to the target. Both sides change together or not at all. */
+    private Result deliver(ServerLevel level, Face face, Target<R> target, RouteNode route, Dispatch dispatch, @Nullable BusFilter filter, long limit) {
+        TransferKind.Endpoint<R> endpoint = endpoint(level, face);
+        boolean moved = false;
+        for (R resource : List.copyOf(dispatch.offered.keySet())) {
+            if (limit <= 0) break;
+            if (filter != null && !kind.matches(filter, resource)) continue;
+            long amount;
+            try (Transaction transaction = Transaction.openOuter()) {
+                amount = endpoint.insert(resource, Math.min(limit, dispatch.offered.getLong(resource)), transaction);
+                if (amount <= 0 || dispatch.endpoint.extract(resource, amount, transaction) != amount) continue;
+                transaction.commit();
+            }
+            moved = true;
+            limit -= amount;
+            dispatch.took(resource, amount);
+            delivered(route.path(), resource, amount);
+        }
+        if (!moved) {
+            target.fail(now);
+            return Result.REJECTED;
+        }
+        target.succeeded();
+        dispatch.tier = route.tier;
+        keepLoaded(level, face, target);
+        return Result.MOVED;
+    }
+
+    private static <R> long extract(TransferKind.Endpoint<R> endpoint, R resource, long amount) {
+        try (Transaction transaction = Transaction.openOuter()) {
+            long extracted = endpoint.extract(resource, amount, transaction);
+            transaction.commit();
+            return extracted;
+        }
     }
 
     private int hold(Face source, RouteNode route) {
@@ -428,7 +465,7 @@ public final class TransferEngine<R> {
             target(cargo.target).arrived(cargo.resource, inserted, inserted == cargo.amount);
             cargo.target = null;
             cargo.amount -= inserted;
-            if (inserted > 0) delivered(cargo, inserted);
+            if (inserted > 0) delivered(cargo.path, cargo.resource, inserted);
         }
         int delay = cargo.amount > 0 ? settle(arrival, source) : 0;
         if (cargo.amount > 0) {
@@ -471,14 +508,14 @@ public final class TransferEngine<R> {
         return offered;
     }
 
-    private void delivered(Cargo<R> cargo, long amount) {
+    private void delivered(RouteNode.Path path, R resource, long amount) {
         int tick = system.server().getTickCount();
-        for (UUID network : cargo.path.networks()) {
+        for (UUID network : path.networks()) {
             if (networks.network(network) != null) networks.stats().record(network, amount, tick);
         }
-        for (GlobalPos controller : cargo.path.controllers()) {
+        for (GlobalPos controller : path.controllers()) {
             ServerLevel level = system.server().getLevel(controller.dimension());
-            if (level != null && BusSystem.loaded(level, controller.pos())) kind.passed(level, controller.pos(), cargo.resource);
+            if (level != null && BusSystem.loaded(level, controller.pos())) kind.passed(level, controller.pos(), resource);
         }
     }
 
@@ -527,6 +564,12 @@ public final class TransferEngine<R> {
             this.partner = partner;
             this.offered = offered;
             this.endpoint = endpoint;
+        }
+
+        private void took(R resource, long amount) {
+            moved += amount;
+            remaining -= amount;
+            if (offered.put(resource, offered.getLong(resource) - amount) <= amount) offered.removeLong(resource);
         }
     }
 }

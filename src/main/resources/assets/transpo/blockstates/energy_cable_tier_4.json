@@ -1,0 +1,197 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "run": "none"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4"
+      }
+    },
+    {
+      "when": {
+        "run": "z"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_straight"
+      }
+    },
+    {
+      "when": {
+        "run": "x"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "run": "y"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_straight",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe"
+      }
+    },
+    {
+      "when": {
+        "north": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull"
+      }
+    },
+    {
+      "when": {
+        "north": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push"
+      }
+    },
+    {
+      "when": {
+        "south": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pipe",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "pull"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_pull",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "push"
+      },
+      "apply": {
+        "model": "transpo:block/energy_cable_tier_4_push",
+        "x": 90
+      }
+    }
+  ]
+}

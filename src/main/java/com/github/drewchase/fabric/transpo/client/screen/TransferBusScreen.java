@@ -119,7 +119,8 @@ public class TransferBusScreen extends BaseOwoHandledScreen<FlowLayout, Transfer
         removeFilter = Components.button(Component.translatable("screen.transpo.transfer_bus.filter.remove"), pressed -> send(new RemoveBusFilter()));
         removeFilter.sizing(Sizing.fixed(54), Sizing.fixed(18)).positioning(Positioning.absolute(LIST_WIDTH - 54, 2));
         status.child(filterLabel).child(heldLabel).child(removeFilter);
-        panel.child(status);
+        // Energy has no filters and never waits in a cable.
+        if (kind().filterable() || !kind().instant()) panel.child(status);
         show(state);
         root.surface(Surface.VANILLA_TRANSLUCENT)
                 .horizontalAlignment(HorizontalAlignment.CENTER)

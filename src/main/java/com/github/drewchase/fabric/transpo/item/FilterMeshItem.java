@@ -62,6 +62,10 @@ public class FilterMeshItem extends Item {
     }
 
     private static void attach(ServerLevel level, BlockPos pos, Player player, ItemStack stack) {
+        if (level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus && !bus.kind().filterable()) {
+            player.displayClientMessage(Component.translatable("message.transpo.filter.unsupported").withStyle(ChatFormatting.RED), true);
+            return;
+        }
         BusSystem system = BusSystem.get(level.getServer());
         system.verify(level, pos);
         if (!system.canUse(level, pos, player)) {
