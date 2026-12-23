@@ -80,6 +80,12 @@ Current state (update this as features land):
   side except its nozzle. `PumpMenu` is read-only and sends `PumpState` to its viewer when it changes.
   `client/render/PumpAreaRenderer` draws pump areas only while the player sneaks, as tinted volumes in two depth passes:
   normal, then fainter where blocks or water are in front.
+- Every item is craftable from vanilla items through eight components: `TRANSFER_CORES` (one per tier, each made from the
+  previous core), an item, a fluid and an energy coupler, and the network core. A tiered item needs the same item one
+  tier lower plus the core of its own tier; a new tiered item must follow that rule. Recipes are plain JSON in
+  `data/transpo/recipes`, each with an unlock advancement in `data/transpo/advancements/recipes`.
+- `recipe/UpgradeRecipe` (`transpo:upgrade`) is a shaped recipe that moves the storage block's tag to the result. Use it for
+  any upgrade of a block that holds something, because a vanilla shaped recipe deletes the contents.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
 
