@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 
@@ -11,17 +12,23 @@ public final class ControllerPackets {
     private ControllerPackets() {
     }
 
-    public record NetworkEntry(UUID id, String name, int icon, DyeColor color, boolean isPublic, String owner, boolean canEdit, String dimension, int worlds, int inputs, int outputs) {
+    public record NetworkEntry(UUID id, TransferType type, String name, int icon, DyeColor color, boolean isPublic, String owner, boolean canEdit, String dimension, int worlds, int inputs, int outputs) {
     }
 
-    public record NetworkList(List<NetworkEntry> networks, Optional<UUID> linked, boolean restricted) {
+    /** One entry in {@code channels} for each type of the menu, in the same order. */
+    public record NetworkList(List<NetworkEntry> networks, List<Channel> channels) {
+    }
+
+    /** A restricted channel is linked to a network this player may not use, which is why it has no id. */
+    public record Channel(Optional<UUID> linked, boolean restricted) {
     }
 
     /** Capacity is zero for a network without batteries. */
     public record NetworkRate(UUID id, float rate, long stored, long capacity) {
     }
 
-    public record NetworkRates(List<NetworkRate> rates, int secondsSinceTransfer) {
+    /** The seconds are -1 for a channel that never moved anything. */
+    public record NetworkRates(List<NetworkRate> rates, List<Integer> secondsSinceTransfer) {
     }
 
     public record NetworkCreated(UUID id) {
@@ -43,7 +50,7 @@ public final class ControllerPackets {
     public record RequestList() {
     }
 
-    public record CreateNetwork(String name, ResourceLocation icon, int color, boolean isPublic) {
+    public record CreateNetwork(TransferType type, String name, ResourceLocation icon, int color, boolean isPublic) {
     }
 
     public record UpdateNetwork(UUID id, String name, ResourceLocation icon, int color, boolean isPublic) {
@@ -55,7 +62,7 @@ public final class ControllerPackets {
     public record LinkNetwork(UUID id) {
     }
 
-    public record UnlinkNetwork() {
+    public record UnlinkNetwork(TransferType type) {
     }
 
     public record RequestMembers(UUID network) {

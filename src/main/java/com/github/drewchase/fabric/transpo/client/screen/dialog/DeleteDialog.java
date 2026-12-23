@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.DeleteNetwork;
@@ -15,11 +15,11 @@ import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public final class DeleteDialog extends ControllerDialog {
-    private final NetworkControllerScreen screen;
+    private final NetworkScreen<?> screen;
     private final NetworkEntry network;
     private final List<FormattedCharSequence> warning;
 
-    DeleteDialog(NetworkControllerScreen screen, NetworkEntry network) {
+    DeleteDialog(NetworkScreen<?> screen, NetworkEntry network) {
         super(Surface.PANEL, 200, 82, NetworkText.of("dialog.delete.title", network.name()));
         this.screen = screen;
         this.network = network;

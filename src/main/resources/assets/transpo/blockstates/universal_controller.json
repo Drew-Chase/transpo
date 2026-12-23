@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "transpo:block/universal_controller"
+    }
+  }
+}

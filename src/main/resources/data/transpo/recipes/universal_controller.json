@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ABC",
+    "DKD",
+    "DND"
+  ],
+  "key": {
+    "A": {
+      "item": "transpo:item_network_controller_block"
+    },
+    "B": {
+      "item": "transpo:fluid_network_controller_block"
+    },
+    "C": {
+      "item": "transpo:energy_network_controller_block"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    },
+    "N": {
+      "item": "transpo:network_core"
+    }
+  },
+  "result": {
+    "item": "transpo:universal_controller"
+  }
+}

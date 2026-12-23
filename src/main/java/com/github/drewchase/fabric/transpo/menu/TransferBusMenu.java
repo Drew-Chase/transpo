@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
-import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,9 +103,10 @@ public class TransferBusMenu extends AbstractContainerMenu {
         if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus)) return 0;
         BlockPos neighbor = pos.relative(side);
         if (!BusSystem.loaded(level, neighbor)) return 0;
-        Block block = level.getBlockState(neighbor).getBlock();
+        BlockState state = level.getBlockState(neighbor);
+        Block block = state.getBlock();
         if (block instanceof TransferBusBlock other) return other.kind() == bus.kind() ? Connection.BUS.ordinal() : 0;
-        if (block instanceof NetworkControllerBlock controller) return controller.type() == bus.kind().type() ? Connection.CONTROLLER.ordinal() : 0;
+        if (block instanceof NetworkPort) return NetworkPort.modeOf(state, bus.kind().type()) != null ? Connection.CONTROLLER.ordinal() : 0;
         TransferKind<?> kind = bus.kind();
         Direction face = side.getOpposite();
         if (!kind.supports(level, neighbor, face, FaceMode.IGNORE)) return 0;

@@ -1,23 +1,23 @@
 package com.github.drewchase.fabric.transpo.block;
 
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.phys.Vec3;
-import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import java.util.Locale;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,32 +27,31 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import java.util.EnumMap;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
-
 import java.text.DecimalFormat;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class TransferBusBlock extends Block implements EntityBlock {
@@ -157,9 +156,10 @@ public class TransferBusBlock extends Block implements EntityBlock {
     /** Visual connection only: the bus graph decides what actually links. */
     private BusLink link(LevelAccessor level, BlockPos pos, BlockPos neighborPos, BlockState neighbor, Direction direction) {
         if (neighbor.getBlock() instanceof TransferBusBlock bus) return bus.kind == kind ? BusLink.PIPE : BusLink.NONE;
-        if (neighbor.getBlock() instanceof NetworkControllerBlock controller) {
-            if (controller.type() != kind.type()) return BusLink.NONE;
-            return neighbor.getValue(NetworkControllerBlock.MODE) == ControllerMode.INPUT ? BusLink.PUSH : BusLink.PULL;
+        if (neighbor.getBlock() instanceof NetworkPort port) {
+            ControllerMode mode = port.mode(neighbor, kind.type());
+            if (mode == null) return BusLink.NONE;
+            return mode == ControllerMode.INPUT ? BusLink.PUSH : BusLink.PULL;
         }
         if (!neighbor.hasBlockEntity() || !(level instanceof Level world) || !kind.exposes(world, neighborPos, direction.getOpposite())) return BusLink.NONE;
         // A new side starts off; the server state, which knows the mode, replaces the client's prediction.
@@ -177,8 +177,8 @@ public class TransferBusBlock extends Block implements EntityBlock {
             BlockPos neighborPos = pos.relative(direction);
             BlockState neighbor = level.getBlockState(neighborPos);
             if (neighbor.getBlock() instanceof TransferBusBlock) continue;
-            if (neighbor.getBlock() instanceof NetworkControllerBlock controller) {
-                if (controller.type() == kind.type()) return true;
+            if (neighbor.getBlock() instanceof NetworkPort port) {
+                if (port.mode(neighbor, kind.type()) != null) return true;
                 continue;
             }
             if (neighbor.hasBlockEntity() && kind.exposes(level, neighborPos, direction.getOpposite())) return true;
@@ -192,7 +192,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     }
 
     private boolean controller(Level level, BlockPos pos, Direction direction) {
-        return level.getBlockState(pos.relative(direction)).getBlock() instanceof NetworkControllerBlock controller && controller.type() == kind.type();
+        return NetworkPort.modeOf(level.getBlockState(pos.relative(direction)), kind.type()) != null;
     }
 
     /** The side a click means: the arm it hit, else the face, else the only side with a storage. */

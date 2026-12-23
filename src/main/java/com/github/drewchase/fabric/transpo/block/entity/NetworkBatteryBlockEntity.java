@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.Network;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +50,11 @@ public class NetworkBatteryBlockEntity extends BlockEntity implements NetworkLin
     }
 
     @Override
-    public @Nullable Network getNetwork() {
+    public @Nullable Network getNetwork(TransferType type) {
+        return type == NetworkBatteryBlock.TYPE ? getNetwork() : null;
+    }
+
+    private @Nullable Network getNetwork() {
         if (!(level instanceof ServerLevel server)) return null;
         UUID network = BatteryIndex.get(server.getServer()).network(key(server));
         return network == null ? null : TranspoNetworks.get(server.getServer()).network(network);
@@ -63,7 +68,7 @@ public class NetworkBatteryBlockEntity extends BlockEntity implements NetworkLin
     }
 
     @Override
-    public void unlink() {
+    public void unlink(TransferType type) {
         if (!(level instanceof ServerLevel server)) return;
         BatteryIndex.get(server.getServer()).unlink(key(server));
         refresh();

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
@@ -15,6 +16,6 @@ public class TransferBusItem extends BlockItem {
 
     @Override
     protected boolean canPlace(@NotNull BlockPlaceContext context, @NotNull BlockState state) {
-        return super.canPlace(context, state) && (!(context.getLevel() instanceof ServerLevel level) || BusSystem.mayConnect(level, context.getClickedPos(), true, context.getPlayer()));
+        return super.canPlace(context, state) && (!(context.getLevel() instanceof ServerLevel level) || BusSystem.mayConnect(level, context.getClickedPos(), ((TransferBusBlock) getBlock()).kind().type(), context.getPlayer()));
     }
 }

@@ -1,23 +1,28 @@
 package com.github.drewchase.fabric.transpo.client;
 
 import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
+import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.render.PumpAreaRenderer;
 import com.github.drewchase.fabric.transpo.client.render.TankRenderer;
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.level.block.Block;
-import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.PumpScreen;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
+import com.github.drewchase.fabric.transpo.client.screen.UniversalControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.VoidGeneratorScreen;
+import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Client entrypoint. Binds menu types to their screens and block entity types to their renderers.
@@ -26,7 +31,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public class TranspoClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(TranspoRegistries.NETWORK_CONTROLLER_MENU, NetworkControllerScreen::new);
+        MenuScreens.register(TranspoRegistries.NETWORK_CONTROLLER_MENU, TranspoClient::networkScreen);
         MenuScreens.register(TranspoRegistries.TRANSFER_BUS_MENU, TransferBusScreen::new);
         BlockEntityRenderers.register(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
@@ -38,5 +43,9 @@ public class TranspoClient implements ClientModInitializer {
         PumpAreaRenderer.register();
         BlockEntityRenderers.register(TranspoRegistries.TANK_BLOCK_ENTITY, TankRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), TranspoRegistries.TANKS.toArray(Block[]::new));
+    }
+
+    private static NetworkScreen<NetworkControllerMenu> networkScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {
+        return menu.types().size() == 1 ? new NetworkControllerScreen(menu, inventory, title) : new UniversalControllerScreen(menu, inventory, title);
     }
 }

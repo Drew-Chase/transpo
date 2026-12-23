@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
@@ -313,7 +314,7 @@ public final class BusRouter extends SavedData {
         }
 
         private void cross(GlobalPos input, RouteNode parent, BusTier carried) {
-            ControllerLink link = controllers.get(input);
+            ControllerLink link = controllers.get(new Port(input, type));
             if (link == null || link.mode() != ControllerMode.INPUT || !visitedControllers.add(input)) return;
             Network network = networks.network(link.network());
             if (network == null || network.getType() != type) return;
@@ -323,8 +324,9 @@ public final class BusRouter extends SavedData {
 
         /** Continues behind every Output controller of a network. */
         private void leave(UUID network, RouteNode entry, BusTier carried) {
-            for (GlobalPos output : controllers.controllers(network)) {
-                ControllerLink exit = controllers.get(output);
+            for (Port port : controllers.controllers(network)) {
+                GlobalPos output = port.block();
+                ControllerLink exit = controllers.get(port);
                 BusGraph graph = graphs.get(output.dimension());
                 if (graph == null || exit.mode() != ControllerMode.OUTPUT || !visitedControllers.add(output)) continue;
                 RouteNode branch = branch(RouteNode.controller(entry, output, null, exit.order(), carried));

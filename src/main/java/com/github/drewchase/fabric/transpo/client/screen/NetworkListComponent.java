@@ -2,6 +2,8 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.Sprite;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Positioning;
@@ -20,54 +22,107 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Environment(EnvType.CLIENT)
 public final class NetworkListComponent extends BaseComponent {
     private static final int CONTENT_X = 3;
     private static final int CONTENT_Y = 3;
-    private static final int CONTENT_WIDTH = 170;
-    private static final int CONTENT_HEIGHT = 112;
-    private static final int TRACK_X = 176;
     private static final int TRACK_Y = 2;
     private static final int TRACK_WIDTH = 6;
-    private static final int TRACK_HEIGHT = 114;
     private static final int HEADER_STEP = 13;
     private static final int ROW_STEP = 23;
     private static final int SCROLL_STEP = 12;
     private static final int TITLE_X = 22;
-    private static final int RIGHT = 166;
 
     private final Consumer<UUID> onSelect;
-    private final ScrollBar scroll = new ScrollBar(Widgets.SCROLL_THUMB, Widgets.SCROLL_THUMB_FULL, TRACK_HEIGHT, CONTENT_HEIGHT);
-    private final EnumSet<DyeColor> collapsed = EnumSet.noneOf(DyeColor.class);
+    private final Function<NetworkEntry, List<Component>> prompts;
+    private final boolean byType;
+    private final int contentWidth;
+    private final int contentHeight;
+    private final int right;
+    private final ScrollBar scroll;
+    private final Set<Enum<?>> collapsed = new HashSet<>();
+    private @Nullable Consumer<UUID> onEdit;
+    private @Nullable TransferType only;
     private final List<Row> rows = new ArrayList<>();
     private final Component linkedText = NetworkText.of("linked");
     private final Component noMatches = NetworkText.of("no_matches");
 
     private List<NetworkEntry> networks = List.of();
     private Map<UUID, Float> rates = Map.of();
-    private @Nullable UUID linked;
+    private final Set<UUID> linked = new HashSet<>();
+    private final Map<TransferType, ControllerMode> modes = new EnumMap<>(TransferType.class);
     private @Nullable UUID selected;
-    private ControllerMode mode = ControllerMode.INPUT;
     private String search = "";
     private @Nullable Row hovered;
 
-    public NetworkListComponent(Consumer<UUID> onSelect) {
+    private NetworkListComponent(boolean byType, int y, int width, int height, Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
+        this.byType = byType;
         this.onSelect = onSelect;
-        positioning(Positioning.absolute(8, 66));
-        sizing(Sizing.fixed(184), Sizing.fixed(118));
+        this.prompts = prompts;
+        contentWidth = width - 14;
+        contentHeight = height - 6;
+        right = contentWidth - 4;
+        scroll = new ScrollBar(Widgets.SCROLL_THUMB, Widgets.SCROLL_THUMB_FULL, height - 4, contentHeight);
+        positioning(Positioning.absolute(8, y));
+        sizing(Sizing.fixed(width), Sizing.fixed(height));
     }
 
-    public void networks(List<NetworkEntry> networks, @Nullable UUID linked) {
+    /** The list of a screen for one type, grouped by color. */
+    public static NetworkListComponent byColor(Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
+        return new NetworkListComponent(false, 66, 184, 118, onSelect, prompts);
+    }
+
+    /** The wider list of a screen for several types, grouped by type. */
+    public static NetworkListComponent byType(Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
+        return new NetworkListComponent(true, 49, 200, 130, onSelect, prompts);
+    }
+
+    /** Runs when a network is right-clicked. */
+    public NetworkListComponent onEdit(Consumer<UUID> onEdit) {
+        this.onEdit = onEdit;
+        return this;
+    }
+
+    /** Shows one type only, or all of them. */
+    public void only(@Nullable TransferType type) {
+        only = type;
+        rebuild();
+    }
+
+    /** How many networks the search and the filter leave. */
+    public int shown() {
+        return (int) networks.stream().filter(this::matches).count();
+    }
+
+    private boolean matches(NetworkEntry network) {
+        return (only == null || network.type() == only) && (search.isEmpty() || network.name().toLowerCase(Locale.ROOT).contains(search));
+    }
+
+    private Enum<?> group(NetworkEntry network) {
+        return byType ? network.type() : network.color();
+    }
+
+    private ControllerMode mode(TransferType type) {
+        return modes.getOrDefault(type, ControllerMode.INPUT);
+    }
+
+    public void networks(List<NetworkEntry> networks, Map<TransferType, NetworkScreen.ChannelState> channels) {
         this.networks = new ArrayList<>(networks);
-        this.networks.sort(Comparator.comparing(NetworkEntry::color).thenComparing(NetworkEntry::name, String.CASE_INSENSITIVE_ORDER).thenComparing(NetworkEntry::id));
-        this.linked = linked;
+        this.networks.sort(Comparator.comparing((NetworkEntry network) -> group(network).ordinal()).thenComparing(NetworkEntry::color).thenComparing(NetworkEntry::name, String.CASE_INSENSITIVE_ORDER).thenComparing(NetworkEntry::id));
+        linked.clear();
+        channels.values().forEach(channel -> {
+            if (channel.linked() != null) linked.add(channel.linked().id());
+        });
         rebuild();
     }
 
@@ -81,8 +136,8 @@ public final class NetworkListComponent extends BaseComponent {
         rebuild();
     }
 
-    public void mode(ControllerMode mode) {
-        this.mode = mode;
+    public void mode(TransferType type, ControllerMode mode) {
+        modes.put(type, mode);
     }
 
     public void select(@Nullable UUID network) {
@@ -90,23 +145,21 @@ public final class NetworkListComponent extends BaseComponent {
     }
 
     public void reveal(NetworkEntry network) {
-        if (collapsed.remove(network.color())) rebuild();
+        if (collapsed.remove(group(network))) rebuild();
         for (Row row : rows) {
             if (row.network == network) scroll.reveal(row.y, ROW_STEP);
         }
     }
 
     private void rebuild() {
-        Map<DyeColor, List<NetworkEntry>> groups = new EnumMap<>(DyeColor.class);
+        Map<Enum<?>, List<NetworkEntry>> groups = new LinkedHashMap<>();
         for (NetworkEntry network : networks) {
-            if (search.isEmpty() || network.name().toLowerCase(Locale.ROOT).contains(search)) {
-                groups.computeIfAbsent(network.color(), color -> new ArrayList<>()).add(network);
-            }
+            if (matches(network)) groups.computeIfAbsent(group(network), key -> new ArrayList<>()).add(network);
         }
         rows.clear();
         hovered = null;
         int y = 0;
-        for (Map.Entry<DyeColor, List<NetworkEntry>> group : groups.entrySet()) {
+        for (Map.Entry<Enum<?>, List<NetworkEntry>> group : groups.entrySet()) {
             rows.add(header(y, group.getKey(), group.getValue()));
             y += HEADER_STEP;
             if (!isOpen(group.getKey())) continue;
@@ -118,70 +171,75 @@ public final class NetworkListComponent extends BaseComponent {
         scroll.content(y - 1);
     }
 
-    private boolean isOpen(DyeColor color) {
-        return !search.isEmpty() || !collapsed.contains(color);
+    private boolean isOpen(Enum<?> group) {
+        return !search.isEmpty() || !collapsed.contains(group);
     }
 
-    private Row header(int y, DyeColor color, List<NetworkEntry> group) {
-        boolean holdsLinked = !isOpen(color) && group.stream().anyMatch(network -> network.id().equals(linked));
-        String title = Component.translatable("color.minecraft." + color.getName()).getString();
-        return new Row(y, null, color, title, Widgets.font().width(title), Integer.toString(group.size()), "", ItemStack.EMPTY, holdsLinked);
+    private Row header(int y, Enum<?> key, List<NetworkEntry> group) {
+        boolean holdsLinked = !isOpen(key) && group.stream().anyMatch(network -> linked.contains(network.id()));
+        String title = (key instanceof DyeColor color ? Component.translatable("color.minecraft." + color.getName()) : NetworkText.name((TransferType) key)).getString();
+        return new Row(y, null, key, title, Widgets.font().width(title), Integer.toString(group.size()), "", ItemStack.EMPTY, holdsLinked);
     }
 
     private Row row(int y, NetworkEntry network) {
         Font font = Widgets.font();
-        boolean isLinked = network.id().equals(linked);
-        String right = isLinked ? "" : NetworkText.rate(rates.getOrDefault(network.id(), 0f));
-        int rightWidth = isLinked ? Widgets.chip(mode).width() : font.width(right);
-        int titleWidth = RIGHT - 4 - TITLE_X - rightWidth - (network.isPublic() ? 0 : 8);
+        boolean isLinked = linked.contains(network.id());
+        String right = isLinked ? "" : NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f));
+        int rightWidth = isLinked ? Widgets.chip(mode(network.type())).width() : font.width(right);
+        int titleWidth = this.right - 4 - TITLE_X - rightWidth - (network.isPublic() ? 0 : 8) - (byType ? 11 : 0);
         String title = Widgets.fit(network.name(), titleWidth);
         String subtitle = network.worlds() == 0 ? NetworkText.of("row.unused").getString() : NetworkText.of("row.subtitle", NetworkText.world(network), network.inputs(), network.outputs()).getString();
-        return new Row(y, network, network.color(), title, font.width(title), right, Widgets.fit(subtitle, RIGHT - TITLE_X), NetworkText.icon(network), isLinked);
+        return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, this.right - TITLE_X), NetworkText.icon(network), isLinked);
     }
 
     @Override
     public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
         hovered = rowAt(mouseX - x, mouseY - y);
         if (rows.isEmpty()) {
-            context.drawCenteredString(Widgets.font(), noMatches, x + 92, y + 50, Widgets.LIGHT);
+            context.drawCenteredString(Widgets.font(), noMatches, x + width / 2, y + 50, Widgets.LIGHT);
         }
         int left = x + CONTENT_X;
         int top = y + CONTENT_Y - scroll.offset();
-        ScissorStack.push(left - 1, y + TRACK_Y, CONTENT_WIDTH + 2, TRACK_HEIGHT, context.pose());
+        ScissorStack.push(left - 1, y + TRACK_Y, contentWidth + 2, height - 4, context.pose());
         for (Row row : rows) {
             if (row.y + ROW_STEP < scroll.offset()) continue;
-            if (row.y > scroll.offset() + CONTENT_HEIGHT) break;
+            if (row.y > scroll.offset() + contentHeight) break;
             if (row.network == null) drawHeader(context, row, left, top + row.y);
             else drawRow(context, row, left, top + row.y);
         }
         ScissorStack.pop();
-        context.fill(x + TRACK_X, y + TRACK_Y, x + TRACK_X + TRACK_WIDTH, y + TRACK_Y + TRACK_HEIGHT, Widgets.TRACK);
-        scroll.draw(context, x + TRACK_X, y + TRACK_Y);
+        int trackX = x + width - 8;
+        context.fill(trackX, y + TRACK_Y, trackX + TRACK_WIDTH, y + height - 2, Widgets.TRACK);
+        scroll.draw(context, trackX, y + TRACK_Y);
     }
 
     private void drawHeader(OwoUIDrawContext context, Row row, int x, int y) {
         Font font = Widgets.font();
-        if (isOpen(row.color)) Widgets.draw(context, Widgets.CHEVRON_OPEN, x + 2, y + 4);
+        if (isOpen(row.group)) Widgets.draw(context, Widgets.CHEVRON_OPEN, x + 2, y + 4);
         else Widgets.draw(context, Widgets.CHEVRON_CLOSED, x + 3, y + 3);
-        Widgets.swatch(context, row.color, x + 10, y + 2);
+        if (row.group instanceof DyeColor color) Widgets.swatch(context, color, x + 10, y + 2);
+        else Widgets.smallItem(context, NetworkText.icon((TransferType) row.group), x + 10, y + 2);
         context.drawString(font, row.title, x + TITLE_X, y + 2, Widgets.WHITE, true);
-        context.drawString(font, row.right, x + RIGHT - font.width(row.right), y + 2, Widgets.LIGHT, true);
-        if (row.linked) Widgets.draw(context, Widgets.dot(mode), x + TITLE_X + row.titleWidth + 4, y + 4);
+        context.drawString(font, row.right, x + right - font.width(row.right), y + 2, Widgets.LIGHT, true);
+        if (row.linked) Widgets.draw(context, Widgets.dot(row.group instanceof TransferType type ? mode(type) : modes.values().stream().findFirst().orElse(ControllerMode.INPUT)), x + TITLE_X + row.titleWidth + 4, y + 4);
     }
 
     private void drawRow(OwoUIDrawContext context, Row row, int x, int y) {
-        if (row.network.id().equals(selected)) Widgets.draw(context, Widgets.ROW_SELECTED, x - 1, y - 1);
+        if (row.network.id().equals(selected)) Widgets.draw(context, byType ? Widgets.WIDE_ROW_SELECTED : Widgets.ROW_SELECTED, x - 1, y - 1);
+        else if (byType) Widgets.draw(context, row == hovered ? Widgets.WIDE_ROW_HOVER : Widgets.WIDE_ROW, x, y);
         else Widgets.draw(context, row == hovered ? Widgets.ROW_HOVER : Widgets.ROW, x, y);
         context.renderFakeItem(row.icon, x + 3, y + 3);
         Widgets.text(context, row.title, x + TITLE_X, y + 3, Widgets.TEXT);
         Widgets.text(context, row.subtitle, x + TITLE_X, y + 12, Widgets.MUTED);
         if (!row.network.isPublic()) Widgets.draw(context, Widgets.LOCK, x + TITLE_X + row.titleWidth + 3, y + 4);
+        if (byType) Widgets.swatch(context, row.network.color(), x + TITLE_X + row.titleWidth + (row.network.isPublic() ? 3 : 11), y + 3);
         if (row.linked) {
-            int chipX = x + RIGHT - Widgets.chip(mode).width();
-            Widgets.draw(context, Widgets.chip(mode), chipX, y + 3);
+            Sprite chip = Widgets.chip(mode(row.network.type()));
+            int chipX = x + right - chip.width();
+            Widgets.draw(context, chip, chipX, y + 3);
             context.drawString(Widgets.font(), linkedText, chipX + 4, y + 4, Widgets.WHITE, true);
         } else {
-            Widgets.textRight(context, row.right, x + RIGHT, y + 3, Widgets.MUTED);
+            Widgets.textRight(context, row.right, x + right, y + 3, Widgets.MUTED);
         }
     }
 
@@ -193,13 +251,13 @@ public final class NetworkListComponent extends BaseComponent {
         lines.add(Component.literal(network.name()));
         lines.add((network.worlds() == 0 ? NetworkText.of("tooltip.owner", network.owner()) : NetworkText.of("tooltip.world", NetworkText.world(network), network.owner())).copy().withStyle(ChatFormatting.GRAY));
         lines.add(NetworkText.of("tooltip.links", network.inputs(), network.outputs()).copy().withStyle(ChatFormatting.GRAY));
-        lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
-        lines.add(NetworkText.of("tooltip.prompt").copy().withStyle(ChatFormatting.YELLOW));
+        lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
+        for (Component prompt : prompts.apply(network)) lines.add(prompt.copy().withStyle(ChatFormatting.YELLOW));
         context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
     }
 
     private @Nullable Row rowAt(double mouseX, double mouseY) {
-        if (mouseX < CONTENT_X || mouseX >= CONTENT_X + CONTENT_WIDTH || mouseY < TRACK_Y || mouseY >= TRACK_Y + TRACK_HEIGHT) return null;
+        if (mouseX < CONTENT_X || mouseX >= CONTENT_X + contentWidth || mouseY < TRACK_Y || mouseY >= height - 2) return null;
         double contentY = mouseY - CONTENT_Y + scroll.offset();
         for (Row row : rows) {
             if (contentY >= row.y && contentY < row.y + (row.network == null ? HEADER_STEP : ROW_STEP) - 1) return row;
@@ -209,8 +267,15 @@ public final class NetworkListComponent extends BaseComponent {
 
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
+        if (button == 1 && onEdit != null) {
+            Row row = rowAt(mouseX, mouseY);
+            if (row == null || row.network == null) return false;
+            UISounds.playButtonSound();
+            onEdit.accept(row.network.id());
+            return true;
+        }
         if (button != 0) return false;
-        if (mouseX >= TRACK_X) {
+        if (mouseX >= width - 8) {
             scroll.grab(mouseY - TRACK_Y);
             return true;
         }
@@ -220,7 +285,7 @@ public final class NetworkListComponent extends BaseComponent {
         if (row.network != null) {
             onSelect.accept(row.network.id());
         } else if (search.isEmpty()) {
-            if (!collapsed.remove(row.color)) collapsed.add(row.color);
+            if (!collapsed.remove(row.group)) collapsed.add(row.group);
             rebuild();
         }
         return true;
@@ -248,6 +313,6 @@ public final class NetworkListComponent extends BaseComponent {
         return source == FocusSource.MOUSE_CLICK;
     }
 
-    private record Row(int y, @Nullable NetworkEntry network, DyeColor color, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked) {
+    private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked) {
     }
 }

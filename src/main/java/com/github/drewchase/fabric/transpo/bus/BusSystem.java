@@ -1,11 +1,12 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
-import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -65,7 +66,7 @@ public final class BusSystem {
     private final Map<ResourceKey<Level>, Audit> audits = new HashMap<>();
     private final Map<TransferType, TransferEngine<?>> engines = new EnumMap<>(TransferType.class);
     private final BusRouter router;
-    private Iterator<GlobalPos> controllerAudit = Collections.emptyIterator();
+    private Iterator<Port> controllerAudit = Collections.emptyIterator();
     private Iterator<GlobalPos> batteryAudit = Collections.emptyIterator();
     private boolean converting;
 
@@ -163,9 +164,12 @@ public final class BusSystem {
         BusGraph graph = level.getDataStorage().computeIfAbsent(BusGraph::load, BusGraph::new, "transpo_buses");
         graph.setListener(line -> router.invalidate(line));
         graphs.put(level.dimension(), graph);
-        for (GlobalPos controller : controllers.positions()) {
+        for (Port controller : controllers.ports()) {
             if (controller.dimension() != level.dimension()) continue;
-            for (Direction direction : DIRECTIONS) graph.setController(controller.pos().relative(direction).asLong(), true);
+            for (Direction direction : DIRECTIONS) {
+                long bus = controller.pos().relative(direction).asLong();
+                if (BusGraph.type(graph.node(bus)) == controller.type()) graph.setController(bus, true);
+            }
         }
     }
 
@@ -196,7 +200,7 @@ public final class BusSystem {
         BusGraph graph = graph(level);
         long key = pos.asLong();
         if (converting || graph.node(key) != 0) return;
-        Set<UUID> touched = touchedNetworks(level.dimension(), pos);
+        Set<UUID> touched = touchedNetworks(level.dimension(), pos, block.kind().type());
         graph.place(key, block.kind().type(), block.tier(), !touched.isEmpty());
         touched.forEach(router::invalidate);
     }
@@ -284,7 +288,7 @@ public final class BusSystem {
         Network first = null;
         for (long end : line.ends) {
             if (!BusGraph.touchesController(graph.node(end))) continue;
-            for (UUID id : touchedNetworks(level.dimension(), BlockPos.of(end))) {
+            for (UUID id : touchedNetworks(level.dimension(), BlockPos.of(end), BusGraph.type(graph.node(end)))) {
                 Network network = networks.network(id);
                 if (network == null) continue;
                 if (excluding != null && !network.canLink(excluding)) return network;
@@ -326,19 +330,20 @@ public final class BusSystem {
         graph.setAccess(pos.asLong(), inherited == null ? Access.of(player) : inherited);
     }
 
-    public static boolean mayConnect(ServerLevel level, BlockPos pos, boolean bus, @Nullable Player player) {
+    /** Whether a player may place a block here: a bus of type {@code bus}, or a controller when that is null. */
+    public static boolean mayConnect(ServerLevel level, BlockPos pos, @Nullable TransferType bus, @Nullable Player player) {
         if (player == null) return true;
         BusSystem system = get(level.getServer());
         for (Direction direction : DIRECTIONS) {
             BlockPos next = pos.relative(direction);
             if (system.graph(level).node(next.asLong()) != 0 && !system.canUse(level, next, player)) return deny(player);
-            if (bus && !system.canUseController(level, next, player)) return deny(player);
+            if (bus != null && !system.canUseController(level, next, bus, player)) return deny(player);
         }
         return true;
     }
 
-    private boolean canUseController(ServerLevel level, BlockPos pos, Player player) {
-        ControllerLink link = controllers.get(GlobalPos.of(level.dimension(), pos));
+    private boolean canUseController(ServerLevel level, BlockPos pos, TransferType type, Player player) {
+        ControllerLink link = controllers.get(Port.of(level, pos, type));
         return link == null || canUseNetwork(link.network(), player);
     }
 
@@ -351,7 +356,11 @@ public final class BusSystem {
         BusSystem system = get(level.getServer());
         if (state.getBlock() instanceof TransferBusBlock) return system.canUse(level, pos, player) || deny(player);
         if (state.getBlock() instanceof NetworkBatteryBlock) return system.canUseNetwork(system.batteries.network(GlobalPos.of(level.dimension(), pos)), player) || deny(player);
-        return !(state.getBlock() instanceof NetworkControllerBlock) || system.canUseController(level, pos, player) || deny(player);
+        if (!(state.getBlock() instanceof NetworkPort port)) return true;
+        for (TransferType type : port.types()) {
+            if (!system.canUseController(level, pos, type, player)) return deny(player);
+        }
+        return true;
     }
 
     public static boolean deny(Player player) {
@@ -409,23 +418,23 @@ public final class BusSystem {
         return false;
     }
 
-    private Set<UUID> touchedNetworks(ResourceKey<Level> dimension, BlockPos pos) {
+    private Set<UUID> touchedNetworks(ResourceKey<Level> dimension, BlockPos pos, TransferType type) {
         Set<UUID> touched = new HashSet<>();
         for (Direction direction : DIRECTIONS) {
-            ControllerLink link = controllers.get(GlobalPos.of(dimension, pos.relative(direction)));
+            ControllerLink link = controllers.get(new Port(GlobalPos.of(dimension, pos.relative(direction)), type));
             if (link != null) touched.add(link.network());
         }
         return touched;
     }
 
-    private void controllerChanged(GlobalPos controller, UUID network) {
+    private void controllerChanged(Port controller, UUID network) {
         BusGraph graph = graphs.get(controller.dimension());
         if (graph != null) {
             for (Direction direction : DIRECTIONS) {
                 BlockPos bus = controller.pos().relative(direction);
                 BusGraph.Line line = graph.lineAt(bus.asLong());
-                if (line == null) continue;
-                graph.setController(bus.asLong(), !touchedNetworks(controller.dimension(), bus).isEmpty());
+                if (line == null || BusGraph.type(graph.node(bus.asLong())) != controller.type()) continue;
+                graph.setController(bus.asLong(), !touchedNetworks(controller.dimension(), bus, controller.type()).isEmpty());
                 graph.changed(line);
             }
         }
@@ -452,12 +461,12 @@ public final class BusSystem {
     }
 
     private void auditController() {
-        if (!controllerAudit.hasNext()) controllerAudit = List.copyOf(controllers.positions()).iterator();
+        if (!controllerAudit.hasNext()) controllerAudit = List.copyOf(controllers.ports()).iterator();
         if (!controllerAudit.hasNext()) return;
-        GlobalPos controller = controllerAudit.next();
+        Port controller = controllerAudit.next();
         ServerLevel level = server.getLevel(controller.dimension());
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
-        if (chunk != null && !(chunk.getBlockState(controller.pos()).getBlock() instanceof NetworkControllerBlock)) controllers.unlink(controller);
+        if (chunk != null && NetworkPort.modeOf(chunk.getBlockState(controller.pos()), controller.type()) == null) controllers.unlink(controller);
     }
 
     private void auditBattery() {

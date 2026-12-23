@@ -1,8 +1,11 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.block.ControllerBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -27,37 +30,34 @@ public class NetworkControllerItem extends BlockItem {
 
     @Override
     protected boolean canPlace(@NotNull BlockPlaceContext context, @NotNull BlockState state) {
-        return super.canPlace(context, state) && (!(context.getLevel() instanceof ServerLevel level) || BusSystem.mayConnect(level, context.getClickedPos(), false, context.getPlayer()));
+        return super.canPlace(context, state) && (!(context.getLevel() instanceof ServerLevel level) || BusSystem.mayConnect(level, context.getClickedPos(), null, context.getPlayer()));
     }
 
     @Override
     public void appendHoverText(ItemStack itemStack, @Nullable Level level, List<Component> list, TooltipFlag tooltipFlag) {
         super.appendHoverText(itemStack, level, list, tooltipFlag);
         CompoundTag tag = itemStack.getTag();
-        final ControllerMode mode;
-        if (tag != null) {
-            mode = ControllerMode.fromId(tag.getCompound("BlockStateTag").getString("mode"));
-        } else {
-            mode = null;
+        if (tag == null) return;
+        CompoundTag state = tag.getCompound("BlockStateTag");
+        CompoundTag data = tag.getCompound("BlockEntityTag");
+        List<TransferType> types = ((ControllerBlock) getBlock()).types();
+        if (types.size() == 1) {
+            channel(list, ControllerMode.fromId(state.getString("mode")), data);
+            return;
         }
-        CompoundTag blockEntityData = BlockItem.getBlockEntityData(itemStack);
-        final TransferOrder order;
-        final String network;
-        if (blockEntityData != null) {
-            order = TransferOrder.fromId(blockEntityData.getString("TransferOrder"));
-            network = blockEntityData.getString("network");
-        } else {
-            order = null;
-            network = null;
+        for (TransferType type : types) {
+            CompoundTag channel = NetworkControllerBlockEntity.channel(data, types, type);
+            ControllerMode mode = ControllerMode.fromId(state.getString(type.id() + "_mode"));
+            if (mode == null || !channel.contains("network")) continue;
+            list.add(Component.translatable("item.transpo.universal_controller.tooltip.channel", Component.translatable("screen.transpo.item_network_controller.type." + type.id()), mode.displayName().withStyle(s -> s.withColor(mode.color())), Component.literal(channel.getString("network")).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
         }
-        if (mode != null) {
-            list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.mode", mode.displayName().withStyle(s -> s.withColor(mode.color()))).withStyle(s -> s.withColor(ChatFormatting.GRAY)));
-        }
-        if (order != null) {
-            list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.order", order.displayName().withStyle(s -> s.withColor(order.color()))).withStyle(s -> s.withColor(ChatFormatting.GRAY)));
-        }
-        if (network != null && !network.isEmpty()) {
-            list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.network", Component.literal(network).withStyle(s -> s.withColor(ChatFormatting.GOLD))).withStyle(s -> s.withColor(ChatFormatting.GRAY)));
-        }
+    }
+
+    private static void channel(List<Component> list, @Nullable ControllerMode mode, CompoundTag data) {
+        TransferOrder order = TransferOrder.fromId(data.getString("TransferOrder"));
+        String network = data.getString("network");
+        if (mode != null) list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.mode", mode.displayName().withStyle(s -> s.withColor(mode.color()))).withStyle(ChatFormatting.GRAY));
+        if (order != null) list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.order", order.displayName().withStyle(s -> s.withColor(order.color()))).withStyle(ChatFormatting.GRAY));
+        if (!network.isEmpty()) list.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.network", Component.literal(network).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
     }
 }

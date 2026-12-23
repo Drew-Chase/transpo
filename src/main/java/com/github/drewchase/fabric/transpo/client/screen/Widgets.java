@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
 public final class Widgets {
@@ -30,6 +31,12 @@ public final class Widgets {
     public static final Sprite ROW = new Sprite(0, 150, 170, 22);
     public static final Sprite ROW_HOVER = new Sprite(0, 174, 170, 22);
     public static final Sprite ROW_SELECTED = new Sprite(0, 76, 172, 24);
+    public static final Sprite WIDE_ROW = new Sprite(0, 102, 186, 22);
+    public static final Sprite WIDE_ROW_HOVER = new Sprite(0, 126, 186, 22);
+    public static final Sprite WIDE_ROW_SELECTED = new Sprite(0, 50, 188, 24);
+    public static final Sprite SMALL_INPUT = new Sprite(187, 218, 26, 14);
+    public static final Sprite SMALL_OUTPUT = new Sprite(215, 218, 26, 14);
+    public static final Sprite TYPE_ACTIVE = new Sprite(20, 198, 70, 16);
     public static final Sprite CHEVRON_OPEN = new Sprite(46, 297, 5, 3);
     public static final Sprite CHEVRON_CLOSED = new Sprite(21, 297, 3, 5);
     public static final Sprite LOCK = new Sprite(0, 297, 5, 6);
@@ -67,6 +74,26 @@ public final class Widgets {
 
     public static void swatch(GuiGraphics context, DyeColor color, int x, int y) {
         blit(context, 90 + 10 * color.ordinal(), 277, 8, 8, x, y, 8);
+    }
+
+    /** An item at half size, for headers. */
+    public static void smallItem(GuiGraphics context, ItemStack stack, int x, int y) {
+        context.pose().pushPose();
+        context.pose().translate(x, y, 0);
+        context.pose().scale(0.5F, 0.5F, 1);
+        context.renderFakeItem(stack, 0, 0);
+        context.pose().popPose();
+    }
+
+    /** A sunken bar that fills from the left with energy. */
+    public static void energyBar(GuiGraphics context, int left, int top, int width, int height, long stored, long capacity) {
+        int right = left + width, bottom = top + height;
+        int filled = (int) Math.round(Math.min(1, (double) stored / Math.max(1, capacity)) * (width - 2));
+        if (stored > 0) filled = Math.max(1, filled);
+        context.fill(left, top, right, bottom, 0xFF373737);
+        context.fill(left + 1, top + 1, right, bottom, 0xFFFFFFFF);
+        context.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF1E1E22);
+        context.fillGradient(left + 1, top + 1, left + 1 + filled, bottom - 1, 0xFFD8321C, 0xFF8E0F05);
     }
 
     public static void draw(GuiGraphics context, Sprite sprite, int x, int y) {

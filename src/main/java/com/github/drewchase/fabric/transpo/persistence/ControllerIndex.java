@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -16,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,70 +32,70 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public class ControllerIndex extends SavedData {
-    private final Map<GlobalPos, ControllerLink> links = new HashMap<>();
-    private final Map<UUID, Set<GlobalPos>> byNetwork = new HashMap<>();
-    private BiConsumer<GlobalPos, UUID> listener = (pos, network) -> {
+    private final Map<Port, ControllerLink> links = new HashMap<>();
+    private final Map<UUID, Set<Port>> byNetwork = new HashMap<>();
+    private BiConsumer<Port, UUID> listener = (pos, network) -> {
     };
 
     public static ControllerIndex get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(ControllerIndex::load, ControllerIndex::new, "transpo_controllers");
+        return server.overworld().getDataStorage().computeIfAbsent(tag -> load(server, tag), ControllerIndex::new, "transpo_controllers");
     }
 
     public static GlobalPos key(ServerLevel level, BlockPos pos) {
         return GlobalPos.of(level.dimension(), pos.immutable());
     }
 
-    public @Nullable ControllerLink get(GlobalPos pos) {
-        return links.get(pos);
+    public @Nullable ControllerLink get(Port port) {
+        return links.get(port);
     }
 
-    public void setListener(BiConsumer<GlobalPos, UUID> listener) {
+    public void setListener(BiConsumer<Port, UUID> listener) {
         this.listener = listener;
     }
 
-    public Set<GlobalPos> positions() {
+    public Set<Port> ports() {
         return Collections.unmodifiableSet(links.keySet());
     }
 
-    public Set<GlobalPos> controllers(UUID network) {
+    public Set<Port> controllers(UUID network) {
         return Collections.unmodifiableSet(byNetwork.getOrDefault(network, Set.of()));
     }
 
     public int count(UUID network, ControllerMode mode) {
         int count = 0;
-        for (GlobalPos pos : controllers(network)) {
-            if (links.get(pos).mode() == mode) count++;
+        for (Port port : controllers(network)) {
+            if (links.get(port).mode() == mode) count++;
         }
         return count;
     }
 
-    public void link(GlobalPos pos, ControllerLink link) {
-        unlink(pos);
-        put(pos, link);
-        changed(pos, link.network());
+    public void link(Port port, ControllerLink link) {
+        unlink(port);
+        put(port, link);
+        changed(port, link.network());
     }
 
-    public void unlink(GlobalPos pos) {
-        ControllerLink removed = links.remove(pos);
+    public void unlink(Port port) {
+        ControllerLink removed = links.remove(port);
         if (removed == null) return;
-        Set<GlobalPos> positions = byNetwork.get(removed.network());
-        positions.remove(pos);
-        if (positions.isEmpty()) byNetwork.remove(removed.network());
-        changed(pos, removed.network());
+        Set<Port> ports = byNetwork.get(removed.network());
+        ports.remove(port);
+        if (ports.isEmpty()) byNetwork.remove(removed.network());
+        changed(port, removed.network());
     }
 
-    public void setMode(GlobalPos pos, ControllerMode mode) {
-        ControllerLink link = links.get(pos);
+    public void setMode(Port port, ControllerMode mode) {
+        ControllerLink link = links.get(port);
         if (link == null || link.mode() == mode) return;
-        links.put(pos, link.withMode(mode));
-        changed(pos, link.network());
+        links.put(port, link.withMode(mode));
+        changed(port, link.network());
     }
 
-    public void setOrder(GlobalPos pos, TransferOrder order) {
-        ControllerLink link = links.get(pos);
+    public void setOrder(Port port, TransferOrder order) {
+        ControllerLink link = links.get(port);
         if (link == null || link.order() == order) return;
-        links.put(pos, link.withOrder(order));
-        changed(pos, link.network());
+        links.put(port, link.withOrder(order));
+        changed(port, link.network());
     }
 
     public void unlinkAll(UUID network) {
@@ -101,8 +103,8 @@ public class ControllerIndex extends SavedData {
     }
 
     public void unlinkRevoked(MinecraftServer server, Network network) {
-        for (GlobalPos pos : List.copyOf(controllers(network.getId()))) {
-            if (revoked(server, network, links.get(pos).linkedBy())) unlink(pos);
+        for (Port port : List.copyOf(controllers(network.getId()))) {
+            if (revoked(server, network, links.get(port).linkedBy())) unlink(port);
         }
     }
 
@@ -113,35 +115,38 @@ public class ControllerIndex extends SavedData {
         return player != null ? !network.canLink(player) : !server.getPlayerList().isOp(new GameProfile(linkedBy, "unknown"));
     }
 
-    private void put(GlobalPos pos, ControllerLink link) {
-        links.put(pos, link);
-        byNetwork.computeIfAbsent(link.network(), id -> new LinkedHashSet<>()).add(pos);
+    private void put(Port port, ControllerLink link) {
+        links.put(port, link);
+        byNetwork.computeIfAbsent(link.network(), id -> new LinkedHashSet<>()).add(port);
     }
 
-    private void changed(GlobalPos pos, UUID network) {
+    private void changed(Port port, UUID network) {
         setDirty();
-        listener.accept(pos, network);
+        listener.accept(port, network);
     }
 
     @Override
     public @NotNull CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
-        links.forEach((pos, link) -> {
+        links.forEach((port, link) -> {
             CompoundTag entry = new CompoundTag();
-            entry.putString("dimension", pos.dimension().location().toString());
-            entry.putLong("pos", pos.pos().asLong());
+            entry.putString("dimension", port.dimension().location().toString());
+            entry.putLong("pos", port.pos().asLong());
+            entry.putString("type", port.type().id());
             entry.putUUID("network", link.network());
             entry.putUUID("linkedBy", link.linkedBy());
             entry.putString("mode", link.mode().getSerializedName());
             entry.putString("order", link.order().getId());
             list.add(entry);
         });
-        tag.putInt("DataVersion", 1);
+        tag.putInt("DataVersion", 2);
         tag.put("controllers", list);
         return tag;
     }
 
-    public static ControllerIndex load(CompoundTag tag) {
+    /** Links saved before one block could hold several have no type, so they take the one of their network. */
+    private static ControllerIndex load(MinecraftServer server, CompoundTag tag) {
+        TranspoNetworks networks = TranspoNetworks.get(server);
         ControllerIndex index = new ControllerIndex();
         for (Tag element : tag.getList("controllers", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
@@ -149,9 +154,26 @@ public class ControllerIndex extends SavedData {
             ControllerMode mode = ControllerMode.fromId(entry.getString("mode"));
             TransferOrder order = TransferOrder.fromId(entry.getString("order"));
             if (dimension == null || mode == null || order == null || !entry.hasUUID("network") || !entry.hasUUID("linkedBy")) continue;
+            Network network = networks.network(entry.getUUID("network"));
+            if (network == null) continue;
             GlobalPos pos = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(entry.getLong("pos")));
-            index.put(pos, new ControllerLink(entry.getUUID("network"), entry.getUUID("linkedBy"), mode, order));
+            index.put(new Port(pos, network.getType()), new ControllerLink(entry.getUUID("network"), entry.getUUID("linkedBy"), mode, order));
         }
         return index;
+    }
+
+    /** One type of one block. A universal controller has a port for each type it carries. */
+    public record Port(GlobalPos block, TransferType type) {
+        public static Port of(ServerLevel level, BlockPos pos, TransferType type) {
+            return new Port(key(level, pos), type);
+        }
+
+        public ResourceKey<Level> dimension() {
+            return block.dimension();
+        }
+
+        public BlockPos pos() {
+            return block.pos();
+        }
     }
 }

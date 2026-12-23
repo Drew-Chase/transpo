@@ -1,9 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
-import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
-import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
-import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
@@ -11,132 +8,148 @@ import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.*;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** The network screen of a controller, or of a battery when {@link #batteryCapacity()} is above zero. */
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * The network screen of a controller, of a battery when {@link #batteryCapacity()} is above zero, or of a handheld that
+ * only manages networks. A menu with several types has one channel for each.
+ */
 public class NetworkControllerMenu extends AbstractContainerMenu {
-    private final ContainerLevelAccess access;
-    private final ContainerData data;
-    private final TransferType type;
+    private static final int BUTTONS = 8;
+    private static final int MODES = ControllerMode.values().length;
+
+    private final @Nullable NetworkLinked target;
+    private final List<TransferType> types;
     private final long batteryCapacity;
-    public static final int ORDER_BUTTON_OFFSET = 10;
+    private final boolean handheld;
+    private final Predicate<Player> valid;
+    private final ContainerData data;
 
     public @Nullable NetworkList sentList;
     public @Nullable NetworkRates sentRates;
     public boolean lookingUpPlayer;
 
     public NetworkControllerMenu(int syncId, FriendlyByteBuf buffer) {
-        super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
-        this.type = buffer.readEnum(TransferType.class);
-        this.batteryCapacity = buffer.readVarLong();
-        this.access = ContainerLevelAccess.NULL;
-        this.data = new SimpleContainerData(2);
-        addDataSlots(this.data);
+        this(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId, null, buffer.readList(entry -> entry.readEnum(TransferType.class)), buffer.readVarLong(), buffer.readBoolean(), player -> true);
     }
 
-    public NetworkControllerMenu(int syncId, ContainerLevelAccess access, TransferType type, long batteryCapacity) {
-        super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
-        this.type = type;
+    public NetworkControllerMenu(int syncId, @Nullable NetworkLinked target, List<TransferType> types, long batteryCapacity, Predicate<Player> valid) {
+        this(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId, target, types, batteryCapacity, target == null, valid);
+    }
+
+    protected NetworkControllerMenu(MenuType<?> menuType, int syncId, @Nullable NetworkLinked target, List<TransferType> types, long batteryCapacity, boolean handheld, Predicate<Player> valid) {
+        super(menuType, syncId);
+        this.target = target;
+        this.types = types;
         this.batteryCapacity = batteryCapacity;
-        this.access = access;
-        this.data = new ContainerData() {
-            @Override
-            public int get(int i) {
-                return switch (i) {
-                    case 0 -> access.evaluate((level, pos) -> {
-                        BlockState state = level.getBlockState(pos);
-                        return state.hasProperty(NetworkControllerBlock.MODE) ? state.getValue(NetworkControllerBlock.MODE).ordinal() : 0;
-                    }, 0);
-                    case 1 -> access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity be ? be.getOrder().ordinal() : 0, 0);
-                    default -> 0;
-                };
-            }
-
-            @Override
-            public void set(int i, int j) {
-
-            }
-
-            @Override
-            public int getCount() {
-                return 2;
-            }
-        };
-        addDataSlots(this.data);
+        this.handheld = handheld;
+        this.valid = valid;
+        this.data = target == null ? new SimpleContainerData(types.size() * 2) : new ServerData(target, types);
+        addDataSlots(data);
     }
 
-    /** Writes what the client constructor reads. */
-    public static void write(FriendlyByteBuf buffer, TransferType type, long batteryCapacity) {
-        buffer.writeEnum(type);
-        buffer.writeVarLong(batteryCapacity);
-    }
-
-    public TransferType type() {
-        return type;
+    public List<TransferType> types() {
+        return types;
     }
 
     public long batteryCapacity() {
         return batteryCapacity;
     }
 
-    private boolean controller(BlockState state) {
-        if (batteryCapacity > 0) return state.getBlock() instanceof NetworkBatteryBlock;
-        return state.getBlock() instanceof NetworkControllerBlock block && block.type() == type;
+    /** Whether there is no block behind this screen, so nothing can be linked. */
+    public boolean handheld() {
+        return handheld;
     }
 
-    public ContainerLevelAccess access() {
-        return access;
+    /** What the links belong to. Null on the client and for handhelds. */
+    public @Nullable NetworkLinked target() {
+        return target;
     }
 
-    public ControllerMode getMode() {
-        ControllerMode mode = ControllerMode.fromOrdinal(data.get(0));
+    public @Nullable Network linked(TransferType type) {
+        return target == null || !types.contains(type) ? null : target.getNetwork(type);
+    }
+
+    /** Whether the player may change a channel, which a link to someone else's private network prevents. */
+    public boolean controls(TransferType type, Player player) {
+        if (target == null || !types.contains(type)) return false;
+        Network current = target.getNetwork(type);
+        return current == null || current.canLink(player);
+    }
+
+    public ControllerMode getMode(TransferType type) {
+        ControllerMode mode = types.contains(type) ? ControllerMode.fromOrdinal(data.get(types.indexOf(type) * 2)) : null;
         return mode != null ? mode : ControllerMode.INPUT;
     }
 
-    public TransferOrder getOrder() {
-        TransferOrder order = TransferOrder.fromOrdinal(data.get(1));
+    public TransferOrder getOrder(TransferType type) {
+        TransferOrder order = types.contains(type) ? TransferOrder.fromOrdinal(data.get(types.indexOf(type) * 2 + 1)) : null;
         return order != null ? order : TransferOrder.ROUND_ROBIN;
     }
 
+    public static int button(TransferType type, ControllerMode mode) {
+        return type.ordinal() * BUTTONS + mode.ordinal();
+    }
+
+    public static int button(TransferType type, TransferOrder order) {
+        return type.ordinal() * BUTTONS + MODES + order.ordinal();
+    }
 
     @Override
-    public @NotNull ItemStack quickMoveStack(Player player, int i) {
+    public @NotNull ItemStack quickMoveStack(Player player, int slot) {
         return ItemStack.EMPTY;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return access.evaluate((level, pos) -> controller(level.getBlockState(pos)) && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64, true);
+        return valid.test(player);
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (access == ContainerLevelAccess.NULL) return false;
-        return access.evaluate((level, pos) -> {
-            BlockState current = level.getBlockState(pos);
-            if (!controller(current)) return false;
-            if (!(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity be)) return false;
-            Network network = be.getNetwork();
-            if (network != null && !network.canLink(player)) return false;
-            if (id >= ORDER_BUTTON_OFFSET) {
-                TransferOrder order = TransferOrder.fromOrdinal(id - ORDER_BUTTON_OFFSET);
-                if (order == null) return false;
-                be.setOrder(order);
-                return true;
-            } else {
-                ControllerMode mode = ControllerMode.fromOrdinal(id);
-                if (mode == null) return false;
-                level.setBlockAndUpdate(pos, current.setValue(NetworkControllerBlock.MODE, mode));
-                if (player instanceof ServerPlayer serverPlayer) ControllerNetworking.sync(serverPlayer.server);
-                return true;
-            }
-        }, false);
+        if (target == null || id < 0 || id / BUTTONS >= TransferType.values().length || !stillValid(player)) return false;
+        TransferType type = TransferType.values()[id / BUTTONS];
+        if (!controls(type, player) || target.getMode(type) == null) return false;
+        ControllerMode mode = ControllerMode.fromOrdinal(id % BUTTONS);
+        TransferOrder order = TransferOrder.fromOrdinal(id % BUTTONS - MODES);
+        if (mode != null) {
+            target.setMode(type, mode);
+            if (player instanceof ServerPlayer serverPlayer) ControllerNetworking.sync(serverPlayer.server);
+        } else if (order != null) {
+            target.setOrder(type, order);
+        }
+        return mode != null || order != null;
+    }
+
+    private record ServerData(NetworkLinked target, List<TransferType> types) implements ContainerData {
+        @Override
+        public int get(int index) {
+            TransferType type = types.get(index / 2);
+            if (index % 2 == 1) return target.getOrder(type).ordinal();
+            ControllerMode mode = target.getMode(type);
+            return mode == null ? 0 : mode.ordinal();
+        }
+
+        @Override
+        public void set(int index, int value) {
+        }
+
+        @Override
+        public int getCount() {
+            return types.size() * 2;
+        }
     }
 }
