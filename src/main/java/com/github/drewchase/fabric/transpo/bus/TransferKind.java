@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
@@ -35,6 +36,11 @@ public interface TransferKind<R> {
     }
 
     Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side);
+
+    /** The storage of a network's batteries, or null if this kind has none. */
+    default @Nullable Endpoint<R> storage(BatteryIndex.Pool pool) {
+        return null;
+    }
 
     boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode);
 

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
@@ -14,6 +15,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class NetworkControllerBlockEntity extends BlockEntity {
+public class NetworkControllerBlockEntity extends BlockEntity implements NetworkLinked {
     private static final int DISPLAY_INTERVAL = 20;
 
     private TransferOrder order = TransferOrder.ROUND_ROBIN;
@@ -63,16 +65,26 @@ public class NetworkControllerBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    @Override
     public @Nullable Network getNetwork() {
         if (!(level instanceof ServerLevel serverLevel)) return null;
         ControllerLink link = ControllerIndex.get(serverLevel.getServer()).get(ControllerIndex.key(serverLevel, worldPosition));
         return link == null ? null : TranspoNetworks.get(serverLevel.getServer()).network(link.network());
     }
 
+    @Override
+    public void link(Network network, Player player) {
+        if (level instanceof ServerLevel serverLevel) NetworkControllerBlock.link(serverLevel, worldPosition, network, player);
+    }
+
     public void unlinkRemoved() {
-        if (!(level instanceof ServerLevel serverLevel)) return;
         removedLink = getNetwork();
-        ControllerIndex.get(serverLevel.getServer()).unlink(ControllerIndex.key(serverLevel, worldPosition));
+        unlink();
+    }
+
+    @Override
+    public void unlink() {
+        if (level instanceof ServerLevel serverLevel) ControllerIndex.get(serverLevel.getServer()).unlink(ControllerIndex.key(serverLevel, worldPosition));
     }
 
     @Override

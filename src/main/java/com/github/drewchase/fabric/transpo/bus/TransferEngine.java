@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -47,9 +48,12 @@ public final class TransferEngine<R> {
     private final BusSystem system;
     private final TransferKind<R> kind;
     private final TranspoNetworks networks;
+    private final BatteryIndex batteries;
     private final RandomSource random = RandomSource.create();
     private final Map<Face, Source> sources = new HashMap<>();
     private final PriorityQueue<Source> polls = new PriorityQueue<>(Comparator.comparingLong(source -> source.due));
+    private final Map<UUID, Drain> drains = new HashMap<>();
+    private final PriorityQueue<Drain> drainPolls = new PriorityQueue<>(Comparator.comparingLong(drain -> drain.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<List<Source>>> asleep = new HashMap<>();
     private final PriorityQueue<Arrival<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(arrival -> arrival.cargo.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<Target<R>>> targets = new HashMap<>();
@@ -57,10 +61,11 @@ public final class TransferEngine<R> {
     private final Map<Face, TransferKind.Endpoint<R>> endpoints = new HashMap<>();
     private long now;
 
-    TransferEngine(BusSystem system, TransferKind<R> kind, TranspoNetworks networks) {
+    TransferEngine(BusSystem system, TransferKind<R> kind, TranspoNetworks networks, BatteryIndex batteries) {
         this.system = system;
         this.kind = kind;
         this.networks = networks;
+        this.batteries = batteries;
         this.now = system.server().overworld().getGameTime();
     }
 
@@ -103,6 +108,14 @@ public final class TransferEngine<R> {
         schedule(source, 1);
     }
 
+    /** Starts supplying a network from its batteries. The drain ends by itself when the last battery leaves. */
+    void drain(UUID network) {
+        if (batteries.pool(network) == null || drains.containsKey(network)) return;
+        Drain drain = new Drain(network);
+        drains.put(network, drain);
+        schedule(drain, 1);
+    }
+
     void remove(Face face) {
         Source source = sources.remove(face);
         if (source != null) source.removed = true;
@@ -137,6 +150,11 @@ public final class TransferEngine<R> {
         while (!polls.isEmpty() && polls.peek().due <= now) {
             Source source = polls.poll();
             if (!source.removed) poll(source);
+            if (System.nanoTime() > deadline) break;
+        }
+        // After the sources, so batteries only supply what the sources could not.
+        while (!drainPolls.isEmpty() && drainPolls.peek().due <= now) {
+            poll(drainPolls.poll());
             if (System.nanoTime() > deadline) break;
         }
         if (now % SLEEP_CHECK_INTERVAL == 0) wakeLoaded();
@@ -177,6 +195,48 @@ public final class TransferEngine<R> {
         polls.add(source);
     }
 
+    private void schedule(Drain drain, int delay) {
+        drain.due = now + delay;
+        drainPolls.add(drain);
+    }
+
+    private void poll(Drain drain) {
+        BatteryIndex.Pool pool = batteries.pool(drain.network);
+        TransferKind.Endpoint<R> storage = pool == null ? null : kind.storage(pool);
+        if (storage == null) {
+            drains.remove(drain.network);
+            return;
+        }
+        long moved = 0;
+        List<RouteNode> outputs = pool.getAmount() > 0 ? system.router().storageRoute(drain.network).children : List.of();
+        for (int i = 0; i < outputs.size() && pool.getAmount() > 0; i++) {
+            RouteNode output = outputs.get(Math.floorMod(drain.cursor + i, outputs.size()));
+            long limit = kind.amount(output.fastest());
+            Dispatch dispatch = new Dispatch(null, null, storage.contents(limit, resource -> true), storage, limit);
+            walk(output, dispatch);
+            moved += dispatch.moved;
+        }
+        drain.cursor++;
+        drain.idle = moved > 0 ? 0 : Math.min(drain.idle + 1, 5);
+        schedule(drain, moved > 0 ? 1 : Math.min(MAX_INSTANT_IDLE_DELAY, 1 << drain.idle));
+    }
+
+    /** Puts what the consumers left into the batteries of the networks the source reaches. */
+    private void charge(Dispatch dispatch, Map<UUID, BusTier> reached) {
+        for (Map.Entry<UUID, BusTier> entry : reached.entrySet()) {
+            if (dispatch.remaining <= 0 || dispatch.offered.isEmpty()) return;
+            BatteryIndex.Pool pool = batteries.pool(entry.getKey());
+            TransferKind.Endpoint<R> storage = pool == null ? null : kind.storage(pool);
+            if (storage == null || !move(storage, dispatch, null, Math.min(dispatch.remaining, kind.amount(entry.getValue())), null)) continue;
+            if (dispatch.tier == null) dispatch.tier = entry.getValue();
+        }
+    }
+
+    private boolean chargeable(Map<UUID, BusTier> reached) {
+        for (UUID network : reached.keySet()) if (batteries.pool(network) != null) return true;
+        return false;
+    }
+
     private void poll(Source source) {
         ServerLevel level = system.server().getLevel(source.face.dimension());
         BlockPos pos = source.face.pos();
@@ -191,7 +251,9 @@ public final class TransferEngine<R> {
         }
         if (!system.verify(level, source.face.bus())) return;
         RouteNode route = system.router().route(source.face);
-        if (route.children.isEmpty()) {
+        Map<UUID, BusTier> reached = system.router().reached(source.face);
+        boolean chargeable = kind.instant() && chargeable(reached);
+        if (route.children.isEmpty() && !chargeable) {
             source.stalled = true;
             return;
         }
@@ -204,6 +266,7 @@ public final class TransferEngine<R> {
         if (!contents.isEmpty()) {
             dispatch = new Dispatch(source, kind.partner(level, pos), contents, endpoint, limit);
             result = walk(route, dispatch);
+            if (chargeable) charge(dispatch, reached);
         }
         if (dispatch != null && dispatch.moved > 0) {
             source.idle = 0;
@@ -242,8 +305,9 @@ public final class TransferEngine<R> {
 
     private Result dispatch(RouteNode route, Dispatch dispatch) {
         Face face = route.face;
-        Face source = dispatch.origin.face;
-        if (face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(dispatch.partner))) return Result.REJECTED;
+        // Null when a network's batteries are the source.
+        Face source = dispatch.origin == null ? null : dispatch.origin.face;
+        if (source != null && face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(dispatch.partner))) return Result.REJECTED;
         // One operation shares one hold time, so it fills one tier. Instant kinds have no hold time.
         if (!kind.instant() && dispatch.tier != null && dispatch.tier != route.tier) return Result.REJECTED;
         ServerLevel level = system.server().getLevel(face.dimension());
@@ -251,7 +315,8 @@ public final class TransferEngine<R> {
         BusFilter filter = system.filter(face);
         if (filter != null && !anyMatch(filter, dispatch.offered)) return Result.REJECTED;
         Target<R> target = target(face);
-        if (!BusSystem.loaded(level, face.pos())) return load(level, face, target);
+        // Batteries never load a chunk: a machine there does not tick, and nothing on their side would ever unload it.
+        if (!BusSystem.loaded(level, face.pos())) return source == null ? Result.REJECTED : load(level, face, target);
         target.loadBy = 0;
         long limit = dispatch.endpoint == null ? dispatch.remaining : Math.min(dispatch.remaining, kind.amount(route.tier));
         if (kind.instant()) return deliver(level, face, target, route, dispatch, filter, limit);
@@ -284,7 +349,18 @@ public final class TransferEngine<R> {
 
     /** Moves straight from the source to the target. Both sides change together or not at all. */
     private Result deliver(ServerLevel level, Face face, Target<R> target, RouteNode route, Dispatch dispatch, @Nullable BusFilter filter, long limit) {
-        TransferKind.Endpoint<R> endpoint = endpoint(level, face);
+        if (!move(endpoint(level, face), dispatch, filter, limit, route.path())) {
+            target.fail(now);
+            return Result.REJECTED;
+        }
+        target.succeeded();
+        dispatch.tier = route.tier;
+        if (dispatch.origin != null) keepLoaded(level, face, target);
+        return Result.MOVED;
+    }
+
+    /** Moves up to {@code limit} into an endpoint, and counts it as delivered if there is a path. */
+    private boolean move(TransferKind.Endpoint<R> endpoint, Dispatch dispatch, @Nullable BusFilter filter, long limit, @Nullable RouteNode.Path path) {
         boolean moved = false;
         for (R resource : List.copyOf(dispatch.offered.keySet())) {
             if (limit <= 0) break;
@@ -298,16 +374,9 @@ public final class TransferEngine<R> {
             moved = true;
             limit -= amount;
             dispatch.took(resource, amount);
-            delivered(route.path(), resource, amount);
+            if (path != null) delivered(path, resource, amount);
         }
-        if (!moved) {
-            target.fail(now);
-            return Result.REJECTED;
-        }
-        target.succeeded();
-        dispatch.tier = route.tier;
-        keepLoaded(level, face, target);
-        return Result.MOVED;
+        return moved;
     }
 
     private static <R> long extract(TransferKind.Endpoint<R> endpoint, R resource, long amount) {
@@ -546,11 +615,23 @@ public final class TransferEngine<R> {
         }
     }
 
+    /** Supplies the outputs of one network from its batteries. */
+    private static final class Drain {
+        private final UUID network;
+        private long due;
+        private int idle;
+        private int cursor;
+
+        private Drain(UUID network) {
+            this.network = network;
+        }
+    }
+
     private record Arrival<R>(ServerLevel level, TransferBusBlockEntity bus, Cargo<R> cargo) {
     }
 
     private final class Dispatch {
-        private final Source origin;
+        private final @Nullable Source origin;
         private final @Nullable BlockPos partner;
         private final Object2LongMap<R> offered;
         private final @Nullable TransferKind.Endpoint<R> endpoint;
@@ -558,7 +639,7 @@ public final class TransferEngine<R> {
         private long remaining;
         private long moved;
 
-        private Dispatch(Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint, long limit) {
+        private Dispatch(@Nullable Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint, long limit) {
             this.remaining = limit;
             this.origin = origin;
             this.partner = partner;

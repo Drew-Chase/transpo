@@ -102,12 +102,15 @@ public class ControllerIndex extends SavedData {
 
     public void unlinkRevoked(MinecraftServer server, Network network) {
         for (GlobalPos pos : List.copyOf(controllers(network.getId()))) {
-            UUID linkedBy = links.get(pos).linkedBy();
-            if (network.allows(linkedBy)) continue;
-            ServerPlayer player = server.getPlayerList().getPlayer(linkedBy);
-            boolean allowed = player != null ? network.canLink(player) : server.getPlayerList().isOp(new GameProfile(linkedBy, "unknown"));
-            if (!allowed) unlink(pos);
+            if (revoked(server, network, links.get(pos).linkedBy())) unlink(pos);
         }
+    }
+
+    /** Whether the player who made a link may no longer use the network. */
+    static boolean revoked(MinecraftServer server, Network network, UUID linkedBy) {
+        if (network.allows(linkedBy)) return false;
+        ServerPlayer player = server.getPlayerList().getPlayer(linkedBy);
+        return player != null ? !network.canLink(player) : !server.getPlayerList().isOp(new GameProfile(linkedBy, "unknown"));
     }
 
     private void put(GlobalPos pos, ControllerLink link) {

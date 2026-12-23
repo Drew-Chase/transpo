@@ -28,6 +28,7 @@ final class RouteNode {
     final List<RouteNode> children = new ArrayList<>(0);
     int cursor;
     private @Nullable Path path;
+    private @Nullable BusTier fastest;
 
     private RouteNode(@Nullable RouteNode parent, @Nullable Face face, @Nullable GlobalPos controller, @Nullable UUID network, TransferOrder order, BusTier tier) {
         this.parent = parent;
@@ -40,6 +41,11 @@ final class RouteNode {
 
     static RouteNode root(BusTier tier) {
         return new RouteNode(null, null, null, null, TransferOrder.ROUND_ROBIN, tier);
+    }
+
+    /** The start of a route that begins at a network's storage instead of at a bus. */
+    static RouteNode storage(UUID network, BusTier tier) {
+        return new RouteNode(null, null, null, network, TransferOrder.ROUND_ROBIN, tier);
     }
 
     static RouteNode controller(RouteNode parent, GlobalPos controller, @Nullable UUID network, TransferOrder order, BusTier tier) {
@@ -64,6 +70,15 @@ final class RouteNode {
 
     private double distance(RouteNode node) {
         return controller.dimension() == node.dimension() ? controller.pos().distSqr(node.pos()) : Double.MAX_VALUE;
+    }
+
+    /** The highest tier that reaches a destination below this node. */
+    BusTier fastest() {
+        if (fastest == null) {
+            fastest = face != null ? tier : BusTier.TIER_1;
+            for (RouteNode child : children) if (child.fastest().ordinal() > fastest.ordinal()) fastest = child.fastest();
+        }
+        return fastest;
     }
 
     Path path() {

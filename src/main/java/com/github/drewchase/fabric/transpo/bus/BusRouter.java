@@ -18,7 +18,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -40,6 +39,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public final class BusRouter extends SavedData {
+    private static final int DATA_VERSION = 2;
     private static final Direction[] DIRECTIONS = Direction.values();
 
     private final Map<ResourceKey<Level>, BusGraph> graphs;
@@ -48,6 +48,8 @@ public final class BusRouter extends SavedData {
     private final BiConsumer<TransferType, Face> wake;
     private final Map<Face, Plan> plans = new HashMap<>();
     private final Map<UUID, Set<Plan>> byNetwork = new HashMap<>();
+    /** Plans that start at a network's batteries. They are rebuilt on demand, so they are not saved. */
+    private final Map<UUID, Plan> storagePlans = new HashMap<>();
 
     BusRouter(Map<ResourceKey<Level>, BusGraph> graphs, ControllerIndex controllers, TranspoNetworks networks, BiConsumer<TransferType, Face> wake) {
         this.graphs = graphs;
@@ -63,6 +65,22 @@ public final class BusRouter extends SavedData {
             plan.sources.add(source);
             plans.put(source, plan);
             setDirty();
+        }
+        return plan.root;
+    }
+
+    /** The networks a source reaches, each with the slowest bus on the way there. */
+    Map<UUID, BusTier> reached(Face source) {
+        route(source);
+        return plans.get(source).reached;
+    }
+
+    /** The routes from a network's batteries, one branch for each Output controller. */
+    RouteNode storageRoute(UUID network) {
+        Plan plan = storagePlans.get(network);
+        if (plan == null) {
+            plan = new Builder(network).build();
+            storagePlans.put(network, plan);
         }
         return plan.root;
     }
@@ -161,6 +179,7 @@ public final class BusRouter extends SavedData {
 
     private void invalidate(Plan plan) {
         forget(plan);
+        if (plan.root.network != null) storagePlans.remove(plan.root.network, plan);
         for (Face source : plan.sources) {
             plans.remove(source);
             wake.accept(plan.type, source);
@@ -185,17 +204,18 @@ public final class BusRouter extends SavedData {
 
     static final class Plan {
         private final TransferType type;
-        private final BusGraph.Line start;
+        private final @Nullable BusGraph.Line start;
         private final RouteNode root;
         private final Map<BusGraph.Line, ResourceKey<Level>> dimensions = new LinkedHashMap<>();
         private final Set<BusGraph.Line> lines = dimensions.keySet();
-        private final Set<UUID> networks = new HashSet<>();
+        private final Map<UUID, BusTier> reached = new LinkedHashMap<>();
+        private final Set<UUID> networks = reached.keySet();
         private final Set<Face> sources = new HashSet<>();
         private final Map<Reach, Long2IntOpenHashMap> steps = new HashMap<>();
         private @Nullable Set<Face> destinations;
         private final Map<BlockPos, List<RouteNode>> nearest = new HashMap<>();
 
-        private Plan(TransferType type, BusGraph.Line start, RouteNode root) {
+        private Plan(TransferType type, @Nullable BusGraph.Line start, RouteNode root) {
             this.type = type;
             this.start = start;
             this.root = root;
@@ -222,6 +242,17 @@ public final class BusRouter extends SavedData {
             this.plan = new Plan(type, line, RouteNode.root(startTier));
             for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
             enter(source.dimension(), graph, bus, plan.root, startTier, true);
+        }
+
+        /** Starts at the batteries of a network, with nothing slower than the buses behind its outputs. */
+        private Builder(UUID id) {
+            Network network = networks.network(id);
+            this.type = network == null ? TransferType.ENERGY : network.getType();
+            this.startTier = BusTier.TIER_4;
+            this.plan = new Plan(type, null, RouteNode.storage(id, startTier));
+            for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
+            plan.reached.put(id, startTier);
+            if (network != null) leave(id, plan.root, startTier);
         }
 
         private Plan build() {
@@ -286,9 +317,13 @@ public final class BusRouter extends SavedData {
             if (link == null || link.mode() != ControllerMode.INPUT || !visitedControllers.add(input)) return;
             Network network = networks.network(link.network());
             if (network == null || network.getType() != type) return;
-            plan.networks.add(link.network());
-            RouteNode entry = branch(RouteNode.controller(parent, input, link.network(), link.order(), carried));
-            for (GlobalPos output : controllers.controllers(link.network())) {
+            plan.reached.putIfAbsent(link.network(), carried);
+            leave(link.network(), branch(RouteNode.controller(parent, input, link.network(), link.order(), carried)), carried);
+        }
+
+        /** Continues behind every Output controller of a network. */
+        private void leave(UUID network, RouteNode entry, BusTier carried) {
+            for (GlobalPos output : controllers.controllers(network)) {
                 ControllerLink exit = controllers.get(output);
                 BusGraph graph = graphs.get(output.dimension());
                 if (graph == null || exit.mode() != ControllerMode.OUTPUT || !visitedControllers.add(output)) continue;
@@ -311,7 +346,7 @@ public final class BusRouter extends SavedData {
         graphs.forEach((dimension, graph) -> revisions.putInt(dimension.location().toString(), graph.revision()));
         ListTag list = new ListTag();
         for (Plan plan : new ReferenceOpenHashSet<>(plans.values())) list.add(savePlan(plan));
-        tag.putInt("DataVersion", 1);
+        tag.putInt("DataVersion", DATA_VERSION);
         tag.put("revisions", revisions);
         tag.put("plans", list);
         return tag;
@@ -330,7 +365,12 @@ public final class BusRouter extends SavedData {
             lines.add(entry);
         });
         ListTag networks = new ListTag();
-        for (UUID network : plan.networks) networks.add(NbtUtils.createUUID(network));
+        plan.reached.forEach((network, tier) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("id", network);
+            entry.putByte("tier", (byte) tier.ordinal());
+            networks.add(entry);
+        });
         ListTag routes = new ListTag();
         List<RouteNode> nodes = new ArrayList<>();
         Map<RouteNode, Integer> indexes = new HashMap<>();
@@ -355,6 +395,7 @@ public final class BusRouter extends SavedData {
     }
 
     void load(CompoundTag tag) {
+        if (tag.getInt("DataVersion") != DATA_VERSION) return;
         CompoundTag revisions = tag.getCompound("revisions");
         for (Map.Entry<ResourceKey<Level>, BusGraph> entry : graphs.entrySet()) {
             if (revisions.getInt(entry.getKey().location().toString()) != entry.getValue().revision()) return;
@@ -401,7 +442,10 @@ public final class BusRouter extends SavedData {
         }
         Plan plan = new Plan(TransferType.fromId(tag.getString("type")), dimensions.keySet().iterator().next(), nodes.get(0));
         plan.dimensions.putAll(dimensions);
-        for (Tag network : tag.getList("networks", Tag.TAG_INT_ARRAY)) plan.networks.add(NbtUtils.loadUUID(network));
+        for (Tag element : tag.getList("networks", Tag.TAG_COMPOUND)) {
+            CompoundTag network = (CompoundTag) element;
+            plan.reached.put(network.getUUID("id"), BusTier.byOrdinal(network.getByte("tier")));
+        }
         for (Tag element : tag.getList("sources", Tag.TAG_COMPOUND)) {
             Face source = Face.load((CompoundTag) element);
             if (source != null && plans.putIfAbsent(source, plan) == null) plan.sources.add(source);

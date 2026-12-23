@@ -1,6 +1,8 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -24,6 +26,9 @@ public final class NetworkDetailComponent extends BaseComponent {
     private static final int WIDTH = RIGHT - LEFT;
     private static final int STATS_Y = 112;
     private static final int STAT_STEP = 11;
+    private static final int BATTERY_STAT_STEP = 9;
+    private static final int BAR_Y = 149;
+    private static final int BAR_HEIGHT = 12;
 
     private final List<FormattedCharSequence> noSelection = Widgets.font().split(NetworkText.of("no_selection"), 80);
     private final String[] labels = {text("stat.world"), text("stat.inputs"), text("stat.outputs"), text("stat.rate")};
@@ -37,6 +42,8 @@ public final class NetworkDetailComponent extends BaseComponent {
     private String owner = "";
     private String footer = "";
     private String lastTransfer = "";
+    private @Nullable NetworkRate battery;
+    private String stored = "";
     private int statusColor;
     private int footerColor;
 
@@ -45,8 +52,10 @@ public final class NetworkDetailComponent extends BaseComponent {
         sizing(Sizing.fixed(320), Sizing.fixed(208));
     }
 
-    public void show(@Nullable NetworkEntry network, boolean linked, float rate, ControllerMode mode) {
+    public void show(@Nullable NetworkEntry network, boolean linked, float rate, ControllerMode mode, @Nullable NetworkRate battery) {
         this.network = network;
+        this.battery = battery;
+        if (battery != null) stored = EnergyTransferKind.energy(battery.stored()).replace(" E", "") + " / " + EnergyTransferKind.energy(battery.capacity());
         if (network == null) return;
         icon = NetworkText.icon(network);
         status = text(linked ? "linked" : "not_linked");
@@ -98,10 +107,22 @@ public final class NetworkDetailComponent extends BaseComponent {
         Widgets.text(context, owner, x + LEFT, y + 95, Widgets.MUTED);
         Widgets.draw(context, Widgets.DETAIL_DIVIDER, x + LEFT, y + 107);
         for (int i = 0; i < labels.length; i++) {
-            int rowY = y + STATS_Y + i * STAT_STEP;
+            int rowY = y + STATS_Y + i * (battery == null ? STAT_STEP : BATTERY_STAT_STEP);
             Widgets.text(context, labels[i], x + LEFT, rowY, Widgets.MUTED);
             Widgets.textRight(context, values[i], x + RIGHT, rowY, Widgets.TEXT);
         }
+        if (battery != null) drawBattery(context, battery);
+    }
+
+    private void drawBattery(OwoUIDrawContext context, NetworkRate battery) {
+        int left = x + LEFT, top = y + BAR_Y, right = x + RIGHT, bottom = top + BAR_HEIGHT;
+        int filled = (int) Math.round(Math.min(1, (double) battery.stored() / battery.capacity()) * (WIDTH - 2));
+        if (battery.stored() > 0) filled = Math.max(1, filled);
+        context.fill(left, top, right, bottom, 0xFF373737);
+        context.fill(left + 1, top + 1, right, bottom, 0xFFFFFFFF);
+        context.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF1E1E22);
+        context.fillGradient(left + 1, top + 1, left + 1 + filled, bottom - 1, 0xFFD8321C, 0xFF8E0F05);
+        context.drawString(Widgets.font(), stored, left + (WIDTH - Widgets.font().width(stored)) / 2, top + 2, 0xFFFFFF, true);
     }
 
     private static String text(String key) {

@@ -1,8 +1,10 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.Access;
@@ -58,17 +60,20 @@ public final class BusSystem {
     private final MinecraftServer server;
     private final ControllerIndex controllers;
     private final TranspoNetworks networks;
+    private final BatteryIndex batteries;
     private final Map<ResourceKey<Level>, BusGraph> graphs = new HashMap<>();
     private final Map<ResourceKey<Level>, Audit> audits = new HashMap<>();
     private final Map<TransferType, TransferEngine<?>> engines = new EnumMap<>(TransferType.class);
     private final BusRouter router;
     private Iterator<GlobalPos> controllerAudit = Collections.emptyIterator();
+    private Iterator<GlobalPos> batteryAudit = Collections.emptyIterator();
     private boolean converting;
 
     private BusSystem(MinecraftServer server) {
         this.server = server;
         this.controllers = ControllerIndex.get(server);
         this.networks = TranspoNetworks.get(server);
+        this.batteries = BatteryIndex.get(server);
         DimensionDataStorage storage = server.overworld().getDataStorage();
         for (ServerLevel level : server.getAllLevels()) loadGraph(level);
         router = storage.computeIfAbsent(tag -> {
@@ -76,8 +81,10 @@ public final class BusSystem {
             loaded.load(tag);
             return loaded;
         }, () -> createRouter(networks), "transpo_routes");
-        for (TransferKind<?> kind : KINDS) engines.put(kind.type(), new TransferEngine<>(this, kind, networks));
+        for (TransferKind<?> kind : KINDS) engines.put(kind.type(), new TransferEngine<>(this, kind, networks, batteries));
         controllers.setListener(this::controllerChanged);
+        batteries.setListener(this::batteriesChanged);
+        batteries.networks().forEach(network -> engines.get(TransferType.ENERGY).drain(network));
         for (ServerLevel level : server.getAllLevels()) addSources(level);
     }
 
@@ -332,13 +339,18 @@ public final class BusSystem {
 
     private boolean canUseController(ServerLevel level, BlockPos pos, Player player) {
         ControllerLink link = controllers.get(GlobalPos.of(level.dimension(), pos));
-        Network network = link == null ? null : networks.network(link.network());
+        return link == null || canUseNetwork(link.network(), player);
+    }
+
+    private boolean canUseNetwork(@Nullable UUID id, Player player) {
+        Network network = id == null ? null : networks.network(id);
         return network == null || network.canLink(player);
     }
 
     private static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         BusSystem system = get(level.getServer());
         if (state.getBlock() instanceof TransferBusBlock) return system.canUse(level, pos, player) || deny(player);
+        if (state.getBlock() instanceof NetworkBatteryBlock) return system.canUseNetwork(system.batteries.network(GlobalPos.of(level.dimension(), pos)), player) || deny(player);
         return !(state.getBlock() instanceof NetworkControllerBlock) || system.canUseController(level, pos, player) || deny(player);
     }
 
@@ -420,6 +432,12 @@ public final class BusSystem {
         router.invalidate(network);
     }
 
+    /** Sources that reach the network may start or stop charging it. */
+    private void batteriesChanged(UUID network) {
+        router.invalidate(network);
+        engines.get(TransferType.ENERGY).drain(network);
+    }
+
     private void tick() {
         long now = server.overworld().getGameTime();
         long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
@@ -429,6 +447,7 @@ public final class BusSystem {
             engine.tick(now, start + Math.max(0, deadline - start) / waiting--);
         }
         auditController();
+        auditBattery();
         for (ServerLevel level : server.getAllLevels()) audits.computeIfAbsent(level.dimension(), key -> new Audit()).advance(this, level);
     }
 
@@ -439,6 +458,15 @@ public final class BusSystem {
         ServerLevel level = server.getLevel(controller.dimension());
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
         if (chunk != null && !(chunk.getBlockState(controller.pos()).getBlock() instanceof NetworkControllerBlock)) controllers.unlink(controller);
+    }
+
+    private void auditBattery() {
+        if (!batteryAudit.hasNext()) batteryAudit = List.copyOf(batteries.positions()).iterator();
+        if (!batteryAudit.hasNext()) return;
+        GlobalPos battery = batteryAudit.next();
+        ServerLevel level = server.getLevel(battery.dimension());
+        LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(battery.pos().getX() >> 4, battery.pos().getZ() >> 4);
+        if (chunk != null && !(chunk.getBlockState(battery.pos()).getBlock() instanceof NetworkBatteryBlock)) batteries.remove(battery);
     }
 
     private static final class Audit {

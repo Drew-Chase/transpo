@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -20,6 +21,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 import java.util.Locale;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Moves Team Reborn energy (E). Transfers are instant, so a cable never holds any. */
 public final class EnergyTransferKind implements TransferKind<EnergyTransferKind.Energy> {
@@ -75,7 +77,13 @@ public final class EnergyTransferKind implements TransferKind<EnergyTransferKind
 
     @Override
     public Endpoint<Energy> endpoint(ServerLevel level, BlockPos pos, Direction side) {
-        return new EnergyEndpoint(BlockApiCache.create(EnergyStorage.SIDED, level, pos), side);
+        BlockApiCache<EnergyStorage, Direction> cache = BlockApiCache.create(EnergyStorage.SIDED, level, pos);
+        return new EnergyEndpoint(() -> cache.find(side));
+    }
+
+    @Override
+    public Endpoint<Energy> storage(BatteryIndex.Pool pool) {
+        return new EnergyEndpoint(() -> pool);
     }
 
     @Override
@@ -133,10 +141,10 @@ public final class EnergyTransferKind implements TransferKind<EnergyTransferKind
         ENERGY
     }
 
-    private record EnergyEndpoint(BlockApiCache<EnergyStorage, Direction> cache, Direction side) implements Endpoint<Energy> {
+    private record EnergyEndpoint(Supplier<@Nullable EnergyStorage> source) implements Endpoint<Energy> {
         @Override
         public Object2LongMap<Energy> contents(long limit, Predicate<Energy> filter) {
-            EnergyStorage storage = cache.find(side);
+            EnergyStorage storage = source.get();
             if (storage == null || !storage.supportsExtraction()) return Object2LongMaps.emptyMap();
             long available;
             try (Transaction transaction = Transaction.openOuter()) {
@@ -150,13 +158,13 @@ public final class EnergyTransferKind implements TransferKind<EnergyTransferKind
 
         @Override
         public long extract(Energy resource, long amount, TransactionContext transaction) {
-            EnergyStorage storage = cache.find(side);
+            EnergyStorage storage = source.get();
             return storage == null || !storage.supportsExtraction() ? 0 : storage.extract(amount, transaction);
         }
 
         @Override
         public long insert(Energy resource, long amount, TransactionContext transaction) {
-            EnergyStorage storage = cache.find(side);
+            EnergyStorage storage = source.get();
             return storage == null || !storage.supportsInsertion() ? 0 : storage.insert(amount, transaction);
         }
     }

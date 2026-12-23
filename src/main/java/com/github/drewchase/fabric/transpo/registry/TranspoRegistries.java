@@ -1,8 +1,10 @@
 package com.github.drewchase.fabric.transpo.registry;
 
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
@@ -65,7 +67,9 @@ public final class TranspoRegistries {
     public static final Block ENERGY_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "energy_network_controller_block", new NetworkControllerBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ENERGY));
     public static final Item ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "energy_network_controller_block", new NetworkControllerItem(ENERGY_NETWORK_CONTROLLER_BLOCK, new Item.Properties()));
     public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "item_network_controller", BlockEntityType.Builder.of(NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK).build(null));
-    public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer.readEnum(TransferType.class))));
+    public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
+    public static final List<Block> NETWORK_BATTERIES = Arrays.stream(BusTier.values()).map(tier -> registerBlock("network_battery_tier_" + tier.level(), new NetworkBatteryBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final BlockEntityType<NetworkBatteryBlockEntity> NETWORK_BATTERY_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "network_battery", BlockEntityType.Builder.of(NetworkBatteryBlockEntity::new, NETWORK_BATTERIES.toArray(Block[]::new)).build(null));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
@@ -93,6 +97,7 @@ public final class TranspoRegistries {
                                 PUMPS.forEach(output::accept);
                                 output.accept(ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ENERGY_CABLES.forEach(output::accept);
+                                NETWORK_BATTERIES.forEach(output::accept);
                             })
                             .build());
 

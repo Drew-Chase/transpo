@@ -38,6 +38,10 @@ public final class OrderButton {
         });
     }
 
+    public ButtonComponent button() {
+        return button;
+    }
+
     public void active(boolean active) {
         button.active(active);
     }

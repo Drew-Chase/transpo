@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.menu;
 
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
@@ -10,6 +11,7 @@ import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -18,27 +20,31 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+/** The network screen of a controller, or of a battery when {@link #batteryCapacity()} is above zero. */
 public class NetworkControllerMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final ContainerData data;
     private final TransferType type;
+    private final long batteryCapacity;
     public static final int ORDER_BUTTON_OFFSET = 10;
 
     public @Nullable NetworkList sentList;
     public @Nullable NetworkRates sentRates;
     public boolean lookingUpPlayer;
 
-    public NetworkControllerMenu(int syncId, TransferType type) {
+    public NetworkControllerMenu(int syncId, FriendlyByteBuf buffer) {
         super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
-        this.type = type;
+        this.type = buffer.readEnum(TransferType.class);
+        this.batteryCapacity = buffer.readVarLong();
         this.access = ContainerLevelAccess.NULL;
         this.data = new SimpleContainerData(2);
         addDataSlots(this.data);
     }
 
-    public NetworkControllerMenu(int syncId, ContainerLevelAccess access, TransferType type) {
+    public NetworkControllerMenu(int syncId, ContainerLevelAccess access, TransferType type, long batteryCapacity) {
         super(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId);
         this.type = type;
+        this.batteryCapacity = batteryCapacity;
         this.access = access;
         this.data = new ContainerData() {
             @Override
@@ -66,11 +72,22 @@ public class NetworkControllerMenu extends AbstractContainerMenu {
         addDataSlots(this.data);
     }
 
+    /** Writes what the client constructor reads. */
+    public static void write(FriendlyByteBuf buffer, TransferType type, long batteryCapacity) {
+        buffer.writeEnum(type);
+        buffer.writeVarLong(batteryCapacity);
+    }
+
     public TransferType type() {
         return type;
     }
 
+    public long batteryCapacity() {
+        return batteryCapacity;
+    }
+
     private boolean controller(BlockState state) {
+        if (batteryCapacity > 0) return state.getBlock() instanceof NetworkBatteryBlock;
         return state.getBlock() instanceof NetworkControllerBlock block && block.type() == type;
     }
 

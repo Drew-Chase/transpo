@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "transpo:block/network_battery_tier_3_0"
+    },
+    "charge=1": {
+      "model": "transpo:block/network_battery_tier_3_1"
+    },
+    "charge=2": {
+      "model": "transpo:block/network_battery_tier_3_2"
+    },
+    "charge=3": {
+      "model": "transpo:block/network_battery_tier_3_3"
+    },
+    "charge=4": {
+      "model": "transpo:block/network_battery_tier_3_4"
+    }
+  }
+}

@@ -1,13 +1,12 @@
 package com.github.drewchase.fabric.transpo.network;
 
 import com.github.drewchase.fabric.transpo.Transpo;
-import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
-import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.*;
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
-import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
@@ -19,7 +18,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -112,18 +110,14 @@ public final class ControllerNetworking {
         Network network = viewer.network(packet.id());
         if (network == null || !network.canLink(viewer.player)) return;
         viewer.menu.access().execute((level, pos) -> {
-            if (viewer.controls(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller ? controller : null)) {
-                NetworkControllerBlock.link((ServerLevel) level, pos, network, viewer.player);
-            }
+            if (level.getBlockEntity(pos) instanceof NetworkLinked linked && viewer.controls(linked)) linked.link(network, viewer.player);
         });
         sync(viewer.player.server);
     }
 
     private static void unlink(UnlinkNetwork packet, Viewer viewer) {
         viewer.menu.access().execute((level, pos) -> {
-            if (viewer.controls(level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller ? controller : null)) {
-                ControllerIndex.get(viewer.player.server).unlink(ControllerIndex.key((ServerLevel) level, pos));
-            }
+            if (level.getBlockEntity(pos) instanceof NetworkLinked linked && viewer.controls(linked)) linked.unlink();
         });
         sync(viewer.player.server);
     }
@@ -221,9 +215,8 @@ public final class ControllerNetworking {
             return network != null && network.canEdit(player) ? network : null;
         }
 
-        boolean controls(@Nullable NetworkControllerBlockEntity controller) {
-            if (controller == null) return false;
-            Network current = controller.getNetwork();
+        boolean controls(NetworkLinked linked) {
+            Network current = linked.getNetwork();
             return current == null || current.canLink(player);
         }
 
@@ -246,8 +239,7 @@ public final class ControllerNetworking {
 
         private NetworkList list() {
             ControllerIndex index = ControllerIndex.get(player.server);
-            ControllerLink link = menu.access().evaluate((level, pos) -> Optional.ofNullable(index.get(ControllerIndex.key((ServerLevel) level, pos)))).flatMap(found -> found).orElse(null);
-            Network linked = link == null ? null : network(link.network());
+            Network linked = menu.access().evaluate((level, pos) -> Optional.ofNullable(level.getBlockEntity(pos) instanceof NetworkLinked found ? found.getNetwork() : null)).flatMap(found -> found).orElse(null);
             boolean restricted = linked != null && !linked.canLink(player);
             if (restricted) linked = null;
             List<NetworkEntry> entries = new ArrayList<>();
@@ -279,7 +271,8 @@ public final class ControllerNetworking {
             double unit = TransferKind.of(menu.type()).unit();
             for (NetworkEntry entry : list.networks()) {
                 float rate = (float) (networks.stats().rate(entry.id(), tick) / unit);
-                if (rate > 0) rates.add(new NetworkRate(entry.id(), rate));
+                BatteryIndex.Pool batteries = BatteryIndex.get(player.server).pool(entry.id());
+                if (rate > 0 || batteries != null) rates.add(new NetworkRate(entry.id(), rate, batteries == null ? 0 : batteries.getAmount(), batteries == null ? 0 : batteries.getCapacity()));
             }
             int since = list.linked().map(id -> networks.stats().ticksSinceTransfer(id, tick)).orElse(-1);
             return new NetworkRates(rates, since < 0 ? -1 : since / 20);

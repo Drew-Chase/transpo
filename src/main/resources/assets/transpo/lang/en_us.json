@@ -205,5 +205,12 @@
   "screen.transpo.pump.status.idle": "Nothing to pump",
   "screen.transpo.pump.status.working": "Pumping",
   "screen.transpo.pump.status.full": "Tank full",
-  "screen.transpo.pump.status.no_power": "No power"
+  "screen.transpo.pump.status.no_power": "No power",
+  "block.transpo.network_battery_tier_1": "Network Battery (Tier 1)",
+  "block.transpo.network_battery_tier_2": "Network Battery (Tier 2)",
+  "block.transpo.network_battery_tier_3": "Network Battery (Tier 3)",
+  "block.transpo.network_battery_tier_4": "Network Battery (Tier 4)",
+  "block.transpo.network_battery.tooltip.energy": "Stored: %s / %s",
+  "block.transpo.network_battery.tooltip.use": "Stores energy for the network you link it to",
+  "screen.transpo.item_network_controller.battery.desc": "Adds %s of storage to the linked network"
 }

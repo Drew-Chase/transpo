@@ -23,6 +23,10 @@
     "transpo:energy_cable_tier_1",
     "transpo:energy_cable_tier_2",
     "transpo:energy_cable_tier_3",
-    "transpo:energy_cable_tier_4"
+    "transpo:energy_cable_tier_4",
+    "transpo:network_battery_tier_1",
+    "transpo:network_battery_tier_2",
+    "transpo:network_battery_tier_3",
+    "transpo:network_battery_tier_4"
   ]
 }

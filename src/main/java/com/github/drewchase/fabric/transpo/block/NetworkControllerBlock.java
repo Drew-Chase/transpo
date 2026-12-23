@@ -75,7 +75,7 @@ public class NetworkControllerBlock extends Block implements EntityBlock {
             serverPlayer.openMenu(new ExtendedScreenHandlerFactory() {
                 @Override
                 public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
-                    buffer.writeEnum(type);
+                    NetworkControllerMenu.write(buffer, type, 0);
                 }
 
                 @Override
@@ -85,7 +85,7 @@ public class NetworkControllerBlock extends Block implements EntityBlock {
 
                 @Override
                 public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
-                    return new NetworkControllerMenu(syncId, ContainerLevelAccess.create(level, blockPos), type);
+                    return new NetworkControllerMenu(syncId, ContainerLevelAccess.create(level, blockPos), type, 0);
                 }
             });
         }

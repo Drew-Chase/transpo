@@ -17,7 +17,8 @@ public final class ControllerPackets {
     public record NetworkList(List<NetworkEntry> networks, Optional<UUID> linked, boolean restricted) {
     }
 
-    public record NetworkRate(UUID id, float rate) {
+    /** Capacity is zero for a network without batteries. */
+    public record NetworkRate(UUID id, float rate, long stored, long capacity) {
     }
 
     public record NetworkRates(List<NetworkRate> rates, int secondsSinceTransfer) {

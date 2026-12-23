@@ -48,7 +48,7 @@
                             <positioning type="absolute">186,5</positioning>
                         </button>
                         <!-- Mode toggle: the renderers in Java draw the segment, arrow, and text -->
-                        <flow-layout direction="horizontal">
+                        <flow-layout direction="horizontal" id="mode-toggle">
                             <children>
                                 <button id="input-toggle">
                                     <text></text>

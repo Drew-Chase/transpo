@@ -1,0 +1,42 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "transpo:network_battery_tier_2"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "source": "Energy",
+              "target": "BlockEntityTag.Energy",
+              "op": "replace"
+            },
+            {
+              "source": "NetworkId",
+              "target": "BlockEntityTag.NetworkId",
+              "op": "replace"
+            },
+            {
+              "source": "network",
+              "target": "BlockEntityTag.network",
+              "op": "replace"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

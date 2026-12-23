@@ -49,12 +49,13 @@ public class TranspoNetworks extends SavedData {
 
     public void update(MinecraftServer server, Network network, String name, Item icon, DyeColor color, boolean isPublic) {
         network.set(name, icon, color, isPublic);
-        ControllerIndex.get(server).unlinkRevoked(server, network);
+        unlinkRevoked(server, network);
         setDirty();
     }
 
     public void delete(MinecraftServer server, Network network) {
         ControllerIndex.get(server).unlinkAll(network.getId());
+        BatteryIndex.get(server).unlinkAll(network.getId());
         networks.remove(network.getId());
         stats.remove(network.getId());
         setDirty();
@@ -68,8 +69,13 @@ public class TranspoNetworks extends SavedData {
 
     public void removeMember(MinecraftServer server, Network network, UUID player) {
         if (!network.removeMember(player)) return;
-        ControllerIndex.get(server).unlinkRevoked(server, network);
+        unlinkRevoked(server, network);
         setDirty();
+    }
+
+    private static void unlinkRevoked(MinecraftServer server, Network network) {
+        ControllerIndex.get(server).unlinkRevoked(server, network);
+        BatteryIndex.get(server).unlinkRevoked(server, network);
     }
 
     @Override

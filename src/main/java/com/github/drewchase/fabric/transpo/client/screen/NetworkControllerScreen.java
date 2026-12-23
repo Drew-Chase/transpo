@@ -8,6 +8,7 @@ import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.NetworkDialog;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
@@ -31,6 +32,8 @@ import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.StackLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Positioning;
+import io.wispforest.owo.ui.core.Sizing;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -54,6 +57,11 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
 
     private static final int DISABLED = 0x66000000;
     private static final int TOGGLE_TEXT_OFFSET = 8;
+    private static final int TOGGLE_SLOT_X = 208;
+    private static final int TOGGLE_SLOT_Y = 5;
+    private static final int TOGGLE_SLOT_WIDTH = 104;
+    private static final int TOGGLE_SLOT_HEIGHT = 18;
+    private static final int PANEL_COLOR = 0xC6C6C6;
 
     private ControllerMode mode = ControllerMode.INPUT;
 
@@ -73,6 +81,7 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
     private final DialogStack dialogs = new DialogStack();
     private final Map<UUID, NetworkEntry> networks = new HashMap<>();
     private final Map<UUID, Float> rates = new HashMap<>();
+    private final Map<UUID, NetworkRate> batteries = new HashMap<>();
     private @Nullable UUID linked;
     private @Nullable UUID selected;
     private boolean restricted;
@@ -98,6 +107,17 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
         orderButton = new OrderButton(rootComponent.childById(ButtonComponent.class, "transfer-order"), this::sendOrder);
         buildInputOutputToggle(rootComponent);
         buildNetworks(rootComponent);
+        if (menu.batteryCapacity() > 0) hideControllerOptions(rootComponent.childById(FlowLayout.class, "mode-toggle"));
+    }
+
+    /** A battery has no direction and no transfer order. */
+    private void hideControllerOptions(FlowLayout toggle) {
+        panel.removeChild(orderButton.button());
+        panel.removeChild(toggle);
+        // The panel texture includes the slot the toggle sits in.
+        panel.child(1, Components.box(Sizing.fixed(TOGGLE_SLOT_WIDTH), Sizing.fixed(TOGGLE_SLOT_HEIGHT)).fill(true).color(Color.ofRgb(PANEL_COLOR)).positioning(Positioning.absolute(TOGGLE_SLOT_X, TOGGLE_SLOT_Y)));
+        modeLine.removeChild(modeLineArrow);
+        modeLineLabel.text(NetworkText.of("battery.desc", EnergyTransferKind.energy(menu.batteryCapacity()))).color(Color.ofRgb(Widgets.MUTED));
     }
 
     private void buildNetworks(FlowLayout rootComponent) {
@@ -150,7 +170,11 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
 
     public void showRates(NetworkRates packet) {
         rates.clear();
-        for (NetworkRate rate : packet.rates()) rates.put(rate.id(), rate.rate());
+        batteries.clear();
+        for (NetworkRate rate : packet.rates()) {
+            if (rate.rate() > 0) rates.put(rate.id(), rate.rate());
+            if (rate.capacity() > 0) batteries.put(rate.id(), rate);
+        }
         secondsSinceTransfer = packet.secondsSinceTransfer();
         list.rates(rates);
         refresh();
@@ -177,7 +201,7 @@ public class NetworkControllerScreen extends BaseUIModelHandledScreen<FlowLayout
         boolean isLinked = network != null && selected.equals(linked);
         list.select(selected);
         list.mode(mode);
-        detail.show(network, isLinked, network == null ? 0 : rates.getOrDefault(selected, 0f), mode);
+        detail.show(network, isLinked, network == null ? 0 : rates.getOrDefault(selected, 0f), mode, network == null ? null : batteries.get(selected));
 
         if (linked != null) detail.footer(NetworkText.of("footer.linked", networks.get(linked).name()), Widgets.TEXT, secondsSinceTransfer);
         else detail.footer(NetworkText.of(restricted ? "footer.private" : "empty.footer"), Widgets.MUTED, -1);
