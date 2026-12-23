@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.PumpScreen;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
+import com.github.drewchase.fabric.transpo.client.screen.VoidGeneratorScreen;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
@@ -30,6 +31,7 @@ public class TranspoClient implements ClientModInitializer {
         BlockEntityRenderers.register(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
         MenuScreens.register(TranspoRegistries.PUMP_MENU, PumpScreen::new);
+        MenuScreens.register(TranspoRegistries.VOID_GENERATOR_MENU, VoidGeneratorScreen::new);
         ControllerClientNetworking.register();
         BusClientNetworking.register();
         ConversionHologram.register();

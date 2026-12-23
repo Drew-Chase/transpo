@@ -1,0 +1,80 @@
+package com.github.drewchase.fabric.transpo.block;
+
+import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/** Destroys items for energy. Every item is worth the same, so only the number of items counts. */
+public class VoidGeneratorBlock extends Block implements EntityBlock {
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final long ENERGY_PER_ITEM = 1;
+    public static final long CAPACITY = 10_000;
+
+    public VoidGeneratorBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(getStateDefinition().any().setValue(LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LIT);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new VoidGeneratorBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide || type != TranspoRegistries.VOID_GENERATOR_BLOCK_ENTITY) return null;
+        return (world, pos, current, blockEntity) -> ((VoidGeneratorBlockEntity) blockEntity).tick((ServerLevel) world, pos, current);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
+        if (level.getBlockEntity(pos) instanceof VoidGeneratorBlockEntity generator && !level.isClientSide) {
+            player.openMenu(new SimpleMenuProvider((syncId, inventory, viewer) -> new VoidGeneratorMenu(syncId, inventory, generator), getName()));
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.rate", ENERGY_PER_ITEM).withStyle(ChatFormatting.GRAY));
+        var tag = BlockItem.getBlockEntityData(stack);
+        if (tag != null && tag.getLong("Energy") > 0) tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(tag.getLong("Energy")), EnergyTransferKind.energy(CAPACITY)).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

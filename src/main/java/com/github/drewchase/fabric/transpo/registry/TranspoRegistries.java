@@ -23,6 +23,12 @@ import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
+import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
+import com.github.drewchase.fabric.transpo.item.WrenchItem;
+import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
+import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.minecraft.world.flag.FeatureFlags;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -82,6 +88,10 @@ public final class TranspoRegistries {
     public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), new PumpBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_pump", BlockEntityType.Builder.of(PumpBlockEntity::new, PUMPS.toArray(Block[]::new)).build(null));
     public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
+    public static final Block VOID_GENERATOR = registerBlock("void_generator", new VoidGeneratorBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
+    public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "void_generator", BlockEntityType.Builder.of(VoidGeneratorBlockEntity::new, VOID_GENERATOR).build(null));
+    public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", new MenuType<>(VoidGeneratorMenu::new, FeatureFlags.VANILLA_SET));
+    public static final Item WRENCH = register(BuiltInRegistries.ITEM, "wrench", new WrenchItem(new Item.Properties().stacksTo(1)));
     public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
     public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     /** Crafting components. Each core is made from the one before it, and marks the tier of what it goes into. */
@@ -97,6 +107,7 @@ public final class TranspoRegistries {
                             .icon(() -> new ItemStack(ITEM_NETWORK_CONTROLLER_BLOCK))
                             .title(Component.translatable("itemGroup.transpo.main"))
                             .displayItems((parameters, output) -> {
+                                output.accept(WRENCH);
                                 output.accept(ITEM_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ITEM_TRANSFER_BUSES.forEach(output::accept);
                                 output.accept(FILTER_MESH);
@@ -107,6 +118,7 @@ public final class TranspoRegistries {
                                 output.accept(ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM);
                                 ENERGY_CABLES.forEach(output::accept);
                                 NETWORK_BATTERIES.forEach(output::accept);
+                                output.accept(VOID_GENERATOR);
                                 TRANSFER_CORES.forEach(output::accept);
                                 output.accept(ITEM_COUPLER);
                                 output.accept(FLUID_COUPLER);
@@ -128,6 +140,8 @@ public final class TranspoRegistries {
         FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.group(), TANK_BLOCK_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(PumpBlockEntity::storage, PUMP_BLOCK_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(PumpBlockEntity::energy, PUMP_BLOCK_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::energy, VOID_GENERATOR_BLOCK_ENTITY);
+        ItemStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::items, VOID_GENERATOR_BLOCK_ENTITY);
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {

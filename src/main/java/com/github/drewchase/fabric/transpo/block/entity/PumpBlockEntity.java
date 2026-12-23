@@ -168,7 +168,7 @@ public class PumpBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         TankBlockEntity.save(storage, tag);
-        tag.putLong("Energy", energy.amount);
+        if (energy.amount > 0) tag.putLong("Energy", energy.amount);
     }
 
     @Override

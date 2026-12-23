@@ -1,5 +1,10 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import java.util.Locale;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
@@ -181,6 +186,52 @@ public class TransferBusBlock extends Block implements EntityBlock {
         return false;
     }
 
+    private boolean storage(Level level, BlockPos pos, Direction direction) {
+        BlockPos neighbor = pos.relative(direction);
+        return level.getBlockState(neighbor).hasBlockEntity() && !controller(level, pos, direction) && kind.exposes(level, neighbor, direction.getOpposite());
+    }
+
+    private boolean controller(Level level, BlockPos pos, Direction direction) {
+        return level.getBlockState(pos.relative(direction)).getBlock() instanceof NetworkControllerBlock controller && controller.type() == kind.type();
+    }
+
+    /** The side a click means: the arm it hit, else the face, else the only side with a storage. */
+    private Direction clicked(Level level, BlockPos pos, BlockState state, Vec3 hit, Direction face) {
+        Vec3 offset = hit.subtract(Vec3.atCenterOf(pos));
+        Direction arm = Direction.getNearest(offset.x, offset.y, offset.z);
+        double reach = Math.max(Math.abs(offset.x), Math.max(Math.abs(offset.y), Math.abs(offset.z)));
+        double hub = (kind == EnergyTransferKind.INSTANCE ? CABLE_HUB : HUB)[tier.ordinal()] / 32.0;
+        Direction side = reach > hub + 1.0e-4 && state.getValue(side(arm)) != BusLink.NONE ? arm : face;
+        if (storage(level, pos, side) || controller(level, pos, side)) return side;
+        Direction only = null;
+        for (Direction direction : DIRECTIONS) {
+            if (!storage(level, pos, direction)) continue;
+            if (only != null) return side;
+            only = direction;
+        }
+        return only == null ? side : only;
+    }
+
+    /** Moves the clicked side to the next mode its neighbor supports, and says what happened. The caller checks access. */
+    public Component cycle(ServerLevel level, BlockPos pos, BlockState state, Vec3 hit, Direction face) {
+        Direction side = clicked(level, pos, state, hit, face);
+        BlockPos neighbor = pos.relative(side);
+        Component name = Component.translatable("screen.transpo.transfer_bus.side." + side.getSerializedName());
+        if (controller(level, pos, side)) return Component.translatable("message.transpo.wrench.controller", name);
+        if (!storage(level, pos, side)) return Component.translatable("message.transpo.wrench.nothing", name);
+        BusSystem system = BusSystem.get(level.getServer());
+        FaceMode mode = system.mode(level, pos, side);
+        do mode = switch (mode) {
+            case IGNORE -> FaceMode.PULL;
+            case PULL -> FaceMode.PUSH;
+            case PUSH -> FaceMode.IGNORE;
+        }; while (!kind.supports(level, neighbor, side.getOpposite(), mode));
+        system.setMode(level, pos, side, mode);
+        level.playSound(null, pos, SoundEvents.SPYGLASS_USE, SoundSource.BLOCKS, 1, 1.4F);
+        ChatFormatting color = mode == FaceMode.PULL ? ChatFormatting.BLUE : mode == FaceMode.PUSH ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+        return Component.translatable("message.transpo.wrench.side", name, level.getBlockState(neighbor).getBlock().getName(), Component.translatable("screen.transpo.transfer_bus.mode." + mode.name().toLowerCase(Locale.ROOT)).withStyle(color));
+    }
+
     /** Re-reads one side after its mode changed in the bus graph, so the flare follows the bus screen. */
     public static void refresh(ServerLevel level, BlockPos pos, Direction direction) {
         if (!level.isLoaded(pos)) return;
@@ -242,6 +293,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
+        if (player.getItemInHand(hand).is(TranspoRegistries.WRENCH)) return InteractionResult.PASS;
         // Nothing to configure without an inventory or controller beside it. Both sides run this, so the client never opens it either.
         if (!hasEndpoint(level, pos)) return InteractionResult.PASS;
         if (level instanceof ServerLevel serverLevel) {

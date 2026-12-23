@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OXO",
+    "IKI",
+    "OEO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "X": {
+      "item": "transpo:item_coupler"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_1"
+    },
+    "E": {
+      "item": "transpo:energy_coupler"
+    }
+  },
+  "result": {
+    "item": "transpo:void_generator"
+  }
+}

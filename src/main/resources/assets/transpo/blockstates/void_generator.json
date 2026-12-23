@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "transpo:block/void_generator"
+    },
+    "lit=true": {
+      "model": "transpo:block/void_generator_lit"
+    }
+  }
+}

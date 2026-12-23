@@ -23,6 +23,11 @@
               "source": "Fluid",
               "target": "BlockEntityTag.Fluid",
               "op": "replace"
+            },
+            {
+              "source": "Energy",
+              "target": "BlockEntityTag.Energy",
+              "op": "replace"
             }
           ]
         }

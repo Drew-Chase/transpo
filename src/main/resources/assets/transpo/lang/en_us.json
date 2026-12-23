@@ -220,5 +220,20 @@
   "item.transpo.item_coupler": "Item Coupler",
   "item.transpo.fluid_coupler": "Fluid Coupler",
   "item.transpo.energy_coupler": "Energy Coupler",
-  "item.transpo.network_core": "Network Core"
+  "item.transpo.network_core": "Network Core",
+  "block.transpo.void_generator": "Void Generator",
+  "block.transpo.void_generator.tooltip.rate": "Every item gives %s E",
+  "block.transpo.void_generator.tooltip.use": "Destroys any item it is fed",
+  "screen.transpo.void_generator.idle": "No items",
+  "screen.transpo.void_generator.working": "Generating",
+  "screen.transpo.void_generator.full": "Full",
+  "screen.transpo.void_generator.input": "Items",
+  "screen.transpo.void_generator.output": "Output",
+  "screen.transpo.void_generator.worth": "Per item",
+  "item.transpo.wrench": "Wrench",
+  "item.transpo.wrench.tooltip.cycle": "Right-click a bus or cable: change that side",
+  "item.transpo.wrench.tooltip.pick_up": "Sneak + right-click: pick up a Transpo block with its contents",
+  "message.transpo.wrench.side": "%s (%s): %s",
+  "message.transpo.wrench.controller": "%s: set by the controller's mode",
+  "message.transpo.wrench.nothing": "%s: nothing to connect to"
 }
