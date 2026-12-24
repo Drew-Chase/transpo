@@ -33,6 +33,9 @@ import org.gradle.work.DisableCachingByDefault;
  */
 @DisableCachingByDefault(because = "Starts a server")
 public abstract class ServerTest extends DefaultTask {
+	/** What the game logs about recipes, tags and other data of ours that it cannot load. */
+	private static final Pattern OUR_DATA = Pattern.compile("(ERROR|WARN)[^\\]]*\\].*(\\btranspo:|\\(from transpo)", Pattern.CASE_INSENSITIVE);
+
 	private static final Pattern RESULT = Pattern.compile("RIG DONE passed=(\\d+) failed=(\\d+)");
 	private static final int TIMEOUT_MINUTES = 6;
 
@@ -148,7 +151,7 @@ public abstract class ServerTest extends DefaultTask {
 		for (var mod : getMods()) Files.copy(mod.toPath(), server.resolve("mods").resolve(mod.getName()), StandardCopyOption.REPLACE_EXISTING);
 		Files.writeString(server.resolve("user_jvm_args.txt"), "-Xmx2G\n");
 		Files.writeString(server.resolve("server.properties"), String.join("\n",
-			"server-ip=127.0.0.1", "server-port=" + getPort().get(), "online-mode=false", "level-type=minecraft\\:flat",
+			"server-ip=127.0.0.1", "server-port=" + getPort().get(), "online-mode=false", "level-type=" + (TranspoPlugin.compare(getGameVersion().get(), "1.19") >= 0 ? "minecraft\\:flat" : "flat"),
 			"generate-structures=false", "view-distance=4",
 			"max-tick-time=-1", "sync-chunk-writes=false", "") );
 	}
@@ -164,7 +167,7 @@ public abstract class ServerTest extends DefaultTask {
 		List<String> problems = new ArrayList<>();
 		if (!ended) problems.add("The server did not stop after " + TIMEOUT_MINUTES + " minutes");
 		boolean done = false;
-		int passed = 0, failed = 0;
+		int passed = 0, failed = 0, broken = 0;
 		for (String line : Files.readString(log).split("\n")) {
 			Matcher result = RESULT.matcher(line);
 			if (result.find()) {
@@ -172,10 +175,14 @@ public abstract class ServerTest extends DefaultTask {
 				passed = Integer.parseInt(result.group(1));
 				failed = Integer.parseInt(result.group(2));
 			}
+			if (OUR_DATA.matcher(line).find()) {
+				broken++;
+				problems.add("Data did not load: " + line);
+			}
 			if (line.contains("RIG FAIL")) problems.add(line.substring(line.indexOf("RIG FAIL")));
 		}
 		if (!done) problems.add("The checks did not finish, see " + log);
-		return new Result(done && ended, passed, failed, problems);
+		return new Result(done && ended, passed, failed + broken, problems);
 	}
 
 	/** What starts the server: a jar, or the argument file newer Forge and NeoForge servers come with. */
