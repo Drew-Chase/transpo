@@ -6,6 +6,9 @@ plugins {
 val minecraft = sc.current.version
 fun dep(name: String) = property("deps.$name").toString()
 
+/** Where dev runs keep their worlds and settings. -PrunDir=<folder> takes another one, because a world of a newer Minecraft cannot go back. */
+val runFolder = rootProject.file(providers.gradleProperty("runDir").getOrElse("run"))
+
 base.archivesName = "transpo-${sc.current.project}"
 
 repositories {
@@ -19,7 +22,7 @@ repositories {
 loom {
 	runConfigs.configureEach {
 		// Stonecutter gives each version its own folder, but dev worlds stay in one place.
-		runDir = rootProject.file("run").relativeTo(projectDir).path
+		runDir = runFolder.relativeTo(projectDir).path
 		isIdeConfigGenerated = true
 	}
 	mods {

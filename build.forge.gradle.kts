@@ -10,6 +10,9 @@ plugins {
 val mc = sc.current.version
 val forge = property("deps.forge").toString()
 
+/** Where dev runs keep their worlds and settings. -PrunDir=<folder> takes another one, because a world of a newer Minecraft cannot go back. */
+val runFolder = rootProject.file(providers.gradleProperty("runDir").getOrElse("run"))
+
 base.archivesName = "transpo-${sc.current.project}"
 
 repositories {
@@ -19,11 +22,18 @@ repositories {
 	mavenCentral()
 }
 
+// In a dev run, Forge finds a mod only if its classes and resources are in one folder.
+sourceSets.configureEach {
+	val folder = layout.buildDirectory.dir("sourceSets/$name")
+	output.setResourcesDir(folder)
+	java.destinationDirectory = folder
+}
+
 minecraft {
 	// Newer versions come with readable names.
 	if (sc.current.parsed < "26") mappings("official", mc)
 	runs {
-		configureEach { workingDir = rootProject.layout.projectDirectory.dir("run") }
+		configureEach { workingDir = runFolder }
 		register("client")
 		register("server")
 	}

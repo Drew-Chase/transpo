@@ -6,6 +6,9 @@ plugins {
 
 val neoforge = property("deps.neoforge").toString()
 
+/** Where dev runs keep their worlds and settings. -PrunDir=<folder> takes another one, because a world of a newer Minecraft cannot go back. */
+val runFolder = rootProject.file(providers.gradleProperty("runDir").getOrElse("run"))
+
 base.archivesName = "transpo-${sc.current.project}"
 
 neoForge {
@@ -17,12 +20,12 @@ neoForge {
 	runs {
 		register("client") {
 			client()
-			gameDirectory = rootProject.file("run")
+			gameDirectory = runFolder
 			loadedMods = listOf(mods["transpo"])
 		}
 		register("server") {
 			server()
-			gameDirectory = rootProject.file("run")
+			gameDirectory = runFolder
 			loadedMods = listOf(mods["transpo"])
 		}
 	}

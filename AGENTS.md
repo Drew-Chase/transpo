@@ -303,7 +303,12 @@ When reasoning about a change or answering a question about impact, work through
 - Never name a class of ours in text that is put together from parts. The build finds only whole names.
 - The jar has one set of data and assets for all versions. If two versions need different content in one file, use an overlay in `pack.mcmeta`.
 - Fabric has no energy of its own. `storage/TeamRebornEnergy` is the only class that uses that API, and only if another mod brings it.
-- `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
+- `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`). Do not invent other build entry points.
+- Any Java from 17 on can start Gradle. `gradle/gradle-daemon-jvm.properties` makes it run on JDK 25 and download that if it is missing. Change it with
+  `./gradlew updateDaemonJvm --jvm-version=<n>`. Each target's runs and tests get the Java of its Minecraft version from `TranspoPlugin.java`. The exception
+  is the dev runs of NeoForge 1.20.2 and 1.20.3, which need 21 because NeoGradle compiles NeoForge with it.
+- `-PrunDir=<folder>` keeps a dev run out of `run/`. Use it for anything but 1.20.1, because a world of a newer Minecraft cannot go back.
+- Minecraft 1.21.1 can hang while a server stops with chunks that still load, also without mods. `TestServer` waits for them before it stops.
 - `just build` compiles one target alone and writes its jar to `versions/<target>/build/libs/`.
 - The tests always use the flat jar. With chosen targets it holds only those, and `-Pjar=full` puts all in it.
 - `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations
