@@ -264,8 +264,8 @@ public final class NetworkListComponent extends BaseComponent {
         if (row.linked) {
             Sprite chip = chip(row.network);
             int chipX = x + right - chip.width();
-            Widgets.draw(context, chip, chipX, y + 3);
-            context.drawString(Widgets.font(), chip == Widgets.CHIP_EXIT ? exitText : linkedText, chipX + 4, y + 4, Widgets.WHITE, true);
+            Widgets.draw(context, chip, chipX, y + 2);
+            context.drawString(Widgets.font(), chip == Widgets.CHIP_EXIT ? exitText : linkedText, chipX + 4, y + 3, Widgets.WHITE, true);
         } else {
             Widgets.textRight(context, row.right, x + right, y + 3, Widgets.MUTED);
         }
