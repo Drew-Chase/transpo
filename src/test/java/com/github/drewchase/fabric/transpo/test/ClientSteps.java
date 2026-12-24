@@ -67,7 +67,8 @@ final class ClientSteps {
         test.click(224, 184, 180, 141).shot("item_players");
         test.escape().click(w, h, 290, 174).click(224, 184, 110, 168).shot("item_delete");
         test.escape().click(w, h, 290, 174).click(224, 184, 207, 78).shot("item_icons");
-        test.escape();
+        // Back to the edit dialog, then out of it.
+        test.escape().escape();
         test.type(w, h, 60, 52, "main").shot("item_search");
         test.click(w, h, 100, -6).shot("item_nodes");
         test.click(w, h, 160, -6).shot("item_statistics");
@@ -95,7 +96,7 @@ final class ClientSteps {
         test.hold("air");
 
         test.use(BUS).shot("bus");
-        test.click(236, 239, 199, 17).shot("bus_access");
+        test.click(236, 211, 199, 16).shot("bus_access");
         test.escape().escape();
         test.use(CABLE).shot("cable");
         test.escape();

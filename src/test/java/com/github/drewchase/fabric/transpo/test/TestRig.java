@@ -22,7 +22,10 @@ public class TestRig {
     static MinecraftServer server; static ServerLevel w, nether;
     static int slot = 0; static net.minecraft.world.entity.player.Player player;
     static BlockPos next() { int s = slot++; BlockPos p = new BlockPos((s % 8) * 16 - 64, -55, (s / 8) * 16 - 64); w.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true); return p; }
+    static int now;
     static void at(int t, Runnable r) { STEPS.add(new Step(t, r)); }
+    /** Runs once something happened, or after the longest wait, so the check in it can fail. For what depends on the speed of the computer, such as loading chunks. */
+    static void once(java.util.function.BooleanSupplier happened, int longest, Runnable r) { if (longest <= 0 || happened.getAsBoolean()) r.run(); else at(now + 1, () -> once(happened, longest - 1, r)); }
     static void check(String name, boolean ok, Object detail) { if (ok) passed++; else failed++; System.out.println("RIG " + (ok ? "ok   " : "FAIL ") + name + "  " + detail); }
     static void eq(String name, long want, long got) { check(name, want == got, "want " + want + " got " + got); }
     static void near(String name, double want, double got, double tol) { check(name, Math.abs(want - got) <= tol, "want ~" + want + " got " + got); }
