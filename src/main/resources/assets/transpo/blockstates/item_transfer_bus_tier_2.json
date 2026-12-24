@@ -2,7 +2,116 @@
   "multipart": [
     {
       "when": {
-        "run": "none"
+        "OR": [
+          {
+            "north": "off|pull|push"
+          },
+          {
+            "south": "off|pull|push"
+          },
+          {
+            "east": "off|pull|push"
+          },
+          {
+            "west": "off|pull|push"
+          },
+          {
+            "up": "off|pull|push"
+          },
+          {
+            "down": "off|pull|push"
+          },
+          {
+            "north": "pipe",
+            "east": "pipe"
+          },
+          {
+            "north": "pipe",
+            "west": "pipe"
+          },
+          {
+            "north": "pipe",
+            "up": "pipe"
+          },
+          {
+            "north": "pipe",
+            "down": "pipe"
+          },
+          {
+            "south": "pipe",
+            "east": "pipe"
+          },
+          {
+            "south": "pipe",
+            "west": "pipe"
+          },
+          {
+            "south": "pipe",
+            "up": "pipe"
+          },
+          {
+            "south": "pipe",
+            "down": "pipe"
+          },
+          {
+            "east": "pipe",
+            "up": "pipe"
+          },
+          {
+            "east": "pipe",
+            "down": "pipe"
+          },
+          {
+            "west": "pipe",
+            "up": "pipe"
+          },
+          {
+            "west": "pipe",
+            "down": "pipe"
+          },
+          {
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none"
+          }
+        ]
       },
       "apply": {
         "model": "transpo:block/item_transfer_bus_tier_2"
@@ -10,7 +119,12 @@
     },
     {
       "when": {
-        "run": "z"
+        "north": "pipe",
+        "south": "pipe",
+        "east": "none",
+        "west": "none",
+        "up": "none",
+        "down": "none"
       },
       "apply": {
         "model": "transpo:block/item_transfer_bus_tier_2_straight"
@@ -18,7 +132,12 @@
     },
     {
       "when": {
-        "run": "x"
+        "north": "none",
+        "south": "none",
+        "east": "pipe",
+        "west": "pipe",
+        "up": "none",
+        "down": "none"
       },
       "apply": {
         "model": "transpo:block/item_transfer_bus_tier_2_straight",
@@ -27,7 +146,12 @@
     },
     {
       "when": {
-        "run": "y"
+        "north": "none",
+        "south": "none",
+        "east": "none",
+        "west": "none",
+        "up": "pipe",
+        "down": "pipe"
       },
       "apply": {
         "model": "transpo:block/item_transfer_bus_tier_2_straight",

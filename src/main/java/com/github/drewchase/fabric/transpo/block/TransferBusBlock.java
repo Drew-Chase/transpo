@@ -26,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -35,10 +36,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -54,7 +60,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class TransferBusBlock extends Block implements EntityBlock {
+public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
 
     private static final Map<TransferKind<?>, TransferBusBlock[]> BLOCKS = new HashMap<>();
@@ -68,7 +74,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     private static final int[] CABLE_ARM = {4, 4, 6, 6};
 
     private static final Map<Direction, EnumProperty<BusLink>> SIDES = new EnumMap<>(Direction.class);
-    public static final EnumProperty<BusRun> RUN = EnumProperty.create("run", BusRun.class);
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     static {
         for (Direction direction : DIRECTIONS) SIDES.put(direction, EnumProperty.create(direction.getSerializedName(), BusLink.class));
@@ -85,8 +91,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
         this.tier = tier;
         BlockState state = stateDefinition.any();
         for (Direction direction : DIRECTIONS) state = state.setValue(side(direction), BusLink.NONE);
-        state = state.setValue(RUN, BusRun.NONE);
-        registerDefaultState(state);
+        registerDefaultState(state.setValue(WATERLOGGED, false));
         buildShapes();
         BLOCKS.computeIfAbsent(kind, key -> new TransferBusBlock[BusTier.values().length])[tier.ordinal()] = this;
     }
@@ -132,25 +137,33 @@ public class TransferBusBlock extends Block implements EntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         for (Direction direction : DIRECTIONS) builder.add(side(direction));
-        builder.add(RUN);
+        builder.add(WATERLOGGED);
     }
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        BlockState state = defaultBlockState();
+        // Water that only flows here is pushed out, as with other blocks that can hold water.
+        BlockState state = defaultBlockState().setValue(WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
         for (Direction direction : DIRECTIONS) {
             BlockPos neighbor = pos.relative(direction);
             state = state.setValue(side(direction), link(level, pos, neighbor, level.getBlockState(neighbor), direction));
         }
-        return withRun(state);
+        return state;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public @NotNull FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return withRun(state.setValue(side(direction), link(level, pos, neighborPos, neighborState, direction)));
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return state.setValue(side(direction), link(level, pos, neighborPos, neighborState, direction));
     }
 
     /** Visual connection only: the bus graph decides what actually links. */
@@ -238,22 +251,8 @@ public class TransferBusBlock extends Block implements EntityBlock {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof TransferBusBlock bus)) return;
         BlockPos neighbor = pos.relative(direction);
-        BlockState updated = withRun(state.setValue(side(direction), bus.link(level, pos, neighbor, level.getBlockState(neighbor), direction)));
+        BlockState updated = state.setValue(side(direction), bus.link(level, pos, neighbor, level.getBlockState(neighbor), direction));
         if (updated != state) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
-    }
-
-    /** A bus joined to exactly two buses on opposite sides, and nothing else, is the middle of a straight run. */
-    private static BlockState withRun(BlockState state) {
-        Direction first = null;
-        int links = 0;
-        for (Direction direction : DIRECTIONS) {
-            BusLink link = state.getValue(side(direction));
-            if (link == BusLink.NONE) continue;
-            if (link != BusLink.PIPE || ++links > 2) return state.setValue(RUN, BusRun.NONE);
-            if (first == null) first = direction;
-            else if (direction != first.getOpposite()) return state.setValue(RUN, BusRun.NONE);
-        }
-        return state.setValue(RUN, links == 2 ? BusRun.of(first.getAxis()) : BusRun.NONE);
     }
 
     @Override
@@ -261,7 +260,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     public @NotNull BlockState rotate(BlockState state, Rotation rotation) {
         BlockState rotated = state;
         for (Direction direction : Direction.Plane.HORIZONTAL) rotated = rotated.setValue(side(rotation.rotate(direction)), state.getValue(side(direction)));
-        return withRun(rotated);
+        return rotated;
     }
 
     @Override
@@ -269,7 +268,7 @@ public class TransferBusBlock extends Block implements EntityBlock {
     public @NotNull BlockState mirror(BlockState state, Mirror mirror) {
         BlockState mirrored = state;
         for (Direction direction : Direction.Plane.HORIZONTAL) mirrored = mirrored.setValue(side(mirror.mirror(direction)), state.getValue(side(direction)));
-        return withRun(mirrored);
+        return mirrored;
     }
 
     public static TransferBusBlock of(TransferKind<?> kind, BusTier tier) {
@@ -289,11 +288,17 @@ public class TransferBusBlock extends Block implements EntityBlock {
         return tier;
     }
 
+    /** A bucket that would fill this block with water, or take it out. */
+    private static boolean isWaterBucket(BlockState state, ItemStack stack) {
+        return stack.is(state.getValue(WATERLOGGED) ? Items.BUCKET : Items.WATER_BUCKET);
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
         if (player.getItemInHand(hand).is(TranspoRegistries.WRENCH)) return InteractionResult.PASS;
+        if (isWaterBucket(state, player.getItemInHand(hand))) return InteractionResult.PASS;
         // Nothing to configure without an inventory or controller beside it. Both sides run this, so the client never opens it either.
         if (!hasEndpoint(level, pos)) return InteractionResult.PASS;
         if (level instanceof ServerLevel serverLevel) {
