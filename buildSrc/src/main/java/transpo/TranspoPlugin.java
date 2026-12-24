@@ -17,6 +17,9 @@ import org.gradle.language.jvm.tasks.ProcessResources;
 
 /** What the builds of all loaders have in common. Each target is a project named like 1.20.1-fabric. */
 public class TranspoPlugin implements Plugin<Project> {
+	/** The first version Transpo ran on. Its worlds must survive an update to any newer one. */
+	private static final String OLD_WORLD = "1.20.1";
+
 	@Override
 	public void apply(Project project) {
 		project.getPluginManager().apply("java-library");
@@ -29,23 +32,35 @@ public class TranspoPlugin implements Plugin<Project> {
 		SourceSetContainer sources = project.getExtensions().getByType(SourceSetContainer.class);
 		// Forge and NeoForge share their code. NeoForge began as a copy of Forge.
 		String folder = loader.equals("fabric") ? "fabric" : "forge";
-		share(sources, "main", layout.dir("src/" + folder));
-		share(sources, "test", layout.dir("src/" + folder + "Test"));
+		// Declared below the target itself, because Stonecutter finds the shared folder from there and processes it.
+		var own = project.getLayout().getProjectDirectory();
+		share(sources, "main", own.dir("src/" + folder));
+		share(sources, "test", own.dir("src/" + folder + "Test"));
 
 		project.getExtensions().getByType(JavaPluginExtension.class).getToolchain().getLanguageVersion().set(JavaLanguageVersion.of(java));
 		project.getTasks().withType(JavaCompile.class).configureEach(task -> {
 			task.getOptions().setEncoding("UTF-8");
+			// Moving to another version shows all problems at once.
+			task.getOptions().getCompilerArgs().addAll(List.of("-Xmaxerrs", "2000"));
 			task.getOptions().getRelease().set(java);
 			// A target that fails to build must not keep the report of its last run.
 			task.mustRunAfter(":testAllClear", ":testClientsClear");
 		});
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
-			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft);
+			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft,
+				"mixins", compare(minecraft, "1.20.5") >= 0 ? "\"SavedBlockItemsMixin\"" : "");
 			task.getInputs().properties(values);
 			// Design drafts, not used by the game.
 			task.exclude("references/**");
-			task.filesMatching(List.of("fabric.mod.json", "META-INF/*.toml"), file -> file.expand(values));
+			task.filesMatching(List.of("fabric.mod.json", "transpo.mixins.json", "META-INF/*.toml"), file -> file.expand(values));
 		});
+		var data = project.getTasks().register("convertData", ConvertData.class, task -> {
+			task.getSource().set(layout.dir("src/main/resources/data"));
+			task.getMinecraft().set(minecraft);
+			task.getOutput().set(project.getLayout().getBuildDirectory().dir("generated/data"));
+		});
+		sources.getByName("main").getResources().exclude("data/**");
+		project.getTasks().named("processResources", ProcessResources.class, task -> task.from(data, spec -> spec.into("data")));
 		project.getTasks().named("jar", Jar.class, jar -> {
 			jar.from(layout.file("LICENSE"), spec -> spec.rename(name -> name + "_transpo"));
 			jar.from(layout.file("LICENSE_owo-lib"));
@@ -64,18 +79,31 @@ public class TranspoPlugin implements Plugin<Project> {
 		var slots = project.getGradle().getSharedServices().registerIfAbsent("testServerSlots", Slots.class,
 			spec -> spec.getMaxParallelUsages().set(providers.gradleProperty("testServers").map(Integer::parseInt).orElse(6)));
 		var toolchains = project.getExtensions().getByType(JavaToolchainService.class);
-		project.getTasks().register("testServer", ServerTest.class, task -> {
+		project.getTasks().withType(ServerTest.class).configureEach(task -> {
 			task.setGroup("verification");
-			task.setDescription("Runs the server checks for this version on a real server");
-			task.getTarget().set(project.getName());
-			task.getPort().set(25700 + new ArrayList<>(new TreeSet<>(project.getRootProject().getChildProjects().keySet())).indexOf(project.getName()));
 			task.getLauncher().set(toolchains.launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(java))));
 			task.getEula().set(providers.gradleProperty("eula").map("true"::equals)
 				.orElse(providers.fileContents(layout.file("run/eula.txt")).getAsText().map(text -> text.contains("eula=true")))
 				.orElse(false));
 			task.getServers().set(layout.dir(".gradle/test-servers"));
-			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/server.txt"));
+			task.getGameVersion().set(minecraft);
 			task.usesService(slots);
+		});
+		project.getTasks().register("testServer", ServerTest.class, task -> {
+			task.setDescription("Runs the server checks for this version on a real server");
+			task.getTarget().set(project.getName());
+			task.getPort().set(25700 + new ArrayList<>(new TreeSet<>(project.getRootProject().getChildProjects().keySet())).indexOf(project.getName()));
+			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/server.txt"));
+			if (compare(minecraft, OLD_WORLD) <= 0) return;
+			task.dependsOn(":" + OLD_WORLD + "-fabric:saveWorld");
+			task.getOldWorlds().from(layout.file("versions/" + OLD_WORLD + "-fabric/build/worlds/" + OLD_WORLD + ".zip"));
+		});
+		if (project.getName().equals(OLD_WORLD + "-fabric")) project.getTasks().register("saveWorld", ServerTest.class, task -> {
+			task.setDescription("Keeps the world of the server checks, which newer versions open in theirs");
+			task.getTarget().set("world-of-" + OLD_WORLD);
+			task.getPort().set(25699);
+			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/world.txt"));
+			task.getSavedWorld().set(project.getLayout().getBuildDirectory().file("worlds/" + OLD_WORLD + ".zip"));
 		});
 		/* Each of these starts three clients. */
 		var clients = project.getGradle().getSharedServices().registerIfAbsent("testClientSlots", Slots.class,
@@ -98,13 +126,19 @@ public class TranspoPlugin implements Plugin<Project> {
 		});
 	}
 
+	/** Compares versions such as 1.20.1 and 26.4 by their numbers. */
+	static int compare(String first, String second) {
+		String[] a = first.split("\\."), b = second.split("\\.");
+		for (int i = 0; i < Math.max(a.length, b.length); i++) {
+			int difference = (i < a.length ? Integer.parseInt(a[i]) : 0) - (i < b.length ? Integer.parseInt(b[i]) : 0);
+			if (difference != 0) return difference;
+		}
+		return 0;
+	}
+
 	/** The Java version a Minecraft version runs on. */
 	public static int java(String minecraft) {
-		String[] parts = minecraft.split("\\.");
-		if (Integer.parseInt(parts[0]) >= 26) return 25;
-		int minor = Integer.parseInt(parts[1]);
-		int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
-		return minor > 20 || minor == 20 && patch >= 5 ? 21 : 17;
+		return compare(minecraft, "26") >= 0 ? 25 : compare(minecraft, "1.20.5") >= 0 ? 21 : 17;
 	}
 
 	/** Adds the folder of a loader to the code that all loaders share. Stonecutter processes every folder of a source set. */

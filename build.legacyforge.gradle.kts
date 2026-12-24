@@ -40,7 +40,7 @@ val reobfTestJar = obfuscation.reobfuscate(testJar, sourceSets.test.get()) {
 
 val tested = files(tasks.named("reobfJar"), reobfTestJar)
 val installer = "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar"
-tasks.named<transpo.ServerTest>("testServer") {
+tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = installer
 	installerArguments = "--installServer"
 	mods.from(tested)

@@ -19,6 +19,7 @@ import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -53,6 +54,19 @@ public abstract class ServerTest extends DefaultTask {
 	@PathSensitive(PathSensitivity.NAME_ONLY)
 	public abstract ConfigurableFileCollection getMods();
 
+	@Input
+	public abstract Property<String> getGameVersion();
+
+	/** If set, the task only plays the checks and puts their world here, for {@link #getOldWorlds()} of newer versions. */
+	@Optional
+	@OutputFile
+	public abstract RegularFileProperty getSavedWorld();
+
+	/** Worlds of older versions, named like 1.20.1.zip. Each must still be complete after the update to this version. */
+	@InputFiles
+	@PathSensitive(PathSensitivity.NAME_ONLY)
+	public abstract ConfigurableFileCollection getOldWorlds();
+
 	@Nested
 	public abstract Property<JavaLauncher> getLauncher();
 
@@ -77,17 +91,34 @@ public abstract class ServerTest extends DefaultTask {
 		Path server = getServers().get().getAsFile().toPath().resolve(getTarget().get());
 		install(server);
 		reset(server);
-		Result checks = start(server, "");
-		Result reload = checks.done ? start(server, "restart") : new Result(false, 0, 0, List.of());
+		Result checks = start(server, "", "checks");
+		if (getSavedWorld().isPresent()) {
+			if (!checks.succeeded()) throw new GradleException("The checks failed, so their world was not saved: " + checks + "\n" + String.join("\n", checks.problems));
+			GameFiles.zip(server, getSavedWorld().get().getAsFile().toPath(), file -> file.startsWith("world/") && !file.endsWith("session.lock") || file.startsWith("expect"));
+			Files.writeString(report, "passed: checks " + checks + "\n");
+			return;
+		}
+		Result reload = checks.done ? start(server, "restart", "restart") : new Result(false, 0, 0, List.of());
 		boolean passed = checks.succeeded() && reload.succeeded();
-		String line = (passed ? "passed: " : "failed: ") + "checks " + checks + ", restart " + reload;
+		StringBuilder results = new StringBuilder("checks " + checks + ", restart " + reload);
+		List<String> problems = new ArrayList<>(checks.problems);
+		problems.addAll(reload.problems);
+		for (var file : getOldWorlds().getFiles().stream().sorted().toList()) {
+			String version = file.getName().replace(".zip", "");
+			if (TranspoPlugin.compare(version, getGameVersion().get()) >= 0) continue;
+			GameFiles.delete(server.resolve("world"));
+			GameFiles.unzip(file.toPath(), server);
+			Result update = start(server, "restart", "from-" + version);
+			passed &= update.succeeded();
+			problems.addAll(update.problems);
+			results.append(", world of ").append(version).append(' ').append(update);
+		}
+		String line = (passed ? "passed: " : "failed: ") + results;
 		Files.writeString(report, line + "\n");
 		getLogger().lifecycle("{} {}", getTarget().get(), line);
 		if (passed) return;
-		List<String> problems = new ArrayList<>(checks.problems);
-		problems.addAll(reload.problems);
 		throw new GradleException(getTarget().get() + " " + line + "\n" + String.join("\n", problems)
-			+ "\nLogs: " + server.resolve("checks.log") + " and " + server.resolve("restart.log"));
+			+ "\nLogs: " + server);
 	}
 
 	private String java() {
@@ -122,8 +153,8 @@ public abstract class ServerTest extends DefaultTask {
 			"max-tick-time=-1", "sync-chunk-writes=false", "") );
 	}
 
-	private Result start(Path server, String mode) throws IOException, InterruptedException {
-		Path log = server.resolve(mode.isEmpty() ? "checks.log" : mode + ".log");
+	private Result start(Path server, String mode, String name) throws IOException, InterruptedException {
+		Path log = server.resolve(name + ".log");
 		List<String> command = new ArrayList<>(List.of(java(), "-Xmx2G", "-Dtranspo.test=" + mode));
 		command.addAll(arguments(server));
 		command.add("nogui");

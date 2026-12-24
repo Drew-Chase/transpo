@@ -1,5 +1,10 @@
 package transpo;
 
+import java.util.stream.Stream;
+import java.util.function.Predicate;
+import java.util.zip.ZipOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import groovy.json.JsonSlurper;
 import java.io.IOException;
 import java.io.InputStream;
@@ -87,5 +92,30 @@ final class GameFiles {
 				return FileVisitResult.CONTINUE;
 			}
 		});
+	}
+
+	/** Packs the files of a folder whose path in it is wanted. */
+	static void zip(Path folder, Path zip, Predicate<String> wanted) throws IOException {
+		Files.createDirectories(zip.getParent());
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip)); Stream<Path> files = Files.walk(folder)) {
+			for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+				String name = folder.relativize(file).toString().replace('\\', '/');
+				if (!wanted.test(name)) continue;
+				out.putNextEntry(new ZipEntry(name));
+				Files.copy(file, out);
+			}
+		}
+	}
+
+	static void unzip(Path zip, Path folder) throws IOException {
+		try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
+			for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+				Path file = folder.resolve(entry.getName()).normalize();
+				if (!file.startsWith(folder)) throw new IOException("Entry outside of the folder: " + entry.getName());
+				if (entry.isDirectory()) continue;
+				Files.createDirectories(file.getParent());
+				Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
 	}
 }

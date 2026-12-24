@@ -48,11 +48,10 @@ dependencies {
 
 	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
 	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
-		modLocalRuntime("maven.modrinth:$name:${dep(name)}")
+		if (hasProperty("deps.$name")) modLocalRuntime("maven.modrinth:$name:${dep(name)}")
 
 	testMods("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
-	testMods("maven.modrinth:techreborn:${dep("techreborn")}")
-	testMods("maven.modrinth:reborncore:${dep("reborncore")}")
+	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) testMods("maven.modrinth:$name:${dep(name)}")
 }
 
 val remapTestJar by tasks.registering(net.fabricmc.loom.task.RemapJarTask::class) {
@@ -64,7 +63,7 @@ val remapTestJar by tasks.registering(net.fabricmc.loom.task.RemapJarTask::class
 }
 
 val tested = files(tasks.remapJar, remapTestJar, testMods)
-tasks.named<transpo.ServerTest>("testServer") {
+tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/2.0.1/fabric-installer-2.0.1.jar"
 	installerArguments = "server -mcversion $minecraft -loader ${dep("fabric_loader")} -downloadMinecraft -dir @dir@"
 	mods.from(tested)

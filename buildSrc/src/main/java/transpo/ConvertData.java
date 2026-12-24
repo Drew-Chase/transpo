@@ -1,0 +1,104 @@
+package transpo;
+
+import groovy.json.JsonOutput;
+import groovy.json.JsonSlurper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.gradle.api.DefaultTask;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.CacheableTask;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.InputDirectory;
+import org.gradle.api.tasks.OutputDirectory;
+import org.gradle.api.tasks.PathSensitive;
+import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.api.tasks.TaskAction;
+
+/** Turns our recipes, loot tables, advancements and tags, which are written for 1.20.1, into the form another version reads. */
+@CacheableTask
+public abstract class ConvertData extends DefaultTask {
+	/** Folders that lost their plural in 1.21. */
+	private static final Map<String, String> SINGULAR = Map.of("recipes", "recipe", "loot_tables", "loot_table", "advancements", "advancement");
+	private static final Map<String, String> SINGULAR_TAGS = Map.of("items", "item", "blocks", "block", "entity_types", "entity_type", "fluids", "fluid");
+
+	@InputDirectory
+	@PathSensitive(PathSensitivity.RELATIVE)
+	public abstract DirectoryProperty getSource();
+
+	@Input
+	public abstract Property<String> getMinecraft();
+
+	@OutputDirectory
+	public abstract DirectoryProperty getOutput();
+
+	private boolean since(String version) {
+		return TranspoPlugin.compare(getMinecraft().get(), version) >= 0;
+	}
+
+	@TaskAction
+	public void convert() throws IOException {
+		Path source = getSource().get().getAsFile().toPath();
+		Path output = getOutput().get().getAsFile().toPath();
+		GameFiles.delete(output);
+		List<Path> files;
+		try (Stream<Path> found = Files.walk(source)) {
+			files = found.filter(Files::isRegularFile).toList();
+		}
+		for (Path file : files) {
+			String[] parts = source.relativize(file).toString().replace('\\', '/').split("/");
+			String folder = parts[1];
+			if (since("1.21")) {
+				parts[1] = SINGULAR.getOrDefault(folder, folder);
+				if (folder.equals("tags")) parts[2] = SINGULAR_TAGS.getOrDefault(parts[2], parts[2]);
+			}
+			Object json = new JsonSlurper().parseText(Files.readString(file));
+			switch (folder) {
+				case "recipes" -> recipe(map(json));
+				case "loot_tables" -> json = loot(json);
+				default -> {
+				}
+			}
+			Path target = output.resolve(String.join("/", parts));
+			Files.createDirectories(target.getParent());
+			Files.writeString(target, JsonOutput.toJson(json));
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> map(Object value) {
+		return (Map<String, Object>) value;
+	}
+
+	private void recipe(Map<String, Object> recipe) {
+		if (!since("1.20.5") || !(recipe.get("result") instanceof Map<?, ?>)) return;
+		Map<String, Object> result = map(recipe.get("result"));
+		result.put("id", result.remove("item"));
+	}
+
+	/** What a block keeps is part of the data that {@code ModBlockEntity} gives to its item since 1.20.5. */
+	private Object loot(Object value) {
+		if (!since("1.20.5")) return value;
+		if (value instanceof List<?> list) {
+			List<Object> converted = new ArrayList<>();
+			for (Object element : list) converted.add(loot(element));
+			return converted;
+		}
+		if (!(value instanceof Map<?, ?>)) return value;
+		if ("minecraft:copy_nbt".equals(map(value).get("function"))) {
+			Map<String, Object> copy = new LinkedHashMap<>();
+			copy.put("function", "minecraft:copy_components");
+			copy.put("source", "block_entity");
+			copy.put("include", List.of("minecraft:block_entity_data"));
+			return copy;
+		}
+		map(value).replaceAll((key, element) -> loot(element));
+		return value;
+	}
+}

@@ -32,7 +32,7 @@ tasks.named("createMinecraftArtifacts") { dependsOn("stonecutterGenerate") }
 
 val tested = files(tasks.jar, tasks.named("testJar"))
 val installer = "https://maven.neoforged.net/releases/net/neoforged/neoforge/$neoforge/neoforge-$neoforge-installer.jar"
-tasks.named<transpo.ServerTest>("testServer") {
+tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = installer
 	installerArguments = "--installServer"
 	mods.from(tested)
