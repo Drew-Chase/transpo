@@ -1,16 +1,23 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+//? if !neoforge
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod("transpo_test")
 public final class ForgeTests {
+    //? if neoforge {
+    /*public ForgeTests(IEventBus bus) {
+    *///?} else {
     public ForgeTests() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    //?}
         // Late, so the checks run after the mod in each tick, as they do on Fabric.
-        FMLJavaModLoadingContext.get().getModEventBus().addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             new TestServer().start();
             if (FMLEnvironment.dist == Dist.CLIENT) Client.start();
         }));

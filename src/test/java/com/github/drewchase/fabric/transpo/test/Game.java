@@ -1,0 +1,167 @@
+package com.github.drewchase.fabric.transpo.test;
+
+import com.github.drewchase.fabric.transpo.compat.ItemData;
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.Connection;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+//? if >=1.20.2 {
+/*import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.item.crafting.RecipeHolder;
+*///?} else
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
+//? if >=1.20.3
+/*import net.minecraft.nbt.NbtAccounter;*/
+//? if >=1.20.5 {
+/*import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.crafting.Recipe;
+*///?}
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/** What the checks do with the game itself, for the version they are built for. */
+final class Game {
+    private Game() {
+    }
+
+    static ResourceLocation id(String id) {
+        return ResourceLocation.tryParse(id);
+    }
+
+    /** What the block in an item holds. Empty instead of null. */
+    static CompoundTag block(ItemStack stack) {
+        CompoundTag tag = StackData.block(stack);
+        //? if >=1.20.5
+        /*if (tag != null) tag.remove("id");*/
+        return tag == null ? new CompoundTag() : tag;
+    }
+
+    static ItemStack holding(Block block, CompoundTag tag) {
+        ItemStack stack = new ItemStack(block);
+        //? if >=1.20.5 {
+        /*BlockItem.setBlockEntityData(stack, ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()).getType(), tag.copy());
+        *///?} else
+        stack.addTagElement("BlockEntityTag", tag.copy());
+        return stack;
+    }
+
+    /** Everything that tells a stack apart from a plain one, or null. */
+    static ItemData data(ItemStack stack) {
+        return ItemData.of(stack);
+    }
+
+    static void name(ItemStack stack, String name) {
+        //? if >=1.20.5 {
+        /*stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        *///?} else
+        stack.setHoverName(Component.literal(name));
+    }
+
+    /** A click with whatever the main hand holds. Returns whether the block did something. */
+    static boolean use(ServerLevel level, Player player, BlockHitResult hit) {
+        var state = level.getBlockState(hit.getBlockPos());
+        //? if >=1.20.5 {
+        /*return state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
+        *///?} else
+        return state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
+    }
+
+    static BlockEntity reload(BlockEntity blockEntity) {
+        //? if >=1.20.5 {
+        /*var registries = blockEntity.getLevel().registryAccess();
+        return BlockEntity.loadStatic(blockEntity.getBlockPos(), blockEntity.getBlockState(), blockEntity.saveWithFullMetadata(registries), registries);
+        *///?} else
+        return BlockEntity.loadStatic(blockEntity.getBlockPos(), blockEntity.getBlockState(), blockEntity.saveWithFullMetadata());
+    }
+
+    static CompoundTag read(String file) throws IOException {
+        try (InputStream in = Files.newInputStream(Path.of(file))) {
+            return NbtIo.readCompressed(in/*? if >=1.20.3 {*//*, NbtAccounter.unlimitedHeap()*//*?}*/);
+        }
+    }
+
+    /** A player who can play, unlike the fake ones. */
+    static class RealPlayer extends ServerPlayer {
+        RealPlayer(MinecraftServer server, ServerLevel level, GameProfile profile) {
+            super(server, level, profile/*? if >=1.20.2 {*//*, ClientInformation.createDefault()*//*?}*/);
+        }
+    }
+
+    /** Joins without anyone on the other end of the connection. */
+    static void join(MinecraftServer server, ServerPlayer player) {
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player/*? if >=1.20.5 {*//*, CommonListenerCookie.createInitial(player.getGameProfile(), false)*//*?} elif >=1.20.2 {*//*, CommonListenerCookie.createInitial(player.getGameProfile())*//*?}*/);
+    }
+
+    static ShapedRecipe recipe(MinecraftServer server, String id) {
+        return (ShapedRecipe) server.getRecipeManager().byKey(id(id))/*? if >=1.20.2 {*//*.map(RecipeHolder::value)*//*?}*/.orElse(null);
+    }
+
+    static List<CraftingRecipe> matching(ServerLevel level, CraftingContainer grid) {
+        //? if >=1.21 {
+        /*return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid.asCraftInput(), level).stream().map(RecipeHolder::value).toList();
+        *///?} elif >=1.20.2 {
+        /*return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level).stream().map(RecipeHolder::value).toList();
+        *///?} else
+        return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level);
+    }
+
+    static boolean matches(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
+        return recipe.matches(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*/, level);
+    }
+
+    static ItemStack craft(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
+        return recipe.assemble(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*/, level.registryAccess());
+    }
+
+    /** The recipe as a client receives it. */
+    static ShapedRecipe sent(ShapedRecipe recipe, MinecraftServer server) {
+        //? if >=1.20.5 {
+        /*RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        Recipe.STREAM_CODEC.encode(buffer, recipe);
+        return (ShapedRecipe) Recipe.STREAM_CODEC.decode(buffer);
+        *///?} else {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        ClientboundUpdateRecipesPacket.toNetwork(buffer, recipe);
+        return (ShapedRecipe) ClientboundUpdateRecipesPacket.fromNetwork(buffer);
+        //?}
+    }
+
+    static void rule(MinecraftServer server, String rule, boolean value) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
+    }
+
+    static boolean hasAdvancement(MinecraftServer server, String id) {
+        return server.getAdvancements()./*? if >=1.20.2 {*//*get*//*?} else {*/getAdvancement/*?}*/(id(id)) != null;
+    }
+}

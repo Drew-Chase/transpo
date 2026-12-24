@@ -44,12 +44,12 @@ public class EnergyTests extends TestRig {
             var water = net.minecraft.world.level.material.Fluids.WATER; long B = 81000;
             at(1, () -> { TestPlatform.insertFluid(w, p, Direction.UP, water, 5 * B, true); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); });
             at(200, () -> eq("fluid arrives", 5 * B, TestPlatform.fluid(w, p.east(4), Direction.UP))); }
-        if (BuiltInRegistries.BLOCK.containsKey(new ResourceLocation("techreborn:solid_fuel_generator"))) { BlockPos p = next(); Block gen = block("techreborn:solid_fuel_generator"), furnace = block("techreborn:electric_furnace"), store = block("techreborn:low_voltage_su");
+        if (BuiltInRegistries.BLOCK.containsKey(Game.id("techreborn:solid_fuel_generator"))) { BlockPos p = next(); Block gen = block("techreborn:solid_fuel_generator"), furnace = block("techreborn:electric_furnace"), store = block("techreborn:low_voltage_su");
             for (Block b : new Block[]{gen, furnace, store}) System.out.println("RIG block " + b); w.setBlockAndUpdate(p, gen.defaultBlockState()); w.setBlockAndUpdate(p.east(2), furnace.defaultBlockState()); w.setBlockAndUpdate(p.east().south(), store.defaultBlockState());
             line(w, p.east(), cable(1)); cable(1).setPlacedBy(w, p.east(), w.getBlockState(p.east()), player, new ItemStack(cable(1))); BusSystem sys = BusSystem.get(server);
             check("auto side generator", sys.mode(w, p.east(), Direction.WEST) == FaceMode.PULL, sys.mode(w, p.east(), Direction.WEST)); check("auto side machine", sys.mode(w, p.east(), Direction.EAST) == FaceMode.PUSH, sys.mode(w, p.east(), Direction.EAST)); check("auto side storage output face", sys.mode(w, p.east(), Direction.SOUTH) == FaceMode.PULL, sys.mode(w, p.east(), Direction.SOUTH));
             for (Direction d : Direction.values()) for (BlockPos q : new BlockPos[]{p, p.east(2)}) { EnergyStorage s = BlockStorages.ENERGY.find(w, q, d); System.out.println("RIG info " + w.getBlockState(q).getBlock() + " " + d + " " + (s == null ? null : s.supportsInsertion() + "/" + s.supportsExtraction())); }
             ((net.minecraft.world.Container) w.getBlockEntity(p)).setItem(0, new ItemStack(Items.COAL, 8)); at(200, () -> { EnergyStorage s = BlockStorages.ENERGY.find(w, p.east(2), Direction.WEST); check("TR generator powers TR furnace", s != null && s.getAmount() > 0, s == null ? "none" : s.getAmount()); }); }
     }
-    static Block block(String id) { return BuiltInRegistries.BLOCK.get(new ResourceLocation(id)); }
+    static Block block(String id) { return BuiltInRegistries.BLOCK.get(Game.id(id)); }
 }

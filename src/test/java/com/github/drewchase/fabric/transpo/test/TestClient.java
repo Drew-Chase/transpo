@@ -78,7 +78,7 @@ public class TestClient  {
     private void createWorld() {
         LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
         client.createWorldOpenFlows().createFreshLevel("test" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()/*? if >=1.20.5 {*//*, null*//*?}*/);
     }
 
     private TestClient then(int wait, Runnable action) {

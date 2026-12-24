@@ -15,7 +15,7 @@ public class WaterTests extends TestRig {
     static boolean dry(BlockPos p) { return w.getBlockState(p).getBlock() instanceof TransferBusBlock && w.getFluidState(p).isEmpty(); }
     static ItemStack bucket(BlockPos p, Item item) {
         player.setShiftKeyDown(false); player.moveTo(p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, 0, 90); ItemStack s = new ItemStack(item); player.setItemInHand(InteractionHand.MAIN_HAND, s);
-        var used = w.getBlockState(p).use(w, player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false)); if (used.consumesAction()) return ItemStack.EMPTY;
+        if (Game.use(w, player, new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false))) return ItemStack.EMPTY;
         return s.use(w, player, InteractionHand.MAIN_HAND).getObject(); }
     static void build() {
         for (TransferKind<?> kind : new TransferKind<?>[]{ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE, EnergyTransferKind.INSTANCE}) for (Block fluid : new Block[]{Blocks.WATER, Blocks.LAVA}) {
