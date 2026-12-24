@@ -27,8 +27,8 @@ public class ToolTests extends TestRig {
     static VoidGeneratorBlockEntity gen(BlockPos p) { w.setBlockAndUpdate(p, TranspoRegistries.VOID_GENERATOR.defaultBlockState()); return (VoidGeneratorBlockEntity) w.getBlockEntity(p); }
     static Block bus(TransferKind<?> k, int t) { return TransferBusBlock.of(k, BusTier.byOrdinal(t - 1)); }
     static InteractionResult wrench(Player who, BlockPos p, Direction face, boolean sneak) { who.setShiftKeyDown(sneak); ItemStack s = new ItemStack(TranspoRegistries.WRENCH); who.setItemInHand(InteractionHand.MAIN_HAND, s);
-        var hit = new BlockHitResult(Vec3.atCenterOf(p).relative(face, 0.125), face, p, false); InteractionResult r = sneak ? InteractionResult.PASS : Game.use(w, who, hit) ? InteractionResult.SUCCESS : InteractionResult.PASS;
-        if (r == InteractionResult.PASS) r = s.useOn(new UseOnContext(w, who, InteractionHand.MAIN_HAND, s, hit)); who.setShiftKeyDown(false); return r; }
+        var hit = new BlockHitResult(Vec3.atCenterOf(p).add(face.getStepX() * 0.125, face.getStepY() * 0.125, face.getStepZ() * 0.125), face, p, false); InteractionResult r = sneak ? InteractionResult.PASS : Game.use(w, who, hit) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        if (r == InteractionResult.PASS) r = s.useOn(new UseOnContext(w, who, InteractionHand.MAIN_HAND, s, hit) { }); who.setShiftKeyDown(false); return r; }
     static ItemStack take(Player who, Item i) { for (int k = 0; k < who.getInventory().getContainerSize(); k++) { var s = who.getInventory().getItem(k); if (s.is(i)) { var c = s.copy(); who.getInventory().setItem(k, ItemStack.EMPTY); return c; } } return ItemStack.EMPTY; }
     static void chest(BlockPos p, int n) { w.setBlockAndUpdate(p, Blocks.CHEST.defaultBlockState()); var c = (ChestBlockEntity) w.getBlockEntity(p); for (int i = 0; n > 0; i++) { int k = Math.min(64, n); c.setItem(i, new ItemStack(Items.COBBLESTONE, k)); n -= k; } }
     static void build() {

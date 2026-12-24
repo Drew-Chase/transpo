@@ -14,9 +14,21 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+//? if >=1.19.3 {
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+//?} else {
+/*import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.level.DataPackConfig;
+*///?}
+//? if >=1.19 {
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+//?} else {
+/*import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+*///?}
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -76,9 +88,20 @@ public class TestClient  {
     }
 
     private void createWorld() {
-        LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
-        client.createWorldOpenFlows().createFreshLevel("test" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
+        LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), /*? if >=1.19.3 {*/WorldDataConfiguration/*?} else {*//*DataPackConfig*//*?}*/.DEFAULT);
+        String name = "test" + System.currentTimeMillis();
+        //? if >=1.19.3 {
+        client.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()/*? if >=1.20.5 {*//*, null*//*?}*/);
+        //?} elif >=1.19 {
+        /*RegistryAccess.Frozen access = RegistryAccess.builtinCopy().freeze();
+        client.createWorldOpenFlows().createFreshLevel(name, settings, access, access.registryOrThrow(Registry.WORLD_PRESET_REGISTRY).getHolderOrThrow(WorldPresets.FLAT).value().createWorldGenSettings(1, false, false));
+        *///?} else {
+        /*RegistryAccess.Frozen access = RegistryAccess.BUILTIN.get();
+        var structures = access.registryOrThrow(Registry.STRUCTURE_SET_REGISTRY);
+        var flat = new FlatLevelSource(structures, FlatLevelGeneratorSettings.getDefault(access.registryOrThrow(Registry.BIOME_REGISTRY), structures));
+        client.createLevel(name, settings, access, new WorldGenSettings(1, false, false, WorldGenSettings.withOverworld(access.registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY), net.minecraft.world.level.dimension.DimensionType.defaultDimensions(access, 1), flat)));
+        *///?}
     }
 
     private TestClient then(int wait, Runnable action) {
@@ -103,7 +126,7 @@ public class TestClient  {
 
     void commands(String... commands) {
         server(server -> {
-            for (String command : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+            for (String command : commands) server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), command);
         });
     }
 
@@ -114,7 +137,7 @@ public class TestClient  {
 
     /** Right-clicks a block with whatever is held. The next picture fails if that opens no screen. */
     TestClient use(BlockPos pos) {
-        return thenHide(() -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        return thenHide(() -> client.gameMode.useItemOn(client.player, /*? if <1.19 {*//*client.level, *//*?}*/InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
     }
 
     /** A screen puts the cursor in the middle, so it moves away again before the picture. */
@@ -126,7 +149,7 @@ public class TestClient  {
     }
 
     TestClient useItem() {
-        return thenHide(() -> client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND));
+        return thenHide(() -> client.gameMode.useItem(client.player, /*? if <1.19 {*//*client.level, *//*?}*/InteractionHand.MAIN_HAND));
     }
 
     /** Clicks at a point of a centered panel with this size. */
@@ -156,7 +179,7 @@ public class TestClient  {
 
     void scale(int scale) {
         then(SETTLE, () -> {
-            client.options.guiScale().set(scale);
+            client.options.guiScale/*? if >=1.19 {*/().set(scale)/*?} else {*//* = scale*//*?}*/;
             client.resizeDisplay();
         });
     }

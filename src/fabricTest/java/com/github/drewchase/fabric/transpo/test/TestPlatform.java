@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import com.mojang.authlib.GameProfile;
+//? if >=1.19.4
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -31,11 +32,17 @@ final class TestPlatform {
     }
 
     static ServerPlayer player(ServerLevel level) {
+        //? if >=1.19.4 {
         return FakePlayer.get(level);
+        //?} else
+        /*return player(level, new GameProfile(java.util.UUID.fromString("41C82C87-7AfB-4024-BA57-13D2C99CAE77"), "[Minecraft]"));*/
     }
 
     static ServerPlayer player(ServerLevel level, GameProfile profile) {
+        //? if >=1.19.4 {
         return FakePlayer.get(level, profile);
+        //?} else
+        /*return new Game.Stranger(level, profile);*/
     }
 
     static void beforeTick(Runnable listener) {
@@ -96,7 +103,10 @@ final class TestPlatform {
         Storage<FluidVariant> storage = FluidStorage.SIDED.find(level, pos, side);
         if (storage == null) return -1;
         long amount = 0;
-        for (StorageView<FluidVariant> view : storage) amount += view.getAmount();
+        //? if <1.19
+        /*try (Transaction transaction = Transaction.openOuter()) {*/
+        for (StorageView<FluidVariant> view : /*? if >=1.19 {*/storage/*?} else {*//*storage.iterable(transaction)*//*?}*/) amount += view.getAmount();
+        /*? if <1.19 {*//*}*//*?}*/
         return amount;
     }
 

@@ -22,7 +22,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.*;
 import java.util.*;
 public class RecipeTests extends TestRig {
-    static CraftingContainer grid() { return new TransientCraftingContainer(new AbstractContainerMenu(null, 0) { public ItemStack quickMoveStack(Player p, int i) { return ItemStack.EMPTY; } public boolean stillValid(Player p) { return true; } }, 3, 3); }
+    static CraftingContainer grid() { return new /*? if >=1.20 {*/TransientCraftingContainer/*?} else {*//*CraftingContainer*//*?}*/(new AbstractContainerMenu(null, 0) { public ItemStack quickMoveStack(Player p, int i) { return ItemStack.EMPTY; } public boolean stillValid(Player p) { return true; } }, 3, 3); }
     static String id(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString(); }
     static ShapedRecipe recipe(String id) { return Game.recipe(server, id); }
     static CraftingContainer fill(ShapedRecipe r) { var g = grid(); for (int i = 0; i < r.getIngredients().size(); i++) { var in = r.getIngredients().get(i); if (!in.isEmpty()) g.setItem(i / r.getWidth() * 3 + i % r.getWidth(), in.getItems()[0].copy()); } return g; }
@@ -30,7 +30,7 @@ public class RecipeTests extends TestRig {
     static boolean grounded(String id, Set<String> path) { if (id.startsWith("minecraft:")) return true; if (!id.startsWith("transpo:") || recipe(id) == null || !path.add(id)) return false; boolean ok = true; for (String s : in(id)) ok &= grounded(s, path); path.remove(id); return ok; }
     static ItemStack upgrade(ItemStack from, int tier) { var r = recipe(id(from).replaceAll("\\d$", "" + tier)); var g = fill(r); g.setItem(4, from.copy()); var found = Game.matching(w, g); return found.isEmpty() ? ItemStack.EMPTY : Game.craft(found.get(0), g, w); }
     static ItemStack climb(ItemStack s, String what) { var tag = Game.block(s); for (int t = 2; t <= 4; t++) { s = upgrade(s, t); check(what + " tier " + t + " keeps contents", id(s).endsWith("tier_" + t) && tag.equals(Game.block(s)) && s.getCount() == 1, s + " " + Game.data(s)); } return s; }
-    static void place(ItemStack s, BlockPos p) { w.setBlockAndUpdate(p.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); ((BlockItem) s.getItem()).place(new BlockPlaceContext(w, player, InteractionHand.MAIN_HAND, s, new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false))); }
+    static void place(ItemStack s, BlockPos p) { w.setBlockAndUpdate(p.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); ((BlockItem) s.getItem()).place(new BlockPlaceContext(w, player, InteractionHand.MAIN_HAND, s, new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false)) { }); }
     static ItemStack with(net.minecraft.world.level.block.Block b, CompoundTag be) { return Game.holding(b, be); }
     static void build() {
         int n = 0; for (Item item : BuiltInRegistries.ITEM) { String id = BuiltInRegistries.ITEM.getKey(item).toString(); if (!id.startsWith("transpo:")) continue; n++; var r = recipe(id); if (r == null) { check("recipe exists " + id, false, ""); continue; }

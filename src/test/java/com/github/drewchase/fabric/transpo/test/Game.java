@@ -4,7 +4,10 @@ import com.github.drewchase.fabric.transpo.compat.ItemData;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelInitializer;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.util.AttributeKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -112,14 +115,42 @@ final class Game {
     /** A player who can play, unlike the fake ones. */
     static class RealPlayer extends ServerPlayer {
         RealPlayer(MinecraftServer server, ServerLevel level, GameProfile profile) {
-            super(server, level, profile/*? if >=1.20.2 {*//*, ClientInformation.createDefault()*//*?}*/);
+            super(server, level, profile/*? if >=1.20.2 {*//*, ClientInformation.createDefault()*//*?} elif <1.19.3 && >=1.19 {*//*, null*//*?}*/);
         }
     }
 
+    //? if <1.19.4 {
+    /*/^* Stands in for a player without being online. ^/
+    static final class Stranger extends RealPlayer {
+        Stranger(ServerLevel level, GameProfile profile) {
+            super(level.getServer(), level, profile);
+            Connection connection = new Connection(PacketFlow.SERVERBOUND);
+            new EmbeddedChannel(connection);
+            new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, this);
+        }
+
+        @Override
+        public void tick() {
+        }
+
+        @Override
+        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+            return true;
+        }
+    }
+
+    *///?}
     /** Joins without anyone on the other end of the connection. */
     static void join(MinecraftServer server, ServerPlayer player) {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        EmbeddedChannel channel = new EmbeddedChannel(new ChannelInitializer<>() {
+            @Override
+            protected void initChannel(Channel channel) {
+                channel.pipeline().addLast("packet_handler", connection);
+            }
+        });
+        // Old Forge wants to know from the handshake, which never happened, that this client has no mods.
+        channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set("NONE");
         server.getPlayerList().placeNewPlayer(connection, player/*? if >=1.20.5 {*//*, CommonListenerCookie.createInitial(player.getGameProfile(), false)*//*?} elif >=1.20.2 {*//*, CommonListenerCookie.createInitial(player.getGameProfile())*//*?}*/);
     }
 
@@ -141,7 +172,7 @@ final class Game {
     }
 
     static ItemStack craft(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
-        return recipe.assemble(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*/, level.registryAccess());
+        return recipe.assemble(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*//*? if >=1.19.4 {*/, level.registryAccess()/*?}*/);
     }
 
     /** The recipe as a client receives it. */
@@ -158,7 +189,7 @@ final class Game {
     }
 
     static void rule(MinecraftServer server, String rule, boolean value) {
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
+        server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
     }
 
     static boolean hasAdvancement(MinecraftServer server, String id) {
