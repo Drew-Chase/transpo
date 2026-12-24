@@ -14,6 +14,7 @@ Build a frame, give it power, and walk through. Portals stand up or lie flat, fr
 - **See the destination at a glance.** Every portal has its own color, and shows the color of the place it leads to. Red means mines, green means home.
 - **Or share one exit.** Any number of entrances can lead to the same place, and the exit takes you back to where you came from.
 - **Decide who goes through:** players, entities, or both, with a block list for single types.
+- **Pay with energy:** a trip costs 800 E plus 1 E per block, and never more than 4,000 E, even to another dimension.
 
 ![Picking a destination in the portal screen](https://raw.githubusercontent.com/Drew-Chase/transpo/master/docs/images/portal_screen.png)
 
@@ -71,9 +72,9 @@ In multiplayer, install it on the server and on every client.
 
 ## Compatibility
 
-Transpo connects to chests, tanks, and machines from other mods through the APIs of your loader: the Fabric Transfer API and Team Reborn Energy on Fabric, and items, fluids, and FE on Forge and NeoForge (1 E is 1 FE).
+Transpo connects to chests, tanks, and machines from other mods through the APIs of your loader: the Fabric Transfer API and Team Reborn Energy on Fabric, and items, fluids, and FE on Forge and NeoForge (1 E is 1 FE). On Fabric, energy from other mods needs a mod that includes Team Reborn Energy, such as Tech Reborn.
 
-Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game.
+Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game. Back up your world first, because Minecraft cannot take it back to an older version.
 
 ## Links
 

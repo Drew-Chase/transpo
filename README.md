@@ -119,7 +119,7 @@ Each portal of a destination gets its own color (there are 16, and you can choos
 **Using it**
 
 - A trip costs 800 E plus 1 E per block, up to 4,000 E. Another dimension always costs 4,000 E.
-- Travelers wait 2 seconds inside, and have a 5 second cooldown afterward. Both can be changed per portal.
+- Travelers wait 2 seconds inside, and have a 5 second cooldown afterward. Both can be changed per portal, up to 10 and 60 seconds.
 - Each portal can allow players, entities, or both, and block single entity types.
 - The Ender Dragon and the Wither cannot use portals. Data packs can change that list with the entity type tag `transpo:portal_blocked`.
 
@@ -143,12 +143,20 @@ You need:
 
 It is the same jar for all of them. Put it in your `mods` folder. In multiplayer, both the server and every player need it.
 
-Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game.
+### Updating a world
+
+Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game. Back up the world first, because Minecraft cannot take it back to an older version.
 
 ### Energy and other mods
 
 - **Forge and NeoForge:** 1 E is 1 FE.
 - **Fabric:** Transpo uses Team Reborn Energy, which mods such as Tech Reborn bring along. Without any energy mod, Transpo's own cables and machines still work together.
+- A little energy can be lost if a machine from another mod takes less than it promised and the source does not take the rest back.
+
+### Known problems
+
+- **Minecraft 1.21.1:** a server can hang while it stops if chunks are still loading. This is a bug in Minecraft and also happens without Transpo.
+- **Linux with Wayland, up to Minecraft 1.20.4:** if the game stops with `The platform does not support setting the window icon`, it could not reach X11. Check that Xwayland is running and that `/tmp/.X11-unix` is not empty. Logging out and back in usually brings it back.
 
 ## Building from source
 
@@ -166,16 +174,26 @@ A target is a Minecraft version and a loader, and there are 86 of them. The firs
 ./gradlew :1.20.1-fabric:runServer   # dedicated server with the mod, or: just server
 ```
 
-Worlds, logs, and crash reports from these runs go to `run/`.
+Worlds, logs, and crash reports from these runs go to `run/`. For any version other than 1.20.1, use another folder, so that a newer Minecraft does not convert your worlds there:
+
+```bash
+./gradlew :26.4.1-neoforge:runClient -PrunDir=run/26.4.1
+```
+
+### Changing the version
+
+Set `version` in [`gradle.properties`](gradle.properties). The jar name and the metadata for every loader follow it.
 
 ### Tests
 
 ```bash
 just test 1.20.1-fabric 1.21.1-neoforge          # checks on a real dedicated server
 just test-client 1.20.1-fabric 1.21.1-neoforge   # opens every screen in real clients and compares pictures
+just test-all                                    # the server checks for all 86 targets
+just test-client-all                             # the client checks for all 86 targets
 ```
 
-The tests install real servers and clients in `.gradle/` and put the finished jar in them. Servers only start if you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) with `eula=true` in `run/eula.txt` or `-Peula=true`.
+The tests install real servers and clients in `.gradle/` and put the finished jar in them. For all targets, that takes about 35 GB more. Servers only start if you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) with `eula=true` in `run/eula.txt` or `-Peula=true`.
 
 ## How one jar runs everywhere
 
