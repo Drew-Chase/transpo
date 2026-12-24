@@ -26,8 +26,23 @@ record FabricLookup<S, F>(BlockApiLookup<F, @Nullable Direction> lookup, Functio
 
     @Override
     public @Nullable S find(Level level, BlockPos pos, @Nullable Direction side) {
+        //? if <1.19
+        /*if (level.isClientSide) return wrapped(findOnClient(level, pos, side));*/
         return wrapped(lookup.find(level, pos, side));
     }
+    //? if <1.19 {
+
+    /*/^* Before 1.19, Fabric API refuses to look for items and fluids on a client, once no mod answered for the block itself. ^/
+    @SuppressWarnings("unchecked")
+    private @Nullable F findOnClient(Level level, BlockPos pos, @Nullable Direction side) {
+        try {
+            return lookup.find(level, pos, side);
+        } catch (IllegalArgumentException refused) {
+            boolean items = (Object) lookup == net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED;
+            return items && level.getBlockEntity(pos) instanceof net.minecraft.world.Container container ? (F) net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage.of(container, side) : null;
+        }
+    }
+    *///?}
 
     @Override
     public BlockStorages.Cache<S> cache(ServerLevel level, BlockPos pos) {

@@ -49,7 +49,7 @@ public final class Events {
         /*on(ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
         *///?} else {
         on(TickEvent.ServerTickEvent.class, event -> {
-            if (event.phase == TickEvent.Phase.END) listener.accept(event.getServer());
+            if (event.phase == TickEvent.Phase.END) listener.accept(/*? if >=1.19 {*/event.getServer()/*?} else {*//*net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()*//*?}*/);
         });
         //?}
     }
@@ -75,7 +75,7 @@ public final class Events {
     /** Runs on both sides. */
     public static void useBlock(BlockUseListener listener) {
         on(PlayerInteractEvent.RightClickBlock.class, event -> {
-            InteractionResult result = listener.use(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
+            InteractionResult result = listener.use(event./*? if >=1.19 {*/getEntity/*?} else {*//*getPlayer*//*?}*/(), event.getLevel(), event.getHand(), event.getHitVec());
             if (result == InteractionResult.PASS) return;
             event.setCancellationResult(result);
             event.setCanceled(true);

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+//? if >=1.19.2
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -29,7 +30,10 @@ public final class ClientSetup {
     }
 
     public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, BlockEntityRendererProvider<? super B> renderer) {
+        //? if >=1.19.2 {
         BlockEntityRenderers.register(type, renderer::create);
+        //?} else
+        /*net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(type, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<B>) context -> (net.minecraft.client.renderer.blockentity.BlockEntityRenderer<B>) renderer.create(context));*/
     }
 
     public static void translucent(Collection<Block> blocks) {

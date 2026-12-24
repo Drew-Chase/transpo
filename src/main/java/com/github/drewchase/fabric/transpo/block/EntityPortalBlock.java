@@ -103,7 +103,8 @@ public class EntityPortalBlock extends ModBlock implements LiquidBlockContainer 
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(SOUND_CHANCE) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.3F, random.nextFloat() * 0.4F + 1, false);
         if (random.nextInt(PARTICLE_CHANCE) != 0) return;
-        Vector3f color = Vec3.fromRGB24(tint(state)).toVector3f();
+        int tint = tint(state);
+        Vector3f color = new Vector3f((tint >> 16 & 0xFF) / 255F, (tint >> 8 & 0xFF) / 255F, (tint & 0xFF) / 255F);
         level.addParticle(new DustParticleOptions(color, 0.7F), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), 0, 0, 0);
     }
 

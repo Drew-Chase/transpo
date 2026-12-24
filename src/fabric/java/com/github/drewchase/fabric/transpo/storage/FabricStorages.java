@@ -53,7 +53,10 @@ final class FabricStorages {
         /** Fills up existing stacks first, as a hopper does. */
         @Override
         public long insert(net.fabricmc.fabric.api.transfer.v1.storage.Storage<ItemVariant> storage, ItemVariant variant, long maxAmount, TransactionContext transaction) {
+            //? if >=1.19.4 {
             return StorageUtil.tryInsertStacking(storage, variant, maxAmount, transaction);
+            //?} else
+            /*return storage instanceof net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage slots ? StorageUtil.insertStacking(slots.getSlots(), variant, maxAmount, transaction) : storage.insert(variant, maxAmount, transaction);*/
         }
     }
 
@@ -116,7 +119,7 @@ final class FabricStorages {
         @Override
         public Iterable<View<R>> views() {
             return () -> {
-                Iterator<StorageView<V>> views = storage.nonEmptyIterator();
+                Iterator<StorageView<V>> views = FabricStorages.views(storage);
                 return new Iterator<>() {
                     @Override
                     public boolean hasNext() {
@@ -130,6 +133,25 @@ final class FabricStorages {
                 };
             };
         }
+    }
+
+    /** The views that hold something. */
+    static <V extends TransferVariant<?>> Iterator<StorageView<V>> views(net.fabricmc.fabric.api.transfer.v1.storage.Storage<V> storage) {
+        //? if >=1.19.4 {
+        return storage.nonEmptyIterator();
+        //?} else {
+        /*List<StorageView<V>> views = new java.util.ArrayList<>();
+        //? if >=1.19 {
+        /^for (StorageView<V> view : storage) if (!view.isResourceBlank() && view.getAmount() > 0) views.add(view);
+        ^///?} else {
+        // The iterator ends with its transaction, but the views stay valid.
+        TransactionContext current = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.getCurrentUnsafe();
+        try (var transaction = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openNested(current)) {
+            for (StorageView<V> view : storage.iterable(transaction)) if (!view.isResourceBlank() && view.getAmount() > 0) views.add(view);
+        }
+        //?}
+        return views.iterator();
+        *///?}
     }
 
     private record WrappedView<R, V extends TransferVariant<?>>(StorageView<V> view, Conversion<R, V> conversion) implements Storage.View<R> {
@@ -167,7 +189,7 @@ final class FabricStorages {
         }
 
         @Override
-        public Iterator<StorageView<V>> iterator() {
+        public Iterator<StorageView<V>> iterator(/*? if <1.19 {*//*TransactionContext transaction*//*?}*/) {
             return Collections.emptyIterator();
         }
     }

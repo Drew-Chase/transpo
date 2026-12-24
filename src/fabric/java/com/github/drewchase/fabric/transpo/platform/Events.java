@@ -1,7 +1,7 @@
 package com.github.drewchase.fabric.transpo.platform;
 
 import com.mojang.brigadier.CommandDispatcher;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.command./*? if >=1.19 {*/v2/*?} else {*//*v1*//*?}*/.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
@@ -54,7 +54,7 @@ public final class Events {
     }
 
     public static void commands(Consumer<CommandDispatcher<CommandSourceStack>> listener) {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> listener.accept(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, /*? if >=1.19 {*/registries, /*?}*/environment) -> listener.accept(dispatcher));
     }
 
     /** Tells mods that log changes about a block that a player removed by other means than breaking it. */

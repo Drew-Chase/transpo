@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.portal;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
@@ -188,7 +189,7 @@ public final class PortalTravel {
     }
 
     private static void load(Route route) {
-        BlockPos center = BlockPos.containing(route.to.shape().center());
+        BlockPos center = Vanilla.blockAt(route.to.shape().center());
         route.destination.getChunkSource().addRegionTicket(TICKET, new ChunkPos(center), TICKET_RADIUS, center);
     }
 
@@ -330,7 +331,7 @@ public final class PortalTravel {
             int chosen = side;
             Vec3 pos = inside;
             for (int candidate : new int[]{side, -side}) {
-                Vec3 front = inside.relative(Direction.fromAxisAndDirection(to.axis(), direction(candidate)), 0.55 + width / 2);
+                Vec3 front = inside.add(Vec3.atLowerCornerOf(Direction.fromAxisAndDirection(to.axis(), direction(candidate)).getNormal()).scale(0.55 + width / 2));
                 if (!fits(level, front, width, height) || !hasFloor(level, front, width)) continue;
                 chosen = candidate;
                 pos = front;

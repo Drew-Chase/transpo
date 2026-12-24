@@ -36,8 +36,12 @@ public class UpgradeRecipe extends ShapedRecipe {
     private UpgradeRecipe(ShapedRecipe recipe) {
         //? if >=1.20.5 {
         /*super(recipe.getGroup(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
-        *///?} else
+        *///?} elif >=1.19.4 {
         super(recipe.getId(), recipe.getGroup(), recipe.category(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
+        //?} elif >=1.19.3 {
+        /*super(recipe.getId(), recipe.getGroup(), recipe.category(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem());
+        *///?} else
+        /*super(recipe.getId(), recipe.getGroup(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem());*/
     }
 
     @Override
@@ -45,9 +49,11 @@ public class UpgradeRecipe extends ShapedRecipe {
     /*public @NotNull ItemStack assemble(CraftingInput container, HolderLookup.Provider registries) {
     *///?} elif >=1.20.5 {
     /*public @NotNull ItemStack assemble(CraftingContainer container, HolderLookup.Provider registries) {
-    *///?} else
+    *///?} elif >=1.19.4 {
     public @NotNull ItemStack assemble(CraftingContainer container, RegistryAccess registries) {
-        ItemStack result = super.assemble(container, registries);
+    //?} else
+    /*public @NotNull ItemStack assemble(CraftingContainer container) {*/
+        ItemStack result = super.assemble(container/*? if >=1.19.4 {*/, registries/*?}*/);
         for (int slot = 0; slot < container./*? if >=1.21 {*//*size*//*?} else {*/getContainerSize/*?}*/(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof EntityBlock)) continue;
@@ -63,7 +69,16 @@ public class UpgradeRecipe extends ShapedRecipe {
     }
 
     /** Reads and writes exactly like {@code minecraft:crafting_shaped}. */
+    //? if >=1.19 {
     public static final class Serializer implements RecipeSerializer<UpgradeRecipe> {
+    //?} else {
+    /*public static final class Serializer extends net.minecraft.world.item.crafting.SimpleRecipeSerializer<UpgradeRecipe> {
+        /^* Forge wants more from a serializer than Minecraft does, which this class of Minecraft already has. ^/
+        public Serializer() {
+            super(id -> null);
+        }
+
+    *///?}
         //? if >=1.20.5 {
         /*private static final MapCodec<UpgradeRecipe> CODEC = SHAPED_RECIPE.codec().xmap(UpgradeRecipe::new, recipe -> recipe);
         private static final StreamCodec<RegistryFriendlyByteBuf, UpgradeRecipe> STREAM_CODEC = SHAPED_RECIPE.streamCodec().map(UpgradeRecipe::new, recipe -> recipe);

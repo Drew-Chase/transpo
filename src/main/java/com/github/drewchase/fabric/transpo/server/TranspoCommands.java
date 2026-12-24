@@ -36,14 +36,14 @@ public class TranspoCommands {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                                     TranspoNetworks networks = TranspoNetworks.get(ctx.getSource().getServer());
                                     networks.add(Network.create(player, TransferType.ITEM, ctx.getArgument("networkName", String.class), Items.ENDER_PEARL, DyeColor.WHITE, true));
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Network created!"), false);
+                                    ctx.getSource().sendSuccess(/*? if >=1.20 {*/() -> /*?}*/Component.literal("Network created!"), false);
                                     return 1;
                                 })
                         )
                 ).then(Commands.literal("list").executes(ctx -> {
                     TranspoNetworks networks = TranspoNetworks.get(ctx.getSource().getServer());
                     if (networks.size() == 0) {
-                        ctx.getSource().sendSuccess(() -> Component.literal("No networks found!").withStyle(ChatFormatting.RED), false);
+                        ctx.getSource().sendSuccess(/*? if >=1.20 {*/() -> /*?}*/Component.literal("No networks found!").withStyle(ChatFormatting.RED), false);
                     } else {
                         MutableComponent response = Component.literal("Networks:\n");
                         networks.all().forEach(network -> {
@@ -55,7 +55,7 @@ public class TranspoCommands {
                                             .append(Component.literal(network.getName())
                                                     .withStyle(ChatFormatting.GREEN)).append("\n"));
                         });
-                        ctx.getSource().sendSuccess(() -> response, false);
+                        ctx.getSource().sendSuccess(/*? if >=1.20 {*/() -> /*?}*/response, false);
                     }
                     return 1;
                 }));

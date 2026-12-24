@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.portal;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
@@ -127,7 +128,7 @@ public final class PortalSystem {
         portal.painted = null;
         paint(portal);
         join(level, shape);
-        level.playSound(null, BlockPos.containing(shape.center()), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1, 0.8F);
+        level.playSound(null, Vanilla.blockAt(shape.center()), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1, 0.8F);
         return true;
     }
 

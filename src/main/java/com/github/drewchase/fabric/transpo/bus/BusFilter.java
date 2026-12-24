@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -12,7 +13,7 @@ public final class BusFilter {
     private final Set<Item> items;
 
     public BusFilter(ItemStack mesh) {
-        this.mesh = mesh.copyWithCount(1);
+        this.mesh = Vanilla.single(mesh);
         this.allow = FilterMeshItem.allows(mesh);
         this.items = Set.copyOf(FilterMeshItem.items(mesh));
     }

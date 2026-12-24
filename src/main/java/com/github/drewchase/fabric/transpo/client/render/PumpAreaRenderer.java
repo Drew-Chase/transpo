@@ -103,7 +103,7 @@ public final class PumpAreaRenderer {
                 looked = hit.getBlockPos();
             } else if (client.player.getMainHandItem().getItem() instanceof BlockItem item && item.getBlock() instanceof PumpBlock pump) {
                 preview = pump;
-                previewPos = state.canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
+                previewPos = state./*? if <1.19.4 {*//*getMaterial().isReplaceable*//*?} else {*/canBeReplaced/*?}*/() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
             }
         }
         update(level, looked, Vertices.frameTime(client) / OPEN_TICKS);
@@ -141,8 +141,12 @@ public final class PumpAreaRenderer {
             //? if >=1.21 {
             /*MeshData mesh = buffer.build();
             if (mesh != null) BufferUploader.drawWithShader(mesh);
-            *///?} else
+            *///?} elif >=1.19 {
             BufferUploader.drawWithShader(buffer.end());
+            //?} else {
+            /*buffer.end();
+            BufferUploader.end(buffer);
+            *///?}
         }
         RenderSystem.polygonOffset(0F, 0F);
         RenderSystem.disablePolygonOffset();

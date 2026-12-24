@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
@@ -54,7 +55,7 @@ public final class NetworkText {
 
     static String world(String dimension) {
         ResourceLocation id = ResourceLocation.tryParse(dimension);
-        String key = id.toLanguageKey("dimension");
+        String key = Vanilla.key("dimension", id);
         return Language.getInstance().has(key) ? Language.getInstance().getOrDefault(key) : titleCase(id.getPath());
     }
 

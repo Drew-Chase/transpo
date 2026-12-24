@@ -84,7 +84,7 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
         for (int i = 0; i < 2; i++) {
             ResourceLocation model = Transpo.id("models/block/" + path + (i == 0 ? "_pull" : "_push") + ".json");
             JsonObject json = new JsonObject();
-            try (Reader reader = Minecraft.getInstance().getResourceManager().openAsReader(model)) {
+            try (Reader reader = /*? if >=1.19 {*/Minecraft.getInstance().getResourceManager().openAsReader(model)/*?} else {*//*new java.io.InputStreamReader(Minecraft.getInstance().getResourceManager().getResource(model).getInputStream(), java.nio.charset.StandardCharsets.UTF_8)*//*?}*/) {
                 json = JsonParser.parseReader(reader).getAsJsonObject();
             } catch (IOException | RuntimeException e) {
                 Transpo.LOGGER.warn("Could not read the bus model {}", model, e);

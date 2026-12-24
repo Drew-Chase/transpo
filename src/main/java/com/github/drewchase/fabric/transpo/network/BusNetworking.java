@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import net.minecraft.world.phys.Vec3;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusFilter;
@@ -105,7 +106,7 @@ public final class BusNetworking {
 
     private static @Nullable TransferBusBlock held(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        if (player.isSpectator() || !player.mayBuild() || player.getEyePosition().distanceToSqr(pos.getCenter()) > REACH_SQUARED || !level.isLoaded(pos)) return null;
+        if (player.isSpectator() || !player.mayBuild() || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > REACH_SQUARED || !level.isLoaded(pos)) return null;
         if (!(player.getMainHandItem().getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock block)) return null;
         if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus) || bus.kind() != block.kind() || bus.tier() == block.tier()) return null;
         return block;

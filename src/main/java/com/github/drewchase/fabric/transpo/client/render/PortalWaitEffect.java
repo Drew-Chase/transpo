@@ -48,6 +48,9 @@ public final class PortalWaitEffect {
             if (!(client.screen instanceof ReceivingLevelScreen)) fade--;
         }
         if (total > 0) intensity = Math.max(intensity, Math.min(1, (float) ++elapsed / total));
+        //? if >=1.20 {
         player.spinningEffectIntensity = Math.max(player.spinningEffectIntensity, intensity);
+        //?} else
+        /*player.portalTime = Math.max(player.portalTime, intensity);*/
     }
 }

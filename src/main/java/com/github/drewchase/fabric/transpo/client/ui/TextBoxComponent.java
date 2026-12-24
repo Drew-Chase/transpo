@@ -17,6 +17,8 @@ public class TextBoxComponent extends BaseComponent {
 
     private final EditBox box = new EditBox(Minecraft.getInstance().font, 0, 0, 0, HEIGHT, Component.empty());
     private @Nullable Runnable onEnter;
+    //? if <1.19.4
+    /*private @Nullable Component hint;*/
     private long lastTick = Util.getMillis();
 
     protected TextBoxComponent(Sizing horizontal) {
@@ -33,7 +35,10 @@ public class TextBoxComponent extends BaseComponent {
     }
 
     public void setHint(Component hint) {
+        //? if >=1.19.4 {
         box.setHint(hint);
+        //?} else
+        /*this.hint = hint;*/
     }
 
     public void setMaxLength(int length) {
@@ -60,8 +65,13 @@ public class TextBoxComponent extends BaseComponent {
     @Override
     void place(int x, int y) {
         super.place(x, y);
+        //? if >=1.19.3 {
         box.setX(x);
         box.setY(y);
+        //?} else {
+        /*box.x = x;
+        box.y = y;
+        *///?}
         box.setWidth(width);
     }
 
@@ -70,7 +80,9 @@ public class TextBoxComponent extends BaseComponent {
         // The blinking cursor counts ticks.
         //? if <1.20.2
         for (long now = Util.getMillis(); now - lastTick >= 50; lastTick += 50) box.tick();
-        box.render(canvas.graphics(), mouseX, mouseY, 0);
+        box.render(canvas.graphics()/*? if <1.20 {*//*.pose()*//*?}*/, mouseX, mouseY, 0);
+        //? if <1.19.4
+        /*if (hint != null && !box.isFocused() && box.getValue().isEmpty()) canvas.drawString(Minecraft.getInstance().font, hint, x + 4, y + (HEIGHT - 8) / 2, 0xE0E0E0, true);*/
     }
 
     @Override
@@ -104,6 +116,6 @@ public class TextBoxComponent extends BaseComponent {
 
     @Override
     protected void onFocus(boolean focused) {
-        box.setFocused(focused);
+        box./*? if >=1.19.4 {*/setFocused/*?} else {*//*setFocus*//*?}*/(focused);
     }
 }

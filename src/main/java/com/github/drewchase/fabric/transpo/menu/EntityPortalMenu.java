@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import net.minecraft.world.phys.Vec3;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
@@ -36,7 +37,7 @@ public class EntityPortalMenu extends NetworkControllerMenu {
     /** {@code clicked} is the part of the frame the player uses, which can be far from the controller. */
     public EntityPortalMenu(int syncId, EntityPortalControllerBlockEntity controller, Portal portal, BlockPos clicked) {
         super(TranspoRegistries.ENTITY_PORTAL_MENU, syncId, controller, TYPES, 0, false, player -> !controller.isRemoved() && portal.shape() != null
-                && player.level() == controller.getLevel() && player.distanceToSqr(clicked.getCenter()) <= REACH_SQUARED && portal.canUse(player));
+                && player.level() == controller.getLevel() && player.distanceToSqr(Vec3.atCenterOf(clicked)) <= REACH_SQUARED && portal.canUse(player));
         this.portal = portal;
     }
 

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
+import net.minecraft.client.Minecraft;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -11,7 +12,10 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+//? if >=1.19.4 {
 import net.minecraft.world.item.ItemDisplayContext;
+//?} else
+/*import net.minecraft.client.renderer.block.model.ItemTransforms;*/
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -27,7 +31,7 @@ public class NetworkControllerRenderer implements BlockEntityRenderer<NetworkCon
     private final ItemRenderer itemRenderer;
 
     public NetworkControllerRenderer(BlockEntityRendererProvider.Context context) {
-        this.itemRenderer = context.getItemRenderer();
+        this.itemRenderer = Minecraft.getInstance().getItemRenderer();
     }
 
     @Override
@@ -49,8 +53,10 @@ public class NetworkControllerRenderer implements BlockEntityRenderer<NetworkCon
         poseStack.mulPose(Axis.YP.rotationDegrees(time * SPIN_DEGREES_PER_TICK));
         poseStack.scale(SCALE, SCALE, SCALE);
         // Full bright: the core is lit by the network, not the world.
-        itemRenderer.renderStatic(stack, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                poseStack, buffers, level, (int) seed);
+        //? if >=1.19.4 {
+        itemRenderer.renderStatic(stack, ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, level, (int) seed);
+        //?} else
+        /*itemRenderer.renderStatic(stack, ItemTransforms.TransformType.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, buffers, (int) seed);*/
         poseStack.popPose();
     }
 }

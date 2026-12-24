@@ -18,7 +18,7 @@ public final class ForgeMod {
     public ForgeMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
     //?}
-        bus.addListener(Registrar::fill);
+        Registrar.listen(bus);
         //? if neoforge && >=1.20.3
         /*StorageLookups.listen(bus);*/
         //? if neoforge && >=1.20.5

@@ -4,16 +4,16 @@ import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
+import com.github.drewchase.fabric.transpo.compat.ModScreen;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** A screen with item slots, on a background that comes from vanilla textures. */
 @ClientOnly
-public abstract class SlotScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
+public abstract class SlotScreen<M extends AbstractContainerMenu> extends ModScreen<M> {
     private UiRoot ui;
 
     protected SlotScreen(M menu, Inventory inventory, Component title) {

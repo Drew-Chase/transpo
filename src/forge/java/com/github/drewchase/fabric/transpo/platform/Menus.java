@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.platform;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+//? if >=1.19.4
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -23,7 +24,7 @@ public final class Menus {
     }
 
     public static <M extends AbstractContainerMenu> MenuType<M> plain(BiFunction<Integer, Inventory, M> client) {
-        return new MenuType<>(client::apply, FeatureFlags.VANILLA_SET);
+        return new MenuType<>(client::apply/*? if >=1.19.4 {*/, FeatureFlags.VANILLA_SET/*?}*/);
     }
 
     /** Does nothing on a client, which hears from the server. */

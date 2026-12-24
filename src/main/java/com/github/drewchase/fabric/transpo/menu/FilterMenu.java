@@ -44,7 +44,7 @@ public class FilterMenu extends AbstractContainerMenu {
     }
 
     private void set(int slot, ItemStack stack) {
-        if (!stack.isEmpty() && entries.hasAnyMatching(entry -> entry.is(stack.getItem()))) return;
+        for (int i = 0; i < entries.getContainerSize(); i++) if (!stack.isEmpty() && entries.getItem(i).is(stack.getItem())) return;
         entries.setItem(slot, stack.isEmpty() ? ItemStack.EMPTY : new ItemStack(stack.getItem()));
         save();
     }

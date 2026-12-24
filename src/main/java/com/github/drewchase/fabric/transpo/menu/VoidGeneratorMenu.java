@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.ItemKey;
@@ -74,7 +75,7 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) return ItemStack.EMPTY;
         ItemStack moved = stack.copy();
         if (index == 0 ? !moveItemStackTo(stack, 1, slots.size(), true) : !moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        if (stack.isEmpty()) slot./*? if >=1.19.4 {*/setByPlayer/*?} else {*//*set*//*?}*/(ItemStack.EMPTY);
         else slot.setChanged();
         return moved;
     }
@@ -87,7 +88,7 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(@NotNull Player player) {
-        return generator == null || Container.stillValidBlockEntity(generator, player);
+        return generator == null || Vanilla.inReach(generator, player);
     }
 
     private record ServerData(VoidGeneratorBlockEntity generator) implements ContainerData {

@@ -25,7 +25,7 @@ public final class ClientEvents {
     }
 
     public static void hud(Consumer<Canvas> listener) {
-        HudRenderCallback.EVENT.register((graphics, partialTick) -> listener.accept(new Canvas(graphics)));
+        HudRenderCallback.EVENT.register((graphics, partialTick) -> listener.accept(new Canvas(/*? if >=1.20 {*/graphics/*?} else {*//*new com.github.drewchase.fabric.transpo.compat.GuiGraphics(graphics)*//*?}*/)));
     }
 
     /** After water and other translucent blocks. */

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -19,7 +20,7 @@ import java.util.function.Predicate;
 /** Opens the network screen for a block, or for a handheld when {@code target} is null. */
 public record NetworkMenuFactory(@Nullable NetworkLinked target, List<TransferType> types, long batteryCapacity, Component title, Predicate<Player> valid) implements DataMenuProvider {
     public static <T extends BlockEntity & NetworkLinked> NetworkMenuFactory block(T target, List<TransferType> types, long batteryCapacity, Component title) {
-        return new NetworkMenuFactory(target, types, batteryCapacity, title, player -> Container.stillValidBlockEntity(target, player));
+        return new NetworkMenuFactory(target, types, batteryCapacity, title, player -> Vanilla.inReach(target, player));
     }
 
     @Override

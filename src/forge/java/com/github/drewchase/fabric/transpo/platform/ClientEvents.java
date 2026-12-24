@@ -6,7 +6,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.client.event.InputEvent;
+//? if >=1.19 {
 import net.minecraftforge.client.event.RenderGuiEvent;
+//?} else
+/*import net.minecraftforge.client.event.RenderGameOverlayEvent;*/
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 //? if neoforge && >=1.20.5 {
 /*import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -34,7 +37,15 @@ public final class ClientEvents {
     }
 
     public static void hud(Consumer<Canvas> listener) {
+        //? if >=1.20 {
         Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(event.getGuiGraphics())));
+        //?} elif >=1.19 {
+        /*Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(new com.github.drewchase.fabric.transpo.compat.GuiGraphics(event.getPoseStack()))));
+        *///?} else {
+        /*Events.on(RenderGameOverlayEvent.Post.class, event -> {
+            if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) listener.accept(new Canvas(new com.github.drewchase.fabric.transpo.compat.GuiGraphics(event.getMatrixStack())));
+        });
+        *///?}
     }
 
     /** After water and other translucent blocks. */
