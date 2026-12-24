@@ -18,6 +18,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberRes
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PowerState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RemovePortalMember;
@@ -72,6 +73,7 @@ public final class PortalNetworking {
         handle(SetPortalColor.class, (packet, portal) -> portal.setColor(packet.color().orElse(null)));
         ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalPeers.class);
         ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalWait.class);
+        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalTrip.class);
         handle(SetRouting.class, (packet, portal) -> portal.setRouting(packet.routing()));
         handle(SetPortalTimes.class, (packet, portal) -> portal.setTimes(packet.delay(), packet.cooldown()));
         ControllerNetworking.handle(RenamePortal.class, PortalNetworking::rename);

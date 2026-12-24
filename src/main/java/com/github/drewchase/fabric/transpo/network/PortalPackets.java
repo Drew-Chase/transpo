@@ -52,6 +52,10 @@ public final class PortalPackets {
     public record PortalWait(int ticks) {
     }
 
+    /** A portal takes the player to the other end now. */
+    public record PortalTrip() {
+    }
+
     public record PortalMemberResult(String name, MemberResult result) {
     }
 

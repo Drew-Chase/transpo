@@ -15,6 +15,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -42,6 +43,7 @@ public final class ControllerClientNetworking {
         handlePortal(Destinations.class, EntityPortalScreen::showDestinations);
         handlePortal(PortalPeers.class, EntityPortalScreen::showPeers);
         CHANNEL.registerClientbound(PortalWait.class, (packet, access) -> PortalWaitEffect.show(packet.ticks()));
+        CHANNEL.registerClientbound(PortalTrip.class, (packet, access) -> PortalWaitEffect.arrive());
         handlePortal(PortalMemberResult.class, EntityPortalScreen::showMemberResult);
     }
 

@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
@@ -194,7 +195,7 @@ public final class PortalTravel {
         // Only an exit asks where someone came from.
         if (route.toExit) for (Entity member : route.party) PortalIndex.get(server).remember(member, route.to.controller(), from.controller());
         record(route.network, from, route.to, route.party);
-        players(root).forEach(player -> showWait(player, 0));
+        players(root).forEach(player -> ControllerNetworking.CHANNEL.serverHandle(player).send(new PortalTrip()));
         if (from.cooldown() > 0) for (Entity member : route.party) cooldowns.put(member.getUUID(), server.getTickCount() + from.cooldown() * SECOND);
         move(route.party, from.shape(), (ServerLevel) root.level(), route.to, route.destination);
         return Result.DONE;
