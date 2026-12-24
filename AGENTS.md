@@ -111,8 +111,14 @@ Current state (update this as features land):
   look. Portals side by side share frame blocks, which `PortalIndex` gives to one of them.
 - A destination is a network of `TransferType.ENTITY`: Output is its one exit, Input an entrance. `BusSystem` and buses ignore
   this type. Walking into the exit leads back to the entrance last used.
+- That is `Routing.SHARED`. With `Routing.PICKED`, set per portal, a portal leads to one picked portal of the same
+  destination, one way. `PortalSystem.picked` checks that the target still exists and shares the destination.
 - `PortalTravel` moves travelers at the end of the tick, never inside `entityInside`. It waits for the arrival chunk behind a
-  ticket and takes the energy only once it is loaded. Arrivals must step out before they travel again. `canChangeDimensions` is
+  ticket and takes the energy only once it is loaded. Travelers
+  first wait inside for `Portal.delay()` seconds, and after a trip every portal refuses them for the `cooldown()` of the one they
+  used (defaults 2 and 5, set per portal). The wait is tracked by bounding box, because still players and items do not call
+  `entityInside` every tick. `client/render/PortalWaitEffect` shows it as nether portal waves. Arrivals must also step out before
+  they travel again. `canChangeDimensions` is
   false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
 - `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
