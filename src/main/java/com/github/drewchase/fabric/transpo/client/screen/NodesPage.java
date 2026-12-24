@@ -25,6 +25,7 @@ import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -277,7 +278,7 @@ public final class NodesPage extends NetworkPage {
 
         @Override
         public boolean onMouseDown(double mouseX, double mouseY, int button) {
-            if (button != 0) return false;
+            if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
             if (mouseX >= listWidth - 8) {
                 scroll.grab(mouseY - 2);
                 return true;

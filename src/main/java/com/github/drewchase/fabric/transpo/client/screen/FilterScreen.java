@@ -23,8 +23,7 @@ public class FilterScreen extends SlotScreen<FilterMenu> {
     private boolean allow;
 
     public FilterScreen(FilterMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageHeight = TOP + BOTTOM;
+        super(menu, inventory, title, 176, TOP + BOTTOM);
         inventoryLabelY = imageHeight - 94;
     }
 
@@ -41,7 +40,7 @@ public class FilterScreen extends SlotScreen<FilterMenu> {
         allow = menu.allow();
         String key = "screen.transpo.filter." + (allow ? "allow" : "block");
         mode.setMessage(Component.translatable(key).withStyle(allow ? ChatFormatting.GREEN : ChatFormatting.RED));
-        mode.tooltip(minecraft.font.getSplitter().splitLines(Component.translatable(key + ".desc"), 170, Style.EMPTY).stream().<Component>map(line -> Component.literal(line.getString())).toList());
+        mode.tooltip(minecraft.font.getSplitter().splitLines(Component.translatable(key + ".desc"), 170, Style.EMPTY).stream().<Component>map(line -> Component.literal(line.getString(/*? if >=26.4 {*//*Integer.MAX_VALUE*//*?}*/))).toList());
     }
 
     @Override

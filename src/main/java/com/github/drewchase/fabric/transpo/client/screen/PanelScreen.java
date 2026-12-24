@@ -11,11 +11,11 @@ import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
 import com.github.drewchase.fabric.transpo.compat.ModScreen;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import org.lwjgl.glfw.GLFW;
 
 /** A screen without item slots, made of components, with dialogs on top. Input goes to the open dialog first. */
 @ClientOnly
@@ -25,6 +25,10 @@ public abstract class PanelScreen<M extends AbstractContainerMenu> extends ModSc
 
     protected PanelScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+    }
+
+    protected PanelScreen(M menu, Inventory inventory, Component title, int panelWidth, int panelHeight) {
+        super(menu, inventory, title, panelWidth, panelHeight);
     }
 
     /** Adds the components. Called once, when the screen opens. */
@@ -74,7 +78,7 @@ public abstract class PanelScreen<M extends AbstractContainerMenu> extends ModSc
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (dialogs.keyPressed(key, scanCode, modifiers)) return true;
-        if (key == GLFW.GLFW_KEY_ESCAPE) return super.keyPressed(key, scanCode, modifiers);
+        if (key == InputConstants.KEY_ESCAPE) return super.keyPressed(key, scanCode, modifiers);
         // While typing, the inventory key is a letter and must not close the screen.
         return ui.keyPressed(key, scanCode, modifiers) || ui.focused() instanceof TextBoxComponent || super.keyPressed(key, scanCode, modifiers);
     }

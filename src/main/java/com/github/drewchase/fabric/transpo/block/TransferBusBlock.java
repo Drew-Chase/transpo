@@ -160,7 +160,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.defaultFluidState() : super.getFluidState(state);
     }
 
     @Override

@@ -60,7 +60,7 @@ public final class Canvas {
     }
 
     public void drawString(Font font, String text, int x, int y, int color, boolean shadow) {
-        graphics.drawString(font, text, x, y, opaque(color), shadow);
+        graphics./*? if >=26.1 {*//*text*//*?} else {*/drawString/*?}*/(font, text, x, y, opaque(color), shadow);
     }
 
     public void drawString(Font font, Component text, int x, int y, int color, boolean shadow) {
@@ -68,7 +68,7 @@ public final class Canvas {
     }
 
     public void drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
-        graphics.drawString(font, text, x, y, opaque(color), shadow);
+        graphics./*? if >=26.1 {*//*text*//*?} else {*/drawString/*?}*/(font, text, x, y, opaque(color), shadow);
     }
 
     /** Centered at x, with a shadow. */
@@ -110,7 +110,7 @@ public final class Canvas {
     }
 
     public void item(ItemStack stack, int x, int y) {
-        graphics.renderFakeItem(stack, x, y);
+        graphics./*? if >=26.1 {*//*fakeItem*//*?} else {*/renderFakeItem/*?}*/(stack, x, y);
     }
 
     /** An item at another size than 16 pixels. */
@@ -119,7 +119,7 @@ public final class Canvas {
         /*graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale, scale);
-        graphics.renderFakeItem(stack, 0, 0);
+        graphics./^? if >=26.1 {^//^fakeItem^//^?} else {^/renderFakeItem/^?}^/(stack, 0, 0);
         graphics.pose().popMatrix();
         *///?} else {
         graphics.pose().pushPose();

@@ -61,7 +61,8 @@ public abstract class ConvertData extends DefaultTask {
 			Object json = new JsonSlurper().parseText(Files.readString(file));
 			switch (folder) {
 				case "recipes" -> recipe(map(json));
-				case "loot_tables" -> json = loot(json);
+				case "loot_tables" -> json = since("26.3") ? typed(loot(json)) : loot(json);
+				case "advancements" -> advancement(map(json));
 				default -> {
 				}
 			}
@@ -95,6 +96,37 @@ public abstract class ConvertData extends DefaultTask {
 		if (!(value instanceof Map<?, ?>)) return value;
 		Object tag = map(value).get("tag");
 		return tag == null ? map(value).get("item") : "#" + tag;
+	}
+
+	/** Since 26.3 an unlocked recipe is one of several. */
+	private void advancement(Map<String, Object> advancement) {
+		if (!since("26.3")) return;
+		for (Object criterion : map(advancement.get("criteria")).values()) {
+			if (!"minecraft:recipe_unlocked".equals(map(criterion).get("trigger"))) continue;
+			Map<String, Object> conditions = map(map(criterion).get("conditions"));
+			conditions.put("recipes", conditions.remove("recipe"));
+		}
+	}
+
+	/** Since 26.3 an entry has one condition and one function, and both name their kind as a type. */
+	private static Object typed(Object value) {
+		if (value instanceof List<?> list) return list.stream().map(ConvertData::typed).toList();
+		if (!(value instanceof Map<?, ?>)) return value;
+		Map<String, Object> converted = new LinkedHashMap<>();
+		map(value).forEach((key, element) -> {
+			switch (key) {
+				case "conditions" -> converted.put("condition", only(element));
+				case "functions" -> converted.put("modifier", element instanceof List<?> list && list.size() == 1 ? typed(list.get(0)) : typed(element));
+				case "condition", "function" -> converted.put("type", element);
+				default -> converted.put(key, typed(element));
+			}
+		});
+		return converted;
+	}
+
+	private static Object only(Object value) {
+		if (!(value instanceof List<?> list) || list.size() != 1) throw new IllegalArgumentException("Only one condition can be converted: " + value);
+		return typed(list.get(0));
 	}
 
 	/** What a block keeps is part of the data that {@code ModBlockEntity} gives to its item since 1.20.5. */

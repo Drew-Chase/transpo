@@ -30,7 +30,8 @@ public record NetworkMenuFactory(@Nullable NetworkLinked target, List<TransferTy
 
     @Override
     public void write(FriendlyByteBuf buffer) {
-        buffer.writeCollection(types, FriendlyByteBuf::writeEnum);
+        buffer.writeVarInt(types.size());
+        for (TransferType type : types) buffer.writeEnum(type);
         buffer.writeVarLong(batteryCapacity);
         buffer.writeBoolean(target == null);
     }

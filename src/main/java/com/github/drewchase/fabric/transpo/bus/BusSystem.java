@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkPort;
@@ -360,7 +361,7 @@ public final class BusSystem {
     }
 
     public static boolean deny(Player player) {
-        player.displayClientMessage(Component.translatable("message.transpo.private").withStyle(ChatFormatting.RED), true);
+        Vanilla.tell(player, Component.translatable("message.transpo.private").withStyle(ChatFormatting.RED));
         return false;
     }
 

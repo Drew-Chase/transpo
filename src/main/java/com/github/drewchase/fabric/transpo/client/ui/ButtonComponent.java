@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.client.ui;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -88,7 +89,7 @@ public class ButtonComponent extends BaseComponent {
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         if (!active) return false;
-        if (button != 0) return onOtherClick.click(button);
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return onOtherClick.click(button);
         press();
         return true;
     }
@@ -96,7 +97,7 @@ public class ButtonComponent extends BaseComponent {
     @Override
     public boolean onKeyPress(int key, int scanCode, int modifiers) {
         // Enter, space and the Enter of the number pad.
-        if (!active || key != 257 && key != 32 && key != 335) return false;
+        if (!active || key != InputConstants.KEY_RETURN && key != InputConstants.KEY_SPACE && key != InputConstants.KEY_NUMPADENTER) return false;
         press();
         return true;
     }

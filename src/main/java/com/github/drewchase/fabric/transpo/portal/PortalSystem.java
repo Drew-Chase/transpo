@@ -306,7 +306,7 @@ public final class PortalSystem {
         if (index.at(level.dimension(), pos) == null) partPlaced(level, pos);
         Portal portal = index.at(level.dimension(), pos);
         if (portal == null) {
-            player.displayClientMessage(PortalFinder.diagnose(level, pos).copy().withStyle(ChatFormatting.YELLOW), true);
+            Vanilla.tell(player, PortalFinder.diagnose(level, pos).copy().withStyle(ChatFormatting.YELLOW));
         } else if (!portal.canUse(player)) {
             BusSystem.deny(player);
         } else if (level.getBlockEntity(portal.controller().pos()) instanceof EntityPortalControllerBlockEntity controller) {

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import net.minecraft.world.phys.Vec3;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -100,7 +102,7 @@ public final class BusNetworking {
 
     private static void removeFilter(RemoveBusFilter packet, Viewer viewer) {
         BusFilter removed = viewer.system().setFilter(viewer.level, viewer.menu.pos(), null);
-        if (removed != null) viewer.player.getInventory().placeItemBackInInventory(removed.mesh());
+        if (removed != null) Vanilla.give(viewer.player, removed.mesh());
     }
 
     private static @Nullable TransferBusBlock held(ServerPlayer player, BlockPos pos) {
@@ -136,19 +138,20 @@ public final class BusNetworking {
         int total = 0;
         for (int count : replaced) total += count;
         if (total == 0) return;
+        Vanilla.swung(player, InteractionHand.MAIN_HAND);
         if (!creative) {
-            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), total, player.inventoryMenu.getCraftSlots());
+            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), /*? if >=26.3 {*//*false, *//*?}*/total, player.inventoryMenu.getCraftSlots());
             for (int tier = 0; tier < replaced.length; tier++) refund(player, TransferBusBlock.of(block.kind(), BusTier.byOrdinal(tier)), replaced[tier]);
         }
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1, 1);
-        player.displayClientMessage(Component.translatable(total < needed ? "message.transpo.converted.partial" : "message.transpo.converted", total, block.tier().level(), needed - total), true);
+        Vanilla.tell(player, Component.translatable(total < needed ? "message.transpo.converted.partial" : "message.transpo.converted", total, block.tier().level(), needed - total));
     }
 
     private static void refund(ServerPlayer player, Block block, int count) {
         while (count > 0) {
             ItemStack stack = new ItemStack(block, Math.min(count, new ItemStack(block.asItem()).getMaxStackSize()));
             count -= stack.getCount();
-            player.getInventory().placeItemBackInInventory(stack);
+            Vanilla.give(player, stack);
         }
     }
 

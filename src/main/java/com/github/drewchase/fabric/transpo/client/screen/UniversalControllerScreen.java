@@ -23,6 +23,7 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwo
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -286,9 +287,9 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
             ChannelState channel = channel(type);
             if (channel.restricted()) return false;
             boolean toggle = mouseX >= TOGGLE_X && mouseX < TOGGLE_X + TOGGLE_STEP + TOGGLE_WIDTH && mouseY >= TOGGLE_Y && mouseY < TOGGLE_Y + TOGGLE_HEIGHT;
-            if (button == 0 && toggle) send(type, mouseX < TOGGLE_X + TOGGLE_STEP ? ControllerMode.INPUT : ControllerMode.OUTPUT);
-            else if (button == 0 && channel.linked() != null) select(channel.linked().id());
-            else if (button == 1 && channel.linked() != null) send(new UnlinkNetwork(type));
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && toggle) send(type, mouseX < TOGGLE_X + TOGGLE_STEP ? ControllerMode.INPUT : ControllerMode.OUTPUT);
+            else if (button == InputConstants.MOUSE_BUTTON_LEFT && channel.linked() != null) select(channel.linked().id());
+            else if (button == InputConstants.MOUSE_BUTTON_RIGHT && channel.linked() != null) send(new UnlinkNetwork(type));
             else return false;
             UISounds.playButtonSound();
             return true;

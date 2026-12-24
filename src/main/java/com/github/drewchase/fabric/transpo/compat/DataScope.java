@@ -5,13 +5,12 @@ package com.github.drewchase.fabric.transpo.compat;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import com.mojang.serialization.DynamicOps;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 
 /^* Remembers the registries while something is saved or loaded. The data of items refers to them, but few of our methods need to know. *^/
 public final class DataScope {
-    private static final ThreadLocal<HolderLookup.@Nullable Provider> REGISTRIES = new ThreadLocal<>();
+    private static final ThreadLocal<HolderLookup.Provider> REGISTRIES = new ThreadLocal<>();
 
     private DataScope() {
     }

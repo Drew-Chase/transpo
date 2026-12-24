@@ -5,9 +5,9 @@ import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,9 +30,9 @@ public final class OrderButton {
         button.tooltip(tooltip());
         button.onPress(pressed -> send.accept(selected.next()));
         button.onOtherClick(mouseButton -> {
-            if (mouseButton != GLFW.GLFW_MOUSE_BUTTON_RIGHT && mouseButton != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return false;
+            if (mouseButton != InputConstants.MOUSE_BUTTON_RIGHT && mouseButton != InputConstants.MOUSE_BUTTON_MIDDLE) return false;
             UISounds.playButtonSound();
-            send.accept(mouseButton == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? selected.previous() : TransferOrder.ROUND_ROBIN);
+            send.accept(mouseButton == InputConstants.MOUSE_BUTTON_RIGHT ? selected.previous() : TransferOrder.ROUND_ROBIN);
             return true;
         });
     }

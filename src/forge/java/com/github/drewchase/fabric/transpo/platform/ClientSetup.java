@@ -5,6 +5,7 @@ import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+//? if <26.1
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -15,10 +16,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-//? if neoforge && >=1.20.5
+//? if neoforge && >=1.20.5 && <26.4
 /*import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;*/
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+//? if >=26.4 {
+/*import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.RegisterEvent;
+*///?}
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,9 +37,15 @@ import java.util.function.ToIntFunction;
 @ClientOnly
 public final class ClientSetup {
     private static final List<Runnable> SETUP = new ArrayList<>();
+    //? if >=26.4 {
+    /*// Screens and renderers have registries of their own, which are filled after those of the content.
+    private static final List<Consumer<RegisterEvent>> SCREENS = new ArrayList<>();
+    private static final List<Consumer<RegisterEvent>> RENDERERS = new ArrayList<>();
+    *///?} else {
     //? if neoforge && >=1.20.5
     /*private static final List<Consumer<RegisterMenuScreensEvent>> SCREENS = new ArrayList<>();*/
     private static final List<Consumer<EntityRenderersEvent.RegisterRenderers>> RENDERERS = new ArrayList<>();
+    //?}
     private static final List<Consumer<BlockColors>> TINTS = new ArrayList<>();
 
     private ClientSetup() {
@@ -43,32 +55,60 @@ public final class ClientSetup {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> SETUP.forEach(Runnable::run)));
         //? if neoforge && >=1.21.7
         /*bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) -> event.register(com.github.drewchase.fabric.transpo.compat.Payload.TYPE, PacketTransport::received));*/
-        //? if neoforge && >=1.20.5
+        //? if >=26.4 {
+        /*bus.addListener((RegisterEvent event) -> {
+            if (event.getRegistryKey().equals(ClientRegistries.MENU_SCREEN)) SCREENS.forEach(screen -> screen.accept(event));
+            else if (event.getRegistryKey().equals(ClientRegistries.BLOCK_ENTITY_RENDERER)) RENDERERS.forEach(renderer -> renderer.accept(event));
+        });
+        *///?}
+        //? if neoforge && >=1.20.5 && <26.4
         /*bus.addListener((RegisterMenuScreensEvent event) -> SCREENS.forEach(screen -> screen.accept(event)));*/
+        //? if forge && >=26.1 {
+        /*//? if <26.4
+        EntityRenderersEvent.RegisterRenderers.BUS.addListener(event -> RENDERERS.forEach(renderer -> renderer.accept(event)));
+        RegisterColorHandlersEvent.Block.BUS.addListener(event -> TINTS.forEach(tint -> tint.accept(event.getBlockColors())));
+        *///?} else {
+        //? if <26.4
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> RENDERERS.forEach(renderer -> renderer.accept(event)));
+        //? if neoforge && >=26.1 {
+        /*bus.addListener((RegisterColorHandlersEvent.BlockTintSources event) -> TINTS.forEach(tint -> tint.accept(event.getBlockColors())));
+        *///?} else
         bus.addListener((RegisterColorHandlersEvent.Block event) -> TINTS.forEach(tint -> tint.accept(event.getBlockColors())));
+        //?}
     }
 
     public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(MenuType<M> type, MenuScreens.ScreenConstructor<M, S> screen) {
-        //? if neoforge && >=1.20.5 {
+        //? if >=26.4 {
+        /*SCREENS.add(event -> event.register(ClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(type), () -> screen));
+        *///?} elif neoforge && >=1.20.5 {
         /*SCREENS.add(event -> event.register(type, screen));
         *///?} else
         SETUP.add(() -> MenuScreens.register(type, screen));
     }
 
     public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, Function<BlockEntityRendererProvider.Context, BlockDrawer<B>> renderer) {
+        //? if >=26.4 {
+        /*BlockEntityRendererProvider<B, BlockDrawer.State<B>> provider = renderer::apply;
+        RENDERERS.add(event -> event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type), () -> provider));
+        *///?} else
         RENDERERS.add(event -> event.registerBlockEntityRenderer(type, renderer::apply));
     }
 
+    /** Since 26.1 the textures decide this. */
     @SuppressWarnings("removal")
     public static void translucent(Collection<Block> blocks) {
+        //? if <26.1 {
         SETUP.add(() -> {
             for (Block block : blocks) ItemBlockRenderTypes.setRenderLayer(block, /*? if >=1.21.6 {*//*net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT*//*?} else {*/net.minecraft.client.renderer.RenderType.translucent()/*?}*/);
         });
+        //?}
     }
 
-    /** Colors the tinted faces of a block's model. */
+    /** Colors the tinted faces of a block's model. The color needs no alpha. */
     public static void tint(Block block, ToIntFunction<BlockState> color) {
+        //? if >=26.1 {
+        /*TINTS.add(colors -> colors.register(java.util.List.of(state -> 0xFF000000 | color.applyAsInt(state)), block));
+        *///?} else
         TINTS.add(colors -> colors.register((state, level, pos, index) -> color.applyAsInt(state), block));
     }
 }

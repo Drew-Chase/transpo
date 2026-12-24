@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.ModItem;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
@@ -50,7 +51,7 @@ public class WrenchItem extends ModItem {
             BusSystem.deny(player);
             return InteractionResult.FAIL;
         }
-        player.displayClientMessage(((TransferBusBlock) state.getBlock()).cycle(server, pos, state, context.getClickLocation(), context.getClickedFace()), true);
+        Vanilla.tell(player, ((TransferBusBlock) state.getBlock()).cycle(server, pos, state, context.getClickLocation(), context.getClickedFace()));
         return InteractionResult.CONSUME;
     }
 
@@ -66,7 +67,7 @@ public class WrenchItem extends ModItem {
         if (!level.removeBlock(pos, false)) return false;
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
         Events.broken(level, player, pos, state, blockEntity);
-        for (ItemStack drop : drops) player.getInventory().placeItemBackInInventory(drop);
+        for (ItemStack drop : drops) Vanilla.give(player, drop);
         return true;
     }
 

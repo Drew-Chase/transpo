@@ -26,6 +26,9 @@ final class FluidUnits {
         /*return new FluidStack(fluid.getFluid().builtInRegistryHolder(), amount, ItemData.raw(fluid.data()));
         *///?} elif >=1.20.5 {
         /*// Fluids still carry NBT on Forge. As a component, it is custom data.
+        //? if >=26.1 {
+        /^CustomData data = ItemData.raw(fluid.data()).get(net.minecraft.core.component.DataComponentMap.EMPTY, DataComponents.CUSTOM_DATA);
+        ^///?} else
         CustomData data = ItemData.raw(fluid.data()).get(DataComponents.CUSTOM_DATA) instanceof java.util.Optional<? extends CustomData> custom ? custom.orElse(null) : null;
         return new FluidStack(fluid.getFluid(), amount, data == null ? null : data.copyTag());
         *///?} else {

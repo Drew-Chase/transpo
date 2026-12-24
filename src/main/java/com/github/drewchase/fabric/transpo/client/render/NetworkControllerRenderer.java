@@ -37,7 +37,7 @@ public class NetworkControllerRenderer extends BlockDrawer<NetworkControllerBloc
         poseStack.pushPose();
         // The GROUND transform lifts flat items 2px and halves them, so this centres the item at y = 8px.
         poseStack.translate(0.5F, 0.375F + Mth.sin(time * 0.1F) * BOB_AMPLITUDE, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(time * SPIN_DEGREES_PER_TICK));
+        poseStack.mulPose(/*? if >=26.3 {*//*new org.joml.Matrix4f().rotation(*//*?}*/Axis.YP.rotationDegrees(time * SPIN_DEGREES_PER_TICK)/*? if >=26.3 {*//*)*//*?}*/);
         poseStack.scale(SCALE, SCALE, SCALE);
         // Full bright: the core is lit by the network, not the world.
         shapes.item(poseStack, stack, level, LightTexture.FULL_BRIGHT, (int) seed);

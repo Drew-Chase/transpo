@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.compat.ModSlot;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
@@ -36,8 +37,8 @@ public class FilterMenu extends AbstractContainerMenu {
         blocking.set(FilterMeshItem.allows(mesh) ? 0 : 1);
         addDataSlot(blocking);
         for (int i = 0; i < SIZE; i++) addSlot(new EntrySlot(entries, i, 8 + i % 9 * 18, 18 + i / 9 * 18));
-        for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, 8 + i % 9 * 18, 85 + i / 9 * 18));
-        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, 8 + i * 18, 143));
+        for (int i = 0; i < 27; i++) addSlot(new ModSlot(inventory, i + 9, 8 + i % 9 * 18, 85 + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new ModSlot(inventory, i, 8 + i * 18, 143));
     }
 
     public boolean allow() {
@@ -100,7 +101,7 @@ public class FilterMenu extends AbstractContainerMenu {
         return player.getItemInHand(hand).getItem() instanceof FilterMeshItem;
     }
 
-    private static final class EntrySlot extends Slot {
+    private static final class EntrySlot extends ModSlot {
         private EntrySlot(SimpleContainer container, int index, int x, int y) {
             super(container, index, x, y);
         }

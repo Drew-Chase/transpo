@@ -20,6 +20,10 @@ public abstract class SlotScreen<M extends AbstractContainerMenu> extends ModScr
         super(menu, inventory, title);
     }
 
+    protected SlotScreen(M menu, Inventory inventory, Component title, int panelWidth, int panelHeight) {
+        super(menu, inventory, title, panelWidth, panelHeight);
+    }
+
     /** Draws what is behind the slots. */
     protected abstract void drawBackground(Canvas canvas);
 
@@ -45,6 +49,7 @@ public abstract class SlotScreen<M extends AbstractContainerMenu> extends ModScr
         //? if <1.20.2
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, delta);
+        //? if <26.1
         renderTooltip(graphics, mouseX, mouseY);
         Canvas canvas = new Canvas(graphics);
         ui.drawTooltip(canvas, mouseX, mouseY);

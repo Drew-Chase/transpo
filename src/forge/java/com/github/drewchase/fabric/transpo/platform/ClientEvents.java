@@ -6,7 +6,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.client.event.InputEvent;
-//? if >=1.19 && !(forge && >=1.20.5) {
+//? if neoforge && >=26.4 {
+/*import net.neoforged.neoforge.client.event.RenderHudEvent;
+*///?} elif >=1.19 && !(forge && >=1.20.5) {
 import net.minecraftforge.client.event.RenderGuiEvent;
 //?} elif <1.19
 /*import net.minecraftforge.client.event.RenderGameOverlayEvent;*/
@@ -45,6 +47,8 @@ public final class ClientEvents {
     public static void hud(Consumer<Canvas> listener) {
         //? if forge && >=1.20.5 {
         /*HUD.add(listener);
+        *///?} elif neoforge && >=26.4 {
+        /*Events.on(RenderHudEvent.Post.class, event -> listener.accept(new Canvas(event.getGuiGraphics())));
         *///?} elif >=1.20 {
         Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(event.getGuiGraphics())));
         //?} elif >=1.19 {
@@ -60,6 +64,9 @@ public final class ClientEvents {
     public static void afterTranslucent(WorldRenderListener listener) {
         //? if forge && >=1.21.2 {
         /*com.github.drewchase.fabric.transpo.client.render.WorldDrawing.add(listener);
+        *///?} elif neoforge && >=26.3 {
+        /*// The only stage after the water at which the game has finished its own drawing, and it has taken back the view by then.
+        Events.on(RenderLevelStageEvent.AfterLevel.class, event -> listener.render(new org.joml.Matrix4f(event.getModelViewMatrix()), event.getLevelRenderState().cameraRenderState.pos, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
         *///?} elif neoforge && >=1.21.6 {
         /*Events.on(RenderLevelStageEvent.AfterTranslucentBlocks.class, event -> listener.render(event.getPoseStack().last().pose(), /^? if >=1.21.9 {^//^event.getLevelRenderState().cameraRenderState.pos, Minecraft.getInstance().getDeltaTracker()^//^?} else {^/event.getCamera().getPosition(), event.getPartialTick()/^?}^/.getGameTimeDeltaPartialTick(true)));
         *///?} else {
@@ -72,9 +79,12 @@ public final class ClientEvents {
 
     /** A click on a block. Anything but {@link InteractionResult#PASS} stops it, and the server does not hear of it. */
     public static void useBlock(BlockUseListener listener) {
+        //? if forge && >=26.3 {
+        /*Events.cancel(InputEvent.InteractionKeyMappingTriggered.UseItem.class, event -> {
+        *///?} else
         Events.cancel(InputEvent.InteractionKeyMappingTriggered.class, event -> {
             Minecraft client = Minecraft.getInstance();
-            if (!event.isUseItem() || client.player == null || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return false;
+            if (/*? if !forge || <26.3 {*/!event.isUseItem() || /*?}*/client.player == null || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return false;
             if (listener.use(client.player, client.player.level(), event.getHand(), hit) == InteractionResult.PASS) return false;
             event.setSwingHand(false);
             return true;

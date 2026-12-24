@@ -47,7 +47,7 @@ final class FabricStorages {
 
         @Override
         public ItemKey key(ItemVariant variant) {
-            return ItemKey.of(variant.getItem(), ItemData.of(variant./*? if >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
+            return ItemKey.of(variant.getItem(), ItemData.of(variant./*? if >=26.1 {*//*getComponentsPatch*//*?} elif >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
         }
 
         /** Fills up existing stacks first, as a hopper does. */
@@ -78,7 +78,7 @@ final class FabricStorages {
 
         @Override
         public FluidKey key(FluidVariant variant) {
-            return FluidKey.of(variant.getFluid(), ItemData.of(variant./*? if >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
+            return FluidKey.of(variant.getFluid(), ItemData.of(variant./*? if >=26.1 {*//*getComponentsPatch*//*?} elif >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
         }
     }
 

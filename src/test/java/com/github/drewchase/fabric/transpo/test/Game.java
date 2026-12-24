@@ -171,8 +171,8 @@ final class Game {
         server.getPlayerList().placeNewPlayer(connection, player/*? if >=1.20.5 {*//*, CommonListenerCookie.createInitial(player.getGameProfile(), false)*//*?} elif >=1.20.2 {*//*, CommonListenerCookie.createInitial(player.getGameProfile())*//*?}*/);
     }
 
-    static ShapedRecipe recipe(MinecraftServer server, String id) {
-        return (ShapedRecipe) server.getRecipeManager().byKey(/*? if >=1.21.2 {*//*net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id(id))*//*?} else {*/id(id)/*?}*/)/*? if >=1.20.2 {*//*.map(RecipeHolder::value)*//*?}*/.orElse(null);
+    static CraftingRecipe recipe(MinecraftServer server, String id) {
+        return (CraftingRecipe) server.getRecipeManager().byKey(/*? if >=1.21.2 {*//*net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id(id))*//*?} else {*/id(id)/*?}*/)/*? if >=1.20.2 {*//*.map(RecipeHolder::value)*//*?}*/.orElse(null);
     }
 
     static List<CraftingRecipe> matching(ServerLevel level, CraftingContainer grid) {
@@ -187,15 +187,41 @@ final class Game {
     }
 
     /** What fits in each place of a recipe, in order. Empty for a place that stays empty. */
-    static List<List<ItemStack>> ingredients(ShapedRecipe recipe) {
+    static List<List<ItemStack>> ingredients(CraftingRecipe crafting, ServerLevel level) {
+        //? if >=26.1 {
+        /*var context = net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(level);
+        return ((net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay) crafting.display().get(0)).ingredients().stream().map(place -> place.resolveForStacks(context)).toList();
+        *///?} else {
+        ShapedRecipe recipe = (ShapedRecipe) crafting;
         //? if >=1.21.2 {
         /*return recipe.getIngredients().stream().map(place -> place.map(ingredient -> ingredient.items()/^? if >=1.21.4 {^//^.toList()^//^?}^/.stream().map(ItemStack::new).toList()).orElse(List.of())).toList();
         *///?} else
         return recipe.getIngredients().stream().map(ingredient -> List.of(ingredient.getItems())).toList();
+        //?}
+    }
+
+    static int width(CraftingRecipe recipe) {
+        //? if >=26.1 {
+        /*return ((net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay) recipe.display().get(0)).width();
+        *///?} else
+        return ((ShapedRecipe) recipe).getWidth();
     }
 
     static <E extends Entity> E create(EntityType<E> type, ServerLevel level) {
         return type.create(level/*? if >=1.21.2 {*//*, net.minecraft.world.entity.EntitySpawnReason.COMMAND*//*?}*/);
+    }
+
+    static java.util.List<net.minecraft.world.item.ItemStack> drops(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+        return net.minecraft.world.level.block.Block.getDrops(state, level, pos, blockEntity, null, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    static net.minecraft.world.level.material.FluidState flowingWater() {
+        return net.minecraft.world.level.material.Fluids./*? if >=26.4 {*//*WATER.getFlowing(4)*//*?} else {*/FLOWING_WATER.getFlowing(4, false)/*?}*/;
+    }
+
+    /** Nothing can hurt it. */
+    static void protect(Entity entity) {
+        entity./*? if >=26.3 {*//*setPermanentlyInvulnerable*//*?} else {*/setInvulnerable/*?}*/(true);
     }
 
     static void teleport(ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
@@ -220,30 +246,35 @@ final class Game {
     }
 
     static ItemStack craft(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
-        return recipe.assemble(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*//*? if >=1.19.4 {*/, level.registryAccess()/*?}*/);
+        return recipe.assemble(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*//*? if >=1.19.4 && <26.1 {*/, level.registryAccess()/*?}*/);
     }
 
     /** The recipe as a client receives it. */
-    static ShapedRecipe sent(ShapedRecipe recipe, MinecraftServer server) {
+    static CraftingRecipe sent(CraftingRecipe recipe, MinecraftServer server) {
         //? if forge && >=1.21.2 {
         /*// This Forge cannot write empty places, and Minecraft no longer sends recipes.
         return recipe;
         *///?} elif >=1.20.5 {
         /*RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
         Recipe.STREAM_CODEC.encode(buffer, recipe);
-        return (ShapedRecipe) Recipe.STREAM_CODEC.decode(buffer);
+        return (CraftingRecipe) Recipe.STREAM_CODEC.decode(buffer);
         *///?} elif >=1.20.2 {
         /*FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         new ClientboundUpdateRecipesPacket(List.of(new RecipeHolder<>(id("transpo:sent"), recipe))).write(buffer);
-        return (ShapedRecipe) new ClientboundUpdateRecipesPacket(buffer).getRecipes().get(0).value();
+        return (CraftingRecipe) new ClientboundUpdateRecipesPacket(buffer).getRecipes().get(0).value();
         *///?} else {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         ClientboundUpdateRecipesPacket.toNetwork(buffer, recipe);
-        return (ShapedRecipe) ClientboundUpdateRecipesPacket.fromNetwork(buffer);
+        return (CraftingRecipe) ClientboundUpdateRecipesPacket.fromNetwork(buffer);
         //?}
     }
 
-    static void rule(MinecraftServer server, String rule, boolean value) {
+    /** Takes the names of 1.20.1. */
+    static void rule(MinecraftServer server, String name, boolean value) {
+        //? if >=1.21.11 {
+        /*String rule = java.util.Map.of("doMobSpawning", "spawn_mobs", "doTileDrops", "block_drops").get(name);
+        *///?} else
+        String rule = name;
         server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
     }
 

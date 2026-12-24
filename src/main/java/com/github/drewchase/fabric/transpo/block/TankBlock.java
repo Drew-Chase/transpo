@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
@@ -110,7 +111,7 @@ public class TankBlock extends ModBlock implements EntityBlock {
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof TankBlockEntity tank)) return InteractionResult.SUCCESS;
         TankGroup group = tank.group();
         if (container) FluidContainers.use(group, player, hand);
-        else player.displayClientMessage(describe(group.getResource(), group.getAmount(), group.getCapacity()), true);
+        else Vanilla.tell(player, describe(group.getResource(), group.getAmount(), group.getCapacity()));
         return InteractionResult.CONSUME;
     }
 

@@ -81,7 +81,7 @@ public final class SavedItems {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(Transpo.MOD_ID) || !(block instanceof EntityBlock holder)) continue;
             BlockEntity blockEntity = holder.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
-            if (blockEntity != null) all.put(id.toString(), String.valueOf(BlockEntityType.getKey(blockEntity.getType())));
+            if (blockEntity != null) all.put(id.toString(), String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType())));
         }
         // Some updates run before the blocks exist.
         return all.size() == vanilla.size() ? vanilla : (blockEntities = Map.copyOf(all));

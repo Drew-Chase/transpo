@@ -15,8 +15,8 @@ public final class ForgeMod {
     //? if neoforge {
     /*public ForgeMod(IEventBus bus) {
     *///?} else {
-    public ForgeMod() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    public ForgeMod(/*? if >=26.4 {*//*FMLJavaModLoadingContext context*//*?}*/) {
+        IEventBus bus = /*? if >=26.4 {*//*context*//*?} else {*/FMLJavaModLoadingContext.get()/*?}*/.getModEventBus();
     //?}
         Registrar.listen(bus);
         //? if neoforge && >=1.20.3

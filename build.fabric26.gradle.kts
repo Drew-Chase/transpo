@@ -1,0 +1,68 @@
+// Fabric from 26.1 on, where Minecraft comes with readable names and nothing is renamed any more.
+plugins {
+	id("transpo")
+	id("net.fabricmc.fabric-loom")
+}
+
+val minecraft = sc.current.version
+fun dep(name: String) = property("deps.$name").toString()
+
+base.archivesName = "transpo-${sc.current.project}"
+
+repositories {
+	exclusiveContent {
+		forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
+		filter { includeGroup("maven.modrinth") }
+	}
+	maven("https://maven.fabricmc.net") { name = "Fabric" }
+}
+
+loom {
+	runConfigs.configureEach {
+		// Stonecutter gives each version its own folder, but dev worlds stay in one place.
+		runDir = rootProject.file("run").relativeTo(projectDir).path
+		isIdeConfigGenerated = true
+	}
+	mods {
+		register("transpo") { sourceSet(sourceSets.main.get()) }
+		register("transpo_test") { sourceSet(sourceSets.test.get()) }
+	}
+	runs {
+		named("client") {
+			programArgs("--username", "dev")
+			// Pass -PquickPlayWorld=<save name> to boot straight into a singleplayer world in run/saves/.
+			providers.gradleProperty("quickPlayWorld").orNull?.let { programArgs("--quickPlaySingleplayer", it) }
+		}
+	}
+}
+
+/** Mods that run next to Transpo on the test server. */
+val testMods by configurations.creating {
+	exclude("net.fabricmc", "fabric-loader")
+}
+
+dependencies {
+	minecraft("com.mojang:minecraft:$minecraft")
+	implementation("net.fabricmc:fabric-loader:${dep("fabric_loader")}")
+	implementation("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
+	implementation("teamreborn:energy:${dep("energy")}")
+	include("teamreborn:energy:${dep("energy")}")
+
+	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
+	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
+		if (hasProperty("deps.$name")) localRuntime("maven.modrinth:$name:${dep(name)}")
+
+	testMods("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
+	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) testMods("maven.modrinth:$name:${dep(name)}")
+}
+
+val tested = files(tasks.jar, tasks.named("testJar"), testMods)
+tasks.withType<transpo.ServerTest>().configureEach {
+	installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/2.0.1/fabric-installer-2.0.1.jar"
+	installerArguments = "server -mcversion $minecraft -loader ${dep("fabric_loader")} -downloadMinecraft -dir @dir@"
+	mods.from(tested)
+}
+tasks.named<transpo.ClientTest>("testClient") {
+	loaderVersion = dep("fabric_loader")
+	mods.from(tested)
+}

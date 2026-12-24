@@ -38,7 +38,8 @@ public abstract class ServerTest extends DefaultTask {
 
 	private static final Pattern RESULT = Pattern.compile("RIG DONE passed=(\\d+) failed=(\\d+)");
 	private static final int TIMEOUT_MINUTES = 6;
-	private static final String SAVED = "All dimensions are saved";
+	/** Minecraft 26.1 also saves everything when it starts, so only what comes after the checks counts. */
+	private static final Pattern SAVED = Pattern.compile("RIG DONE[\\s\\S]*All dimensions are saved");
 
 	/** The target, such as 1.20.1-fabric. */
 	@Input
@@ -166,7 +167,7 @@ public abstract class ServerTest extends DefaultTask {
 			.redirectInput(ProcessBuilder.Redirect.PIPE).start();
 		boolean ended = GameFiles.await(process, TIMEOUT_MINUTES, log, SAVED);
 		List<String> problems = new ArrayList<>();
-		if (!ended && Files.readString(log).contains(SAVED)) {
+		if (!ended && SAVED.matcher(Files.readString(log)).find()) {
 			// Forge 1.21 sometimes leaves a thread of its own behind. Our code starts none.
 			getLogger().lifecycle("{} saved its world in {}, but its process did not end by itself", getTarget().get(), name);
 			ended = true;
@@ -182,7 +183,8 @@ public abstract class ServerTest extends DefaultTask {
 				failed = Integer.parseInt(result.group(2));
 			}
 			// Before 1.20.5 the update of old items says this about blocks of mods, and leaves their contents alone.
-			if (OUR_DATA.matcher(line).find() && !line.contains("Unable to resolve BlockEntity")) {
+			// And 26.1 that it leaves our files where they were. Our own code moves them.
+			if (OUR_DATA.matcher(line).find() && !line.contains("Unable to resolve BlockEntity") && !line.contains("Failed to delete directory")) {
 				broken++;
 				problems.add("Data did not load: " + line);
 			}

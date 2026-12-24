@@ -41,7 +41,35 @@ import net.minecraft.world.inventory.CraftingContainer;
  * A shaped recipe that turns a storage block into its next tier and keeps what it holds. The storage block is the one
  * ingredient with a block entity, and all its data moves to the result.
  */
+//? if >=26.1 {
+/*public class UpgradeRecipe extends net.minecraft.world.item.crafting.NormalCraftingRecipe {
+    private static final MapCodec<UpgradeRecipe> CODEC = ShapedRecipe.MAP_CODEC.xmap(UpgradeRecipe::new, recipe -> recipe.shaped);
+    private static final StreamCodec<RegistryFriendlyByteBuf, UpgradeRecipe> STREAM_CODEC = ShapedRecipe.STREAM_CODEC.map(UpgradeRecipe::new, recipe -> recipe.shaped);
+
+    private final ShapedRecipe shaped;
+
+    private UpgradeRecipe(ShapedRecipe shaped) {
+        super(new CommonInfo(shaped.showNotification()), new CraftingBookInfo(shaped.category(), shaped.group()));
+        this.shaped = shaped;
+    }
+
+    @Override
+    public boolean matches(CraftingInput container, net.minecraft.world.level.Level level) {
+        return shaped.matches(container, level);
+    }
+
+    @Override
+    protected net.minecraft.world.item.crafting.PlacementInfo createPlacementInfo() {
+        return shaped.placementInfo();
+    }
+
+    @Override
+    public java.util.List<net.minecraft.world.item.crafting.display.RecipeDisplay> display() {
+        return shaped.display();
+    }
+*///?} else
 public class UpgradeRecipe extends ShapedRecipe {
+    //? if <26.1 {
     private UpgradeRecipe(ShapedRecipe recipe) {
         //? if >=1.21.2 {
         /*super(recipe.group(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.assemble(CraftingInput.EMPTY, RegistryAccess.EMPTY), recipe.showNotification());
@@ -59,8 +87,12 @@ public class UpgradeRecipe extends ShapedRecipe {
         /*super(recipe.getId(), recipe.getGroup(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem());*/
     }
 
+    //?}
+
     @Override
-    //? if >=1.21 {
+    //? if >=26.1 {
+    /*public @NotNull ItemStack assemble(CraftingInput container) {
+    *///?} elif >=1.21 {
     /*public @NotNull ItemStack assemble(CraftingInput container, HolderLookup.Provider registries) {
     *///?} elif >=1.20.5 {
     /*public @NotNull ItemStack assemble(CraftingContainer container, HolderLookup.Provider registries) {
@@ -68,7 +100,11 @@ public class UpgradeRecipe extends ShapedRecipe {
     public @NotNull ItemStack assemble(CraftingContainer container, RegistryAccess registries) {
     //?} else
     /*public @NotNull ItemStack assemble(CraftingContainer container) {*/
+        //? if >=26.1 {
+        /*ItemStack result = shaped.assemble(container);
+        *///?} else {
         ItemStack result = super.assemble(container/*? if >=1.19.4 {*/, registries/*?}*/);
+        //?}
         for (int slot = 0; slot < container./*? if >=1.21 {*//*size*//*?} else {*/getContainerSize/*?}*/(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof EntityBlock)) continue;
@@ -84,6 +120,11 @@ public class UpgradeRecipe extends ShapedRecipe {
     }
 
     /** Reads and writes exactly like {@code minecraft:crafting_shaped}. */
+    public static RecipeSerializer<UpgradeRecipe> serializer() {
+        return new /*? if >=26.1 {*//*RecipeSerializer<>(CODEC, STREAM_CODEC)*//*?} else {*/Serializer()/*?}*/;
+    }
+
+    //? if <26.1 {
     //? if >=1.19 {
     public static final class Serializer implements RecipeSerializer<UpgradeRecipe> {
     //?} else {
@@ -147,4 +188,5 @@ public class UpgradeRecipe extends ShapedRecipe {
         }
         //?}
     }
+    //?}
 }

@@ -1,6 +1,8 @@
 package com.github.drewchase.fabric.transpo.compat;
 
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+//? if >=26.1
+/*import net.minecraft.client.gui.GuiGraphics;*/
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,17 +22,76 @@ public abstract class ModScreen<M extends AbstractContainerMenu> extends Abstrac
     protected ModScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
+
+    /** With a panel of another size than 176 x 166. */
+    protected ModScreen(M menu, Inventory inventory, Component title, int panelWidth, int panelHeight) {
+        //? if >=26.1 {
+        /*super(menu, inventory, title, panelWidth, panelHeight);
+        *///?} else {
+        super(menu, inventory, title);
+        imageWidth = panelWidth;
+        imageHeight = panelHeight;
+        //?}
+    }
+    //? if >=26.1 {
+
+    /*protected abstract void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY);
+
+    /^* Draws the tooltip of the slot under the mouse, too. ^/
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics/^? if <26.4 {^/, mouseX, mouseY, delta/^?}^/);
+    }
+
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.extractLabels(graphics/^? if <26.4 {^/, mouseX, mouseY/^?}^/);
+    }
+    //? if >=26.4 {
+
+    /^@Override
+    public final void extractRenderState(GuiGraphics graphics) {
+        render(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    }
+
+    @Override
+    public final void extractBackground(GuiGraphics graphics) {
+        super.extractBackground(graphics);
+        renderBg(graphics, graphics.partialTicks(), graphics.mouseX(), graphics.mouseY());
+    }
+
+    @Override
+    protected final void extractLabels(GuiGraphics graphics) {
+        renderLabels(graphics, graphics.mouseX(), graphics.mouseY());
+    }
+    ^///?} else {
+
+    @Override
+    public final void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        render(graphics, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public final void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        renderBg(graphics, delta, mouseX, mouseY);
+    }
+
+    @Override
+    protected final void extractLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        renderLabels(graphics, mouseX, mouseY);
+    }
+    //?}
+    *///?}
     //? if >=1.21.9 {
 
     /*private MouseButtonEvent mouse = new MouseButtonEvent(0, 0, new MouseButtonInfo(0, 0));
     private boolean doubled;
 
     public boolean keyPressed(int key, int scanCode, int modifiers) {
-        return super.keyPressed(new KeyEvent(key, scanCode, modifiers));
+        return super.keyPressed(new KeyEvent(key, scanCode, modifiers/^? if >=26.4 {^//^, false^//^?}^/));
     }
 
     public boolean charTyped(char character, int modifiers) {
-        return super.charTyped(new CharacterEvent(character, modifiers));
+        return super.charTyped(new CharacterEvent(character/^? if <26.1 {^/, modifiers/^?}^/));
     }
 
     private MouseButtonEvent at(double mouseX, double mouseY, int button) {
@@ -51,13 +112,13 @@ public abstract class ModScreen<M extends AbstractContainerMenu> extends Abstrac
 
     @Override
     public final boolean keyPressed(KeyEvent event) {
-        return keyPressed(event.key(), event.scancode(), event.modifiers());
+        return keyPressed(event.key(), event./^? if >=26.3 {^//^keycode^//^?} else {^/scancode/^?}^/(), event.modifiers());
     }
 
     /^* Our text boxes only take what fits into one char. ^/
     @Override
     public final boolean charTyped(CharacterEvent event) {
-        return Character.isBmpCodePoint(event.codepoint()) && charTyped((char) event.codepoint(), event.modifiers());
+        return Character.isBmpCodePoint(event.codepoint()) && charTyped((char) event.codepoint(), /^? if >=26.1 {^//^0^//^?} else {^/event.modifiers()/^?}^/);
     }
 
     @Override

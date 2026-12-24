@@ -14,6 +14,7 @@ import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -361,14 +362,14 @@ public final class NetworkListComponent extends BaseComponent {
 
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
-        if (button == 1 && onEdit != null) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && onEdit != null) {
             Row row = rowAt(mouseX, mouseY);
             if (row == null || row.network == null) return false;
             UISounds.playButtonSound();
             onEdit.accept(row.network.id());
             return true;
         }
-        if (button != 0) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         if (mouseX >= width - 8) {
             scroll.grab(mouseY - TRACK_Y);
             return true;

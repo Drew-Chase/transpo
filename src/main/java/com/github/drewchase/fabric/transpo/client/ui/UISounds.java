@@ -11,6 +11,6 @@ public final class UISounds {
     }
 
     public static void playButtonSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1/*? if >=26.4 {*//*, 0.25F*//*?}*/));
     }
 }

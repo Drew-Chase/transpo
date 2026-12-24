@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.compat.ModSlot;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
@@ -34,9 +35,9 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
     public VoidGeneratorMenu(int syncId, Inventory inventory, @Nullable VoidGeneratorBlockEntity generator) {
         super(TranspoRegistries.VOID_GENERATOR_MENU, syncId);
         this.generator = generator;
-        addSlot(new Slot(feed, 0, SLOT_X, SLOT_Y));
-        for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, 8 + i % 9 * 18, 84 + i / 9 * 18));
-        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, 8 + i * 18, 142));
+        addSlot(new ModSlot(feed, 0, SLOT_X, SLOT_Y));
+        for (int i = 0; i < 27; i++) addSlot(new ModSlot(inventory, i + 9, 8 + i % 9 * 18, 84 + i / 9 * 18));
+        for (int i = 0; i < 9; i++) addSlot(new ModSlot(inventory, i, 8 + i * 18, 142));
         data = generator == null ? new SimpleContainerData(VALUES * 2) : new ServerData(generator);
         addDataSlots(data);
     }

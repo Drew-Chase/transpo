@@ -83,7 +83,7 @@ public abstract class ModBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         DataScope.run(level.registryAccess(), () -> saveAdditional(tag));
         if (tag.isEmpty()) return;
-        tag.putString("id", String.valueOf(BlockEntityType.getKey(getType())));
+        tag.putString("id", String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(getType())));
         components.set(DataComponents.BLOCK_ENTITY_DATA, /^? if >=1.21.9 {^//^net.minecraft.world.item.component.TypedEntityData.of(getType(), tag)^//^?} else {^/CustomData.of(tag)/^?}^/);
     }
     *///?}

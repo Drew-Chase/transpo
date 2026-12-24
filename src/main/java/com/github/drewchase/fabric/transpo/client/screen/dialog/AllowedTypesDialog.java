@@ -58,7 +58,7 @@ public final class AllowedTypesDialog extends ControllerDialog {
         this.screen = screen;
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             Item icon = icon(type);
-            if (icon != null && type != EntityType.PLAYER && !type.is(PortalTravel.BLOCKED)) entries.add(new Entry(type, BuiltInRegistries.ENTITY_TYPE.getId(type), new ItemStack(icon), icon instanceof SpawnEggItem));
+            if (icon != null && type != EntityType.PLAYER && !type.builtInRegistryHolder().is(PortalTravel.BLOCKED)) entries.add(new Entry(type, BuiltInRegistries.ENTITY_TYPE.getId(type), new ItemStack(icon), icon instanceof SpawnEggItem));
         }
         entries.sort(Comparator.comparing((Entry entry) -> !entry.living).thenComparing(entry -> entry.type.getDescription().getString()));
         search = new SearchBox(LEFT, 26, 208, EntityPortalScreen.text("types.search"), this::filter);
@@ -70,7 +70,7 @@ public final class AllowedTypesDialog extends ControllerDialog {
     }
 
     private static @Nullable Item icon(EntityType<?> type) {
-        SpawnEggItem egg = SpawnEggItem.byId(type);
+        Item egg = SpawnEggItem.byId(type)/*? if >=26.1 {*//*.map(net.minecraft.core.Holder::value).orElse(null)*//*?}*/;
         if (egg != null) return egg;
         if (ICONS.containsKey(type)) return ICONS.get(type);
         return BuiltInRegistries.ITEM.getOptional(BuiltInRegistries.ENTITY_TYPE.getKey(type)).orElse(null);

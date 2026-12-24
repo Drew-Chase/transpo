@@ -77,12 +77,19 @@ public class BusEndRenderer extends BlockDrawer<TransferBusBlockEntity> {
 
     private static void draw(Quad[] quads, Level level, PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay) {
         for (Quad quad : quads) {
-            int color = Math.round(level.getShade(quad.face, true) * 255) * 0x010101;
+            int color = Math.round(shade(level, quad.face) * 255) * 0x010101;
             for (int i = 0; i < 4; i++) {
                 float[] corner = quad.corners[i];
                 Vertices.block(consumer, pose, corner[0], corner[1], corner[2], color, corner[3], corner[4], overlay, light, quad.face.getStepX(), quad.face.getStepY(), quad.face.getStepZ());
             }
         }
+    }
+
+    private static float shade(Level level, Direction face) {
+        //? if >=26.1 {
+        /*return ((net.minecraft.client.multiplayer.ClientLevel) level).cardinalLighting().byFace(face);
+        *///?} else
+        return level.getShade(face, true);
     }
 
     private static Quad[][][] load(Block block) {

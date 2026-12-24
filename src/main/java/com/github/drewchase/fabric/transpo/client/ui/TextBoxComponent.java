@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -80,7 +81,7 @@ public class TextBoxComponent extends BaseComponent {
         // The blinking cursor counts ticks.
         //? if <1.20.2
         for (long now = Util.getMillis(); now - lastTick >= 50; lastTick += 50) box.tick();
-        box.render(canvas.graphics()/*? if <1.20 {*//*.pose()*//*?}*/, mouseX, mouseY, 0);
+        box./*? if >=26.1 {*//*extractRenderState*//*?} else {*/render/*?}*/(canvas.graphics()/*? if <1.20 {*//*.pose()*//*?}*//*? if <26.4 {*/, mouseX, mouseY, 0/*?}*/);
         //? if <1.19.4
         /*if (hint != null && !box.isFocused() && box.getValue().isEmpty()) canvas.drawString(Minecraft.getInstance().font, hint, x + 4, y + (HEIGHT - 8) / 2, 0xE0E0E0, true);*/
     }
@@ -92,16 +93,21 @@ public class TextBoxComponent extends BaseComponent {
 
     @Override
     public boolean onKeyPress(int key, int scanCode, int modifiers) {
-        if (onEnter != null && (key == 257 || key == 335)) {
+        if (onEnter != null && (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER)) {
             onEnter.run();
             return true;
         }
-        return box.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(key, scanCode, modifiers)*//*?} else {*/key, scanCode, modifiers/*?}*/);
+        return box.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(key, scanCode, modifiers/^? if >=26.4 {^//^, false^//^?}^/)*//*?} else {*/key, scanCode, modifiers/*?}*/);
     }
 
     @Override
     public boolean onCharTyped(char character, int modifiers) {
-        return box.charTyped(/*? if >=1.21.9 {*//*new net.minecraft.client.input.CharacterEvent(character, modifiers)*//*?} else {*/character, modifiers/*?}*/);
+        //? if >=26.1 {
+        /*return box.charTyped(new net.minecraft.client.input.CharacterEvent(character));
+        *///?} elif >=1.21.9 {
+        /*return box.charTyped(new net.minecraft.client.input.CharacterEvent(character, modifiers));
+        *///?} else
+        return box.charTyped(character, modifiers);
     }
 
     @Override

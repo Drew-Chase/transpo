@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
@@ -74,7 +75,7 @@ final class PageTabs extends BaseComponent {
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         Page page = tabAt(mouseX, mouseY);
-        if (button != 0 || page == null || page == open) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || page == null || page == open) return false;
         UISounds.playButtonSound();
         onSelect.accept(page);
         return true;

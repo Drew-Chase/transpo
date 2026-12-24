@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -47,8 +48,14 @@ public class NetworkControllerMenu extends AbstractContainerMenu {
     public @Nullable Watch watch;
     public @Nullable NodeList sentNodes;
 
+    private static List<TransferType> readTypes(FriendlyByteBuf buffer) {
+        List<TransferType> types = new ArrayList<>();
+        for (int left = buffer.readVarInt(); left > 0; left--) types.add(buffer.readEnum(TransferType.class));
+        return types;
+    }
+
     public NetworkControllerMenu(int syncId, FriendlyByteBuf buffer) {
-        this(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId, null, buffer.readList(entry -> entry.readEnum(TransferType.class)), buffer.readVarLong(), buffer.readBoolean(), player -> true);
+        this(TranspoRegistries.NETWORK_CONTROLLER_MENU, syncId, null, readTypes(buffer), buffer.readVarLong(), buffer.readBoolean(), player -> true);
     }
 
     public NetworkControllerMenu(int syncId, @Nullable NetworkLinked target, List<TransferType> types, long batteryCapacity, Predicate<Player> valid) {

@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.platform;
 
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+//? if <26.1
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //? if <1.21.9
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -26,7 +27,11 @@ public final class ClientEvents {
     }
 
     public static void hud(Consumer<Canvas> listener) {
+        //? if >=26.1 {
+        /*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(com.github.drewchase.fabric.transpo.Transpo.id("hud"), /^? if >=26.4 {^//^graphics^//^?} else {^/(graphics, time)/^?}^/ -> listener.accept(new Canvas(graphics)));
+        *///?} else {
         HudRenderCallback.EVENT.register((graphics, partialTick) -> listener.accept(new Canvas(/*? if >=1.20 {*/graphics/*?} else {*//*new com.github.drewchase.fabric.transpo.compat.GuiGraphics(graphics)*//*?}*/)));
+        //?}
     }
 
     /** After water and other translucent blocks. */

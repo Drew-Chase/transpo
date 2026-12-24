@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConversionPreview;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConvertBus;
@@ -111,7 +112,7 @@ public final class ConversionHologram {
         if (!converting) return used ? InteractionResult.FAIL : InteractionResult.PASS;
         if (!used) {
             used = true;
-            player.swing(hand);
+            Vanilla.swing(player, hand);
             Packets.sendToServer(new ConvertBus(hit.getBlockPos(), hit.getBlockPos().equals(target) && option == 1));
         }
         return InteractionResult.FAIL;
@@ -162,7 +163,7 @@ public final class ConversionHologram {
         int x = screenWidth / 2 + GAP;
         if (x + width > screenWidth - 4) x = Math.max(4, Math.min(screenWidth / 2 - GAP - width, screenWidth - width - 4));
         int y = Mth.clamp(screenHeight / 2 - height / 2, 4, Math.max(4, screenHeight - height - 4));
-        int accent = 0xFF000000 | (held.tier().color().getColor() == null ? 0xFFFFFF : held.tier().color().getColor());
+        int accent = 0xFF000000 | Vanilla.rgb(held.tier().color());
 
         graphics.fill(x, y, x + width, y + height, BACKGROUND);
         graphics.outline(x - 1, y - 1, width + 2, height + 2, BORDER);

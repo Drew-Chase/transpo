@@ -22,12 +22,12 @@ public final class ModProperties {
     }
 
     public static BlockBehaviour.Properties block(String id) {
-        return of(id, PushReaction.NORMAL);
+        return of(id, PushReaction./*? if >=26.3 {*//*PUSH_PULL*//*?} else {*/NORMAL/*?}*/);
     }
 
     /** Pistons cannot move it. */
     public static BlockBehaviour.Properties immovable(String id) {
-        return of(id, PushReaction.BLOCK);
+        return of(id, PushReaction./*? if >=26.3 {*//*IMMOVEABLE*//*?} else {*/BLOCK/*?}*/);
     }
 
     private static BlockBehaviour.Properties of(String id, PushReaction reaction) {

@@ -44,6 +44,7 @@ import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -448,7 +449,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
 
         @Override
         public boolean onMouseDown(double mouseX, double mouseY, int button) {
-            if (button != 0 || state == null) return false;
+            if (button != InputConstants.MOUSE_BUTTON_LEFT || state == null) return false;
             Allowed option = Allowed.values()[Mth.clamp((int) mouseX / SEGMENT_STEP, 0, 2)];
             if (option == state.allowed()) return false;
             UISounds.playButtonSound();

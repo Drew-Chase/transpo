@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -48,7 +49,7 @@ final class Segments extends BaseComponent {
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
         int index = (int) (mouseX - 1) / step;
-        if (button != 0 || index < 0 || index >= labels.size()) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || index < 0 || index >= labels.size()) return false;
         UISounds.playButtonSound();
         selected = index;
         onSelect.accept(index);

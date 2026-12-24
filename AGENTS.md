@@ -146,6 +146,11 @@ Current state (update this as features land):
 - NeoForge has transactions of its own from 1.21.9 on. There `ResourceStorages` wraps its storages and ours, and `Handler…` and `Exposed…` are left out.
 - Block entity renderers extend `client/render/BlockDrawer`, which hides the render states of 1.21.9 and newer. `WorldDrawing` draws into the world where
   a loader has no event for it, called by `LevelMixin`.
+- Name keys and mouse buttons with `InputConstants`, never with GLFW constants or numbers. 26.3 replaced GLFW and gave them other values.
+- 26.1 moved saved data to another folder. `ModSavedData` carries our files of older worlds over.
+- `client/render/AreaPipeline` draws the pump area from 1.21.5 on. It opens its own render pass, so it must be called while no other is open: on NeoForge
+  from 26.3 on that is only `RenderLevelStageEvent.AfterLevel`.
+- Menus use `ModSlot` instead of `Slot`.
 - Packets are records. `network/Packets` names each by its place in the order of registration and `RecordCodec` turns it into bytes from
   its component types, so register packets in common code only. `platform/PacketTransport` is the only class that knows the loader's network.
 - Screens are built from our own components in `client/ui` (their shapes follow owo-lib, which the mod no longer uses). `Canvas` is
@@ -308,7 +313,10 @@ When reasoning about a change or answering a question about impact, work through
   replacements in `stonecutter.gradle.kts`, so `src/forge` is written with the Forge names. `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
 - The source is committed as `1.20.1-fabric` sees it. Commented code between `//? if` markers belongs to other targets, so it is not dead
   code. Run `just reset` before a commit if you switched.
-- Recipes, loot tables and tags are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` converts them for newer targets.
+- Recipes, loot tables, tags and unlock advancements are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` converts them for newer targets.
+  From 26.3 on a recipe or advancement that cannot be read stops the game from starting.
+- Fabric uses `build.fabric26.gradle.kts` from 26.1 on, because Minecraft is no longer obfuscated there.
+- Two replacement rules for one text cancel each other, so give them conditions that never overlap.
 - `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
 - `just build` compiles a target and writes its jar to `versions/<target>/build/libs/`. CI builds every target.
 - `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations

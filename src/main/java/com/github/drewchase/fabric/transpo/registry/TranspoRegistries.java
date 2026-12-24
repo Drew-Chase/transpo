@@ -97,7 +97,7 @@ public final class TranspoRegistries {
     public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
     public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = Registrar.blockEntity("transfer_bus", TransferBusBlockEntity::new, Stream.of(ITEM_TRANSFER_BUSES, FLUID_TRANSFER_BUSES, ENERGY_CABLES).flatMap(List::stream).toArray(Block[]::new));
     public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", Menus.withData((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
-    public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), id -> new TankBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
+    public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), id -> new TankBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos/*? if >=26.3 {*//*, box*//*?}*/) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = Registrar.blockEntity("fluid_tank", TankBlockEntity::new, TANKS.toArray(Block[]::new));
     public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), id -> new PumpBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = Registrar.blockEntity("fluid_pump", PumpBlockEntity::new, PUMPS.toArray(Block[]::new));
@@ -127,7 +127,7 @@ public final class TranspoRegistries {
     public static final Item ENERGY_COUPLER = registerItem("energy_coupler");
     public static final Item ENTITY_COUPLER = registerItem("entity_coupler");
     public static final Item NETWORK_CORE = registerItem("network_core");
-    public static final RecipeSerializer<UpgradeRecipe> UPGRADE_RECIPE = register(BuiltInRegistries.RECIPE_SERIALIZER, "upgrade", new UpgradeRecipe.Serializer());
+    public static final RecipeSerializer<UpgradeRecipe> UPGRADE_RECIPE = register(BuiltInRegistries.RECIPE_SERIALIZER, "upgrade", UpgradeRecipe.serializer());
 
     /** Everything in the creative tab, in its order. */
     private static void list(Consumer<ItemLike> output) {

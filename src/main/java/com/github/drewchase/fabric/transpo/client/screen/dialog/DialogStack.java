@@ -7,8 +7,8 @@ import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,8 +71,8 @@ public final class DialogStack {
         OpenDialog top = top();
         if (top == null) return false;
         var focused = top.root.focused();
-        boolean enter = keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) close();
+        boolean enter = keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER;
+        if (keyCode == InputConstants.KEY_ESCAPE) close();
         else if (enter && !(focused instanceof ButtonComponent)) top.dialog.submit();
         else top.root.keyPressed(keyCode, scanCode, modifiers);
         return true;

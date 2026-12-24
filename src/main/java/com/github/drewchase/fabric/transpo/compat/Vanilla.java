@@ -31,6 +31,36 @@ public final class Vanilla {
         return player.hasPermissions(2);
     }
 
+    /** The RGB color of a text color, or white if it only changes the style. */
+    public static int rgb(net.minecraft.ChatFormatting format) {
+        var color = net.minecraft.network.chat.TextColor.fromLegacyFormat(format);
+        return color == null ? 0xFFFFFF : color.getValue();
+    }
+
+    /** Swings the arm on the client. */
+    public static void swing(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        player.swing(hand/*? if >=26.3 {*//*, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false*//*?}*/);
+    }
+
+    /** Shows other players the swing. Before 26.3 the client tells the server itself. */
+    public static void swung(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        //? if >=26.3
+        /*player.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);*/
+    }
+
+    /** Puts a stack into the inventory, or drops what has no room. Only on the server. */
+    public static void give(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
+        player.getInventory().placeItemBackInInventory(stack/*? if >=26.3 {*//*, net.minecraft.util.Prediction.SERVER_ONLY*//*?}*/);
+    }
+
+    /** Shows a message above the hotbar. */
+    public static void tell(Player player, Component message) {
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(message);
+        *///?} else
+        player.displayClientMessage(message, true);
+    }
+
     /** What a click that worked returns. */
     public static InteractionResult success(boolean client) {
         //? if >=1.21.2 {
@@ -54,7 +84,11 @@ public final class Vanilla {
 
     /** The name of an item, without what a stack of it adds. */
     public static Component name(Item item) {
+        //? if >=26.1 {
+        /*return new ItemStack(item).getItemName();
+        *///?} else {
         return item./*? if >=1.21.2 {*//*getName*//*?} else {*/getDescription/*?}*/();
+        //?}
     }
 
     /** The value of a text in NBT. */

@@ -12,6 +12,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -97,7 +98,7 @@ public abstract class ControllerDialog extends StackLayout {
 
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
-        return super.onMouseDown(mouseX, mouseY, button) || button == 0 && clicked(mouseX, mouseY);
+        return super.onMouseDown(mouseX, mouseY, button) || button == InputConstants.MOUSE_BUTTON_LEFT && clicked(mouseX, mouseY);
     }
 
     @Override

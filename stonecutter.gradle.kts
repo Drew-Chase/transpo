@@ -1,6 +1,7 @@
 plugins {
 	id("dev.kikugie.stonecutter")
 	id("net.fabricmc.fabric-loom-remap") version "1.20.2" apply false
+	id("net.fabricmc.fabric-loom") version "1.20.2" apply false
 	id("net.neoforged.moddev.legacyforge") version "2.0.151" apply false
 	id("net.neoforged.moddev") version "2.0.151" apply false
 	id("net.neoforged.gradle.userdev") version "7.1.39" apply false
@@ -15,7 +16,8 @@ stonecutter parameters {
 	constants.match(loader, "fabric", "forge", "neoforge")
 
 	// What newer versions of Minecraft renamed. The code uses the names of 1.20.1.
-	replacements.string(current.parsed < "1.20") {
+	// Not on 26.1, where this class has another name again. Two rules for one text cancel each other.
+	if (current.parsed < "26.1") replacements.string(current.parsed < "1.20") {
 		replace("net.minecraft.client.gui.GuiGraphics", "com.github.drewchase.fabric.transpo.compat.GuiGraphics")
 		replace("player.serverLevel()", "player.getLevel()")
 	}
@@ -70,8 +72,9 @@ stonecutter parameters {
 	}
 	replacements.string(current.parsed >= "1.21.6") {
 		replace("player.serverLevel()", "player.level(/*server*/)")
-		replace("graphics.blit(RenderType::guiTextured,", "graphics.blit(RenderPipelines.GUI_TEXTURED,")
-		replace("graphics.blitSprite(RenderType::guiTextured,", "graphics.blitSprite(RenderPipelines.GUI_TEXTURED,")
+		val pipeline = if (current.parsed >= "26.4") "GuiPipeline.TEXTURED" else "RenderPipelines.GUI_TEXTURED"
+		replace("graphics.blit(RenderType::guiTextured,", "graphics.blit($pipeline,")
+		replace("graphics.blitSprite(RenderType::guiTextured,", "graphics.blitSprite($pipeline,")
 	}
 	replacements.regex(current.parsed >= "1.21.6") {
 		replace("\\bplayer(\\(\\))?\\.server\\b(?!\\()" to "player\$1.level().getServer()", "\\bplayer(\\(\\))?\\.level\\(\\)\\.getServer\\(\\)" to "player\$1.server")
@@ -89,6 +92,65 @@ stonecutter parameters {
 	replacements.regex(current.parsed >= "1.21.11") {
 		replace("(?<!atlas\\(\\))\\.location\\(\\)" to ".identifier()", "\\.identifier\\(\\)" to ".location()")
 		replace("\\bResourceLocation\\b" to "Identifier", "\\bIdentifier\\b" to "ResourceLocation")
+	}
+	replacements.string(current.parsed >= "26.1") {
+		replace("net.minecraft.client.renderer.LightTexture", "net.minecraft.util.LightCoordsUtil")
+		replace("LightTexture.FULL_BRIGHT", "LightCoordsUtil.FULL_BRIGHT")
+		replace("net.minecraft.client.renderer.state.CameraRenderState", "net.minecraft.client.renderer.state.level.CameraRenderState")
+		replace("ChunkPos.asLong(", "ChunkPos.pack(")
+	}
+	replacements.regex(current.parsed >= "26.1") {
+		replace("\\bGuiGraphics\\b" to "GuiGraphicsExtractor", "\\bGuiGraphicsExtractor\\b" to "GuiGraphics")
+		replace("\\bClickType\\b" to "ContainerInput", "\\bContainerInput\\b" to "ClickType")
+	}
+	replacements.regex(current.parsed >= "26.2") {
+		replace("(?<![.\\w])(client|Minecraft\\.getInstance\\(\\))\\.screen\\b(?!\\()" to "\$1.gui.screen()", "(?<![.\\w])(client|Minecraft\\.getInstance\\(\\))\\.gui\\.screen\\(\\)" to "\$1.screen")
+		replace("\\bEntityType\\.(?=[A-Z_]{2,}\\b)" to "net.minecraft.world.entity.EntityTypes.", "\\bnet\\.minecraft\\.world\\.entity\\.EntityTypes\\.(?=[A-Z_]{2,}\\b)" to "EntityType.")
+	}
+	replacements.string(current.parsed >= "26.2") {
+		replace("client.options.hideGui", "client.gui.hud.isHidden()")
+		replace("gameRenderer.getMainCamera()", "gameRenderer.mainCamera()")
+		replace("client.getOverlay()", "client.gui.overlay()")
+		replace("client.getMainRenderTarget()", "client.gameRenderer.mainRenderTarget()")
+	}
+	// Minecraft 26.3 moved its rendering interface to a package of its own, and 26.4 moved some of it back.
+	replacements.string(current.parsed >= "26.3") {
+		replace("com.mojang.blaze3d.buffers.GpuBuffer;", "com.mojang.renderpearl.api.buffers.GpuBuffer;")
+		replace("com.mojang.blaze3d.pipeline.BlendFunction", "com.mojang.renderpearl.api.pipeline.BlendFunction")
+		replace("com.mojang.blaze3d.pipeline.ColorTargetState", "com.mojang.renderpearl.api.pipeline.ColorTargetState")
+		replace("com.mojang.blaze3d.pipeline.DepthStencilState", "com.mojang.renderpearl.api.pipeline.DepthStencilState")
+		replace("com.mojang.blaze3d.platform.CompareOp", "com.mojang.renderpearl.api.pipeline.CompareOp")
+		replace("com.mojang.blaze3d.shaders.UniformType", "com.mojang.renderpearl.api.pipeline.UniformType")
+		replace("com.mojang.blaze3d.systems.RenderPass", "com.mojang.renderpearl.api.commands.RenderPass")
+		replace("com.mojang.blaze3d.PrimitiveTopology", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology")
+	}
+	replacements.string(current.parsed >= "26.3" && current.parsed < "26.4") {
+		replace("com.mojang.blaze3d.pipeline.RenderPipeline;", "com.mojang.renderpearl.api.pipeline.RenderPipeline;")
+		replace("com.mojang.blaze3d.vertex.VertexFormat;", "com.mojang.renderpearl.api.vertex.VertexFormat;")
+	}
+	replacements.string(current.parsed >= "26.4") {
+		replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.gui.GuiPipeline")
+		replace("HolderLookup.Provider", "HolderGetter.Provider")
+		replace("net.minecraft.core.HolderLookup;", "net.minecraft.core.HolderGetter;")
+		replace("Mth.clamp(", "Math.clamp(")
+		replace("net.minecraft.world.level.block.SoundType;", "net.minecraft.world.level.block.sounds.BlockSoundSets;")
+		replace("sound(SoundType.", "sound(BlockSoundSets.")
+	}
+	if (loader == "fabric") {
+		replacements.string(current.parsed >= "26.1") {
+			replace("net.fabricmc.fabric.api.screenhandler.v1", "net.fabricmc.fabric.api.menu.v1")
+			replace("net.fabricmc.fabric.api.itemgroup.v1", "net.fabricmc.fabric.api.creativetab.v1")
+			replace("ExtendedScreenHandlerFactory", "ExtendedMenuProvider")
+			replace("ExtendedScreenHandlerType", "ExtendedMenuType")
+			replace("ServerWorldEvents", "ServerLevelEvents")
+			replace("ServerEntityWorldChangeEvents", "ServerEntityLevelChangeEvents")
+			replace("AFTER_ENTITY_CHANGE_WORLD", "AFTER_ENTITY_CHANGE_LEVEL")
+			replace("PayloadTypeRegistry.playC2S()", "PayloadTypeRegistry.serverboundPlay()")
+			replace("PayloadTypeRegistry.playS2C()", "PayloadTypeRegistry.clientboundPlay()")
+		}
+		replacements.regex(current.parsed >= "26.1") {
+			replace("\\bFabricItemGroup\\b" to "FabricCreativeModeTab", "\\bFabricCreativeModeTab\\b" to "FabricItemGroup")
+		}
 	}
 	// Forge gives every event a bus of its own since 1.21.6.
 	replacements.regex(loader == "forge" && current.parsed >= "1.21.6") {
@@ -119,6 +181,9 @@ stonecutter parameters {
 	}
 
 	// Names that only changed their package or spelling. Everything else is decided in the code itself.
+	replacements.string(loader == "neoforge" && current.parsed >= "26.1.2") {
+		replace("BlockEvent.BreakEvent", "net.neoforged.neoforge.event.level.block.BreakBlockEvent")
+	}
 	replacements.string(loader == "neoforge") {
 		replace("net.minecraftforge.fml.", "net.neoforged.fml.")
 		replace("net.minecraftforge.eventbus.", "net.neoforged.bus.")

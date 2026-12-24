@@ -60,7 +60,7 @@ public final class NetworkDialog extends ControllerDialog {
     };
 
     private static final Item[] ENERGY_ICONS = {
-            Items.REDSTONE, Items.GLOWSTONE_DUST, Items.BLAZE_POWDER, Items.COAL, Items.LIGHTNING_ROD,
+            Items.REDSTONE, Items.GLOWSTONE_DUST, Items.BLAZE_POWDER, Items.COAL, Items.LIGHTNING_ROD/*? if >=26.2 {*//*.weathering().unaffected()*//*?}*/,
             Items.COPPER_INGOT, Items.NETHER_STAR, Items.AMETHYST_SHARD, Items.REDSTONE_TORCH, Items.DAYLIGHT_DETECTOR
     };
 

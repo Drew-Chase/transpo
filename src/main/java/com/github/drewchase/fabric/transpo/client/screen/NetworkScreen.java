@@ -60,9 +60,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Pan
     private @Nullable Watch watched;
 
     protected NetworkScreen(M menu, Inventory inventory, Component title, int width, int height) {
-        super(menu, inventory, title);
-        imageWidth = width;
-        imageHeight = height;
+        super(menu, inventory, title, width, height);
     }
 
     @Override

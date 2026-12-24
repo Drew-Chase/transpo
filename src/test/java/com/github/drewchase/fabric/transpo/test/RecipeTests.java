@@ -24,9 +24,9 @@ import java.util.*;
 public class RecipeTests extends TestRig {
     static CraftingContainer grid() { return new /*? if >=1.20 {*/TransientCraftingContainer/*?} else {*//*CraftingContainer*//*?}*/(new AbstractContainerMenu(null, 0) { public ItemStack quickMoveStack(Player p, int i) { return ItemStack.EMPTY; } public boolean stillValid(Player p) { return true; } }, 3, 3); }
     static String id(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString(); }
-    static ShapedRecipe recipe(String id) { return Game.recipe(server, id); }
-    static CraftingContainer fill(ShapedRecipe r) { var g = grid(); var all = Game.ingredients(r); for (int i = 0; i < all.size(); i++) { var in = all.get(i); if (!in.isEmpty()) g.setItem(i / r.getWidth() * 3 + i % r.getWidth(), in.get(0).copy()); } return g; }
-    static Set<String> in(String id) { Set<String> s = new TreeSet<>(); for (var i : Game.ingredients(recipe(id))) for (var x : i) s.add(id(x)); return s; }
+    static CraftingRecipe recipe(String id) { return Game.recipe(server, id); }
+    static CraftingContainer fill(CraftingRecipe r) { var g = grid(); var all = Game.ingredients(r, w); for (int i = 0; i < all.size(); i++) { var in = all.get(i); if (!in.isEmpty()) g.setItem(i / Game.width(r) * 3 + i % Game.width(r), in.get(0).copy()); } return g; }
+    static Set<String> in(String id) { Set<String> s = new TreeSet<>(); for (var i : Game.ingredients(recipe(id), w)) for (var x : i) s.add(id(x)); return s; }
     static boolean grounded(String id, Set<String> path) { if (id.startsWith("minecraft:")) return true; if (!id.startsWith("transpo:") || recipe(id) == null || !path.add(id)) return false; boolean ok = true; for (String s : in(id)) ok &= grounded(s, path); path.remove(id); return ok; }
     static ItemStack upgrade(ItemStack from, int tier) { var r = recipe(id(from).replaceAll("\\d$", "" + tier)); var g = fill(r); g.setItem(4, from.copy()); var found = Game.matching(w, g); return found.isEmpty() ? ItemStack.EMPTY : Game.craft(found.get(0), g, w); }
     static ItemStack climb(ItemStack s, String what) { var tag = Game.block(s); for (int t = 2; t <= 4; t++) { s = upgrade(s, t); check(what + " tier " + t + " keeps contents", id(s).endsWith("tier_" + t) && tag.equals(Game.block(s)) && s.getCount() == 1, s + " " + Game.data(s)); } return s; }

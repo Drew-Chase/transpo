@@ -88,7 +88,11 @@ public class TestClient  {
     }
 
     private void createWorld() {
+        //? if >=26.1 {
+        /*LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+        *///?} else {
         LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(/*? if >=1.21.2 {*//*WorldDataConfiguration.DEFAULT.enabledFeatures()*//*?}*/), /*? if >=1.19.3 {*/WorldDataConfiguration/*?} else {*//*DataPackConfig*//*?}*/.DEFAULT);
+        //?}
         String name = "test" + System.currentTimeMillis();
         //? if >=1.19.3 {
         client.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1, false, false),
@@ -169,7 +173,7 @@ public class TestClient  {
         double left = (client.screen.width - width) / 2 + x;
         double top = (client.screen.height - height) / 2 + y;
         //? if >=1.21.9 {
-        /*var event = new net.minecraft.client.input.MouseButtonEvent(left, top, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+        /*var event = new net.minecraft.client.input.MouseButtonEvent(left, top, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
         client.screen.mouseClicked(event, false);
         client.screen.mouseReleased(event);
         *///?} else {
@@ -181,20 +185,24 @@ public class TestClient  {
     TestClient type(int width, int height, double x, double y, String text) {
         return then(SETTLE, () -> {
             clickNow(width, height, x, y);
+            //? if >=26.1 {
+            /*for (char character : text.toCharArray()) client.screen.charTyped(new net.minecraft.client.input.CharacterEvent(character));
+            *///?} else {
             for (char character : text.toCharArray()) client.screen.charTyped(/*? if >=1.21.9 {*//*new net.minecraft.client.input.CharacterEvent(character, 0)*//*?} else {*/character, 0/*?}*/);
+            //?}
         });
     }
 
     TestClient escape() {
         return then(SETTLE, () -> {
-            if (client.screen != null) client.screen.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(256, 0, 0)*//*?} else {*/256, 0, 0/*?}*/);
+            if (client.screen != null) client.screen.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0/^? if >=26.4 {^//^, false^//^?}^/)*//*?} else {*/256, 0, 0/*?}*/);
         });
     }
 
     void scale(int scale) {
         then(SETTLE, () -> {
             client.options.guiScale/*? if >=1.19 {*/().set(scale)/*?} else {*//* = scale*//*?}*/;
-            client.resizeDisplay();
+            client./*? if >=26.1 {*//*resizeGui*//*?} else {*/resizeDisplay/*?}*/();
         });
     }
 

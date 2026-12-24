@@ -9,6 +9,6 @@ public final class Mods {
 
     /** The name of the mod an ID belongs to, or the ID if there is none. */
     public static String name(String id) {
-        return ModList.get().getModContainerById(id).map(mod -> mod.getModInfo().getDisplayName()).orElse(id);
+        return ModList./*? if !(forge && >=26.1) {*/get()./*?}*/getModContainerById(id).map(mod -> mod.getModInfo().getDisplayName()).orElse(id);
     }
 }

@@ -13,8 +13,8 @@ public final class ForgeTests {
     //? if neoforge {
     /*public ForgeTests(IEventBus bus) {
     *///?} else {
-    public ForgeTests() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    public ForgeTests(/*? if >=26.4 {*//*FMLJavaModLoadingContext context*//*?}*/) {
+        IEventBus bus = /*? if >=26.4 {*//*context*//*?} else {*/FMLJavaModLoadingContext.get()/*?}*/.getModEventBus();
     //?}
         // Late, so the checks run after the mod in each tick, as they do on Fabric.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {

@@ -29,7 +29,9 @@ public final class Menus {
     /** Does nothing on a client, which hears from the server. */
     public static void open(Player player, DataMenuProvider provider) {
         if (player instanceof ServerPlayer server && !Players.isFake(player)) {
-            //? if >=1.20.4 || (forge && >=1.20.2) {
+            //? if neoforge && >=26.4 {
+            /*server.openMenu(provider);
+            *///?} elif >=1.20.4 || (forge && >=1.20.2) {
             /*server.openMenu(provider, provider::write);
             *///?} else
             NetworkHooks.openScreen(server, provider, provider::write);

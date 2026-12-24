@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+//? if <26.4
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
@@ -29,9 +30,13 @@ public class TranspoCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> networksCommand() {
         return Commands.literal("networks")
+                //? if >=26.4 {
+                /*.requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                *///?} else {
                 .requires(source -> source./*? if >=1.21.11 {*//*permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)*//*?} else {*/hasPermission(2)/*?}*/)
+                //?}
                 .then(Commands.literal("create")
-                        .then(Commands.argument("networkName", StringArgumentType.greedyString())
+                        .then(Commands.argument("networkName", /*? if >=26.4 {*//*net.minecraft.commands.arguments.StringArgument*//*?} else {*/StringArgumentType/*?}*/.greedyString())
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                                     TranspoNetworks networks = TranspoNetworks.get(ctx.getSource().getServer());

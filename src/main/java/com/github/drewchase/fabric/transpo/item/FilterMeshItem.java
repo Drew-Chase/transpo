@@ -67,7 +67,7 @@ public class FilterMeshItem extends ModItem {
 
     private static void attach(ServerLevel level, BlockPos pos, Player player, ItemStack stack) {
         if (level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus && !bus.kind().filterable()) {
-            player.displayClientMessage(Component.translatable("message.transpo.filter.unsupported").withStyle(ChatFormatting.RED), true);
+            Vanilla.tell(player, Component.translatable("message.transpo.filter.unsupported").withStyle(ChatFormatting.RED));
             return;
         }
         BusSystem system = BusSystem.get(level.getServer());
@@ -78,9 +78,9 @@ public class FilterMeshItem extends ModItem {
         }
         BusFilter previous = system.setFilter(level, pos, new BusFilter(stack));
         if (!player.getAbilities().instabuild) stack.shrink(1);
-        if (previous != null && !player.getAbilities().instabuild) player.getInventory().placeItemBackInInventory(previous.mesh());
+        if (previous != null && !player.getAbilities().instabuild) Vanilla.give(player, previous.mesh());
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1, 1);
-        player.displayClientMessage(Component.translatable("message.transpo.filter.attached"), true);
+        Vanilla.tell(player, Component.translatable("message.transpo.filter.attached"));
     }
 
     private static void open(Player player, InteractionHand hand) {

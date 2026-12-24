@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.platform.ClientEvents;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -10,6 +11,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 //? if <1.21.5
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+//? if <26.2
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
@@ -131,7 +133,9 @@ public final class PumpAreaRenderer {
             float alpha = hidden ? HIDDEN_ALPHA : 1F;
             //? if <1.21.5
             RenderSystem.depthFunc(hidden ? GL11.GL_GREATER : GL11.GL_LEQUAL);
-            //? if >=1.21 {
+            //? if >=26.2 {
+            /*BufferBuilder buffer = AreaPipeline.begin();
+            *///?} elif >=1.21 {
             /*BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             *///?} else {
             BufferBuilder buffer = Tesselator.getInstance().getBuilder();
@@ -182,8 +186,7 @@ public final class PumpAreaRenderer {
     }
 
     private static void draw(BufferBuilder buffer, Matrix4f pose, Vec3 camera, PumpBlock pump, BlockPos pos, Direction facing, float open, float alpha, long time, float delta) {
-        Integer rgb = pump.tier().color().getColor();
-        int color = rgb == null ? 0xFFFFFF : rgb;
+        int color = Vanilla.rgb(pump.tier().color());
         red = (color >> 16 & 0xFF) / 255F;
         green = (color >> 8 & 0xFF) / 255F;
         blue = (color & 0xFF) / 255F;
