@@ -49,7 +49,7 @@ public class TranspoPlugin implements Plugin<Project> {
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
 			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft,
 				"mixins", compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.5") < 0 ? "\"SavedBlockItemsMixin\"" : "\"SavedBlockItemsMixin\", \"ChunkMixin\"",
-				"clientMixins", !loader.equals("forge") || compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.2") < 0 ? "\"HudMixin\"" : "\"HudMixin\", \"LevelMixin\"");
+				"clientMixins", clientMixins(loader, minecraft));
 			task.getInputs().properties(values);
 			// Design drafts, not used by the game.
 			task.exclude("references/**");
@@ -131,7 +131,22 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.getPictures().set(project.getLayout().getBuildDirectory().dir("reports/pictures"));
 			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/client.txt"));
 			task.usesService(clients);
+			if (project.getName().equals(OLD_WORLD + "-fabric")) return;
+			task.dependsOn(":" + OLD_WORLD + "-fabric:testClient");
+			task.getReference().from(layout.dir("versions/" + OLD_WORLD + "-fabric/build/reports/pictures"));
 		});
+	}
+
+	private static String clientMixins(String loader, String minecraft) {
+		List<String> names = new ArrayList<>();
+		if (loader.equals("fabric")) {
+			names.addAll(List.of("DevWindowTitleMixin", "MouseHandlerMixin"));
+			if (compare(minecraft, "1.21.9") >= 0) names.add("LevelMixin");
+		} else if (loader.equals("forge")) {
+			if (compare(minecraft, "1.20.5") >= 0) names.add("HudMixin");
+			if (compare(minecraft, "1.21.2") >= 0) names.add("LevelMixin");
+		}
+		return names.stream().map(name -> '"' + name + '"').collect(java.util.stream.Collectors.joining(", "));
 	}
 
 	/** Compares versions such as 1.20.1 and 26.4 by their numbers. */

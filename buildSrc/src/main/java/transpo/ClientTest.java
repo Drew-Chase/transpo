@@ -82,6 +82,11 @@ public abstract class ClientTest extends DefaultTask {
 	@Internal
 	public abstract DirectoryProperty getGames();
 
+	/** The same pictures from another version, to compare with. */
+	@InputFiles
+	@PathSensitive(PathSensitivity.NONE)
+	public abstract ConfigurableFileCollection getReference();
+
 	@OutputDirectory
 	public abstract DirectoryProperty getPictures();
 
@@ -108,6 +113,7 @@ public abstract class ClientTest extends DefaultTask {
 			failed += result.failed;
 			problems.addAll(result.problems);
 		}
+		for (var reference : getReference()) problems.addAll(Pictures.compare(pictures, reference.toPath()));
 		String line = (problems.isEmpty() && failed == 0 ? "passed: " : "failed: ") + "screens " + passed + "/" + (passed + failed);
 		Files.writeString(report, line + "\n");
 		getLogger().lifecycle("{} {}", getTarget().get(), line);

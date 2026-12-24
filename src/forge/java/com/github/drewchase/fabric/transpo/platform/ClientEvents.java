@@ -26,20 +26,8 @@ public final class ClientEvents {
     //? if forge && >=1.20.5
     /*public static final java.util.List<Consumer<Canvas>> HUD = new java.util.ArrayList<>();*/
 
-    //? if forge && >=1.21.2
-    /*private static final java.util.List<WorldRenderListener> WORLD = new java.util.ArrayList<>();*/
-
     private ClientEvents() {
     }
-
-    //? if forge && >=1.21.2 {
-    /*public static void drawInWorld() {
-        Minecraft client = Minecraft.getInstance();
-        net.minecraft.client.Camera camera = client.gameRenderer.getMainCamera();
-        org.joml.Matrix4f pose = new org.joml.Matrix4f().rotation(camera.rotation().conjugate(new org.joml.Quaternionf()));
-        for (WorldRenderListener listener : WORLD) listener.render(pose, camera.getPosition(), client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
-    }
-    *///?}
 
     /** At the end of the tick, also without a world. */
     public static void tick(Consumer<Minecraft> listener) {
@@ -71,12 +59,13 @@ public final class ClientEvents {
     /** After water and other translucent blocks. */
     public static void afterTranslucent(WorldRenderListener listener) {
         //? if forge && >=1.21.2 {
-        /*WORLD.add(listener);
+        /*com.github.drewchase.fabric.transpo.client.render.WorldDrawing.add(listener);
         *///?} elif neoforge && >=1.21.6 {
-        /*Events.on(RenderLevelStageEvent.AfterTranslucentBlocks.class, event -> listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick().getGameTimeDeltaPartialTick(true)));
+        /*Events.on(RenderLevelStageEvent.AfterTranslucentBlocks.class, event -> listener.render(event.getPoseStack().last().pose(), /^? if >=1.21.9 {^//^event.getLevelRenderState().cameraRenderState.pos, Minecraft.getInstance().getDeltaTracker()^//^?} else {^/event.getCamera().getPosition(), event.getPartialTick()/^?}^/.getGameTimeDeltaPartialTick(true)));
         *///?} else {
+        // Forge from 1.20.5 on hands over a rotation that the game has applied already.
         Events.on(RenderLevelStageEvent.class, event -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack()/*? if !(forge && >=1.20.5) {*/.last().pose()/*?}*/, event.getCamera().getPosition(), event.getPartialTick()/*? if neoforge && >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(/*? if forge && >=1.20.5 {*//*new org.joml.Matrix4f()*//*?} else {*/event.getPoseStack().last().pose()/*?}*/, event.getCamera().getPosition(), event.getPartialTick()/*? if neoforge && >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
         });
         //?}
     }
