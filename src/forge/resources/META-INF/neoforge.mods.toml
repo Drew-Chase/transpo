@@ -16,6 +16,6 @@ config = "transpo.mixins.json"
 [[dependencies.transpo]]
 modId = "minecraft"
 type = "required"
-versionRange = "[${minecraft}]"
+versionRange = "[${oldest},${newest}]"
 ordering = "NONE"
 side = "BOTH"

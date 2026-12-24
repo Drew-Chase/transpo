@@ -38,14 +38,12 @@ val reobfTestJar = obfuscation.reobfuscate(testJar, sourceSets.test.get()) {
 	destinationDirectory = layout.buildDirectory.dir("testlibs")
 }
 
-val tested = files(tasks.named("reobfJar"), reobfTestJar)
+tasks.named<transpo.RelocateTests>("flatTestJar") { tests = reobfTestJar.flatMap { it.archiveFile } }
 val installer = "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar"
 tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = installer
 	installerArguments = "--installServer"
-	mods.from(tested)
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	installerUrl = installer
-	mods.from(tested)
 }

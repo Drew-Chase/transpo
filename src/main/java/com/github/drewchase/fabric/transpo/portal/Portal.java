@@ -12,7 +12,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -119,8 +118,8 @@ public final class Portal {
     }
 
     public void setTimes(int delay, int cooldown) {
-        this.delay = Mth.clamp(delay, 0, MAX_DELAY);
-        this.cooldown = Mth.clamp(cooldown, 0, MAX_COOLDOWN);
+        this.delay = Vanilla.clamp(delay, 0, MAX_DELAY);
+        this.cooldown = Vanilla.clamp(cooldown, 0, MAX_COOLDOWN);
     }
 
     public Set<ResourceLocation> blocked() {

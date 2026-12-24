@@ -19,6 +19,9 @@ import org.gradle.language.jvm.tasks.ProcessResources;
 public class TranspoPlugin implements Plugin<Project> {
 	/** The first version Transpo ran on. Its worlds must survive an update to any newer one. */
 	private static final String OLD_WORLD = "1.20.1";
+	/** Compiles all targets, so the same source gives the same class. Newer than any version of Minecraft needs. */
+	private static final int COMPILER = 25;
+	private static final List<String> OURS = List.of("compileJava", "compileTestJava");
 
 	@Override
 	public void apply(Project project) {
@@ -38,16 +41,23 @@ public class TranspoPlugin implements Plugin<Project> {
 		share(sources, "test", own.dir("src/" + folder + "Test"));
 
 		project.getExtensions().getByType(JavaPluginExtension.class).getToolchain().getLanguageVersion().set(JavaLanguageVersion.of(java));
-		project.getTasks().withType(JavaCompile.class).configureEach(task -> {
+		// Newer versions of Minecraft and their libraries need more than the Java 17 that our classes are compiled for.
+		project.getExtensions().getByType(JavaPluginExtension.class).disableAutoTargetJvm();
+		// Not all tasks of this kind, because some loaders also compile Minecraft with one.
+		project.getTasks().withType(JavaCompile.class).matching(task -> OURS.contains(task.getName())).configureEach(task -> {
 			task.getOptions().setEncoding("UTF-8");
 			// Moving to another version shows all problems at once.
 			task.getOptions().getCompilerArgs().addAll(List.of("-Xmaxerrs", "2000"));
-			task.getOptions().getRelease().set(java);
+			// One jar holds the classes for all versions, and the oldest ones run on Java 17.
+			task.getOptions().getRelease().set(17);
+			task.getJavaCompiler().set(project.getExtensions().getByType(JavaToolchainService.class).compilerFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(COMPILER))));
 			// A target that fails to build must not keep the report of its last run.
 			task.mustRunAfter(":testAllClear", ":testClientsClear");
 		});
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
-			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft,
+			List<String> targets = FlatJar.sorted(project.getRootProject().getChildProjects().keySet());
+			Map<String, Object> values = Map.of("version", project.getVersion().toString(),
+				"oldest", FlatJar.minecraft(targets.get(0)), "newest", FlatJar.minecraft(targets.get(targets.size() - 1)),
 				"mixins", compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.5") < 0 ? "\"SavedBlockItemsMixin\"" : "\"SavedBlockItemsMixin\", \"ChunkMixin\"",
 				"clientMixins", clientMixins(loader, minecraft));
 			task.getInputs().properties(values);
@@ -57,7 +67,6 @@ public class TranspoPlugin implements Plugin<Project> {
 		});
 		var data = project.getTasks().register("convertData", ConvertData.class, task -> {
 			task.getSource().set(layout.dir("src/main/resources/data"));
-			task.getMinecraft().set(minecraft);
 			task.getOutput().set(project.getLayout().getBuildDirectory().dir("generated/data"));
 		});
 		var items = project.getTasks().register("itemDefinitions", ItemDefinitions.class, task -> {
@@ -66,7 +75,7 @@ public class TranspoPlugin implements Plugin<Project> {
 		});
 		sources.getByName("main").getResources().exclude("data/**");
 		project.getTasks().named("processResources", ProcessResources.class, task -> {
-			task.from(data, spec -> spec.into("data"));
+			task.from(data);
 			task.from(items, spec -> spec.into("assets/transpo/items"));
 		});
 		project.getTasks().named("jar", Jar.class, jar -> {
@@ -79,6 +88,12 @@ public class TranspoPlugin implements Plugin<Project> {
 			jar.getArchiveClassifier().set("test-dev");
 			jar.getDestinationDirectory().set(project.getLayout().getBuildDirectory().dir("devlibs"));
 		});
+		var tests = project.getTasks().register("flatTestJar", RelocateTests.class, task -> {
+			task.dependsOn(":flatJar");
+			task.getTarget().set(project.getName());
+			task.getNames().set(layout.dir("build/flat/names"));
+			task.getOutput().set(project.getLayout().getBuildDirectory().file("flat/transpo-tests-" + project.getName() + ".jar"));
+		});
 		// JUnit cannot start a Minecraft server. testServer runs the checks instead.
 		project.getTasks().named("test", task -> task.setEnabled(false));
 
@@ -90,6 +105,7 @@ public class TranspoPlugin implements Plugin<Project> {
 		project.getTasks().withType(ServerTest.class).configureEach(task -> {
 			task.setGroup("verification");
 			task.getLauncher().set(toolchains.launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(java))));
+			task.getMods().from(tests, project.getRootProject().getTasks().named("flatJar", FlatJar.class).flatMap(FlatJar::getOutput));
 			task.getEula().set(providers.gradleProperty("eula").map("true"::equals)
 				.orElse(providers.fileContents(layout.file("run/eula.txt")).getAsText().map(text -> text.contains("eula=true")))
 				.orElse(false));
@@ -123,6 +139,7 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.getMinecraft().set(minecraft);
 			task.getLoader().set(loader);
 			task.getParts().set(providers.gradleProperty("parts").orElse("items,blocks,portals").map(parts -> List.of(parts.split(","))));
+			task.getMods().from(tests, project.getRootProject().getTasks().named("flatJar", FlatJar.class).flatMap(FlatJar::getOutput));
 			task.getPrefix().set(providers.gradleProperty("clientPrefix").map(prefix -> List.of(prefix.split(" "))).orElse(List.of()));
 			task.getMemory().set(providers.gradleProperty("testMemory").orElse("2G"));
 			task.getLauncher().set(toolchains.launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(java))));

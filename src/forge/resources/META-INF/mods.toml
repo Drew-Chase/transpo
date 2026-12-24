@@ -13,6 +13,6 @@ description = "A universal remote transfer mod that moves items, energy, fluids,
 [[dependencies.transpo]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[${minecraft}]"
+versionRange = "[${oldest},${newest}]"
 ordering = "NONE"
 side = "BOTH"

@@ -179,7 +179,7 @@ public final class PumpAreaRenderer {
             Map.Entry<BlockPos, Float> entry = entries.next();
             BlockPos pos = entry.getKey();
             boolean visible = pos.equals(looked);
-            float open = Mth.clamp(entry.getValue() + (visible ? step : -step), 0F, 1F);
+            float open = Vanilla.clamp(entry.getValue() + (visible ? step : -step), 0F, 1F);
             if (!visible && (open <= 0F || !(level.getBlockState(pos).getBlock() instanceof PumpBlock))) entries.remove();
             else entry.setValue(open);
         }

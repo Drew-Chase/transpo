@@ -136,4 +136,16 @@ public final class Vanilla {
         BlockPos pos = blockEntity.getBlockPos();
         return level != null && level.getBlockEntity(pos) == blockEntity && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
+
+    public static int clamp(int value, int least, int most) {
+        return Math.max(least, Math.min(value, most));
+    }
+
+    public static float clamp(float value, float least, float most) {
+        return Math.max(least, Math.min(value, most));
+    }
+
+    public static double clamp(double value, double least, double most) {
+        return Math.max(least, Math.min(value, most));
+    }
 }

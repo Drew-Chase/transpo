@@ -313,12 +313,23 @@ When reasoning about a change or answering a question about impact, work through
   replacements in `stonecutter.gradle.kts`, so `src/forge` is written with the Forge names. `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
 - The source is committed as `1.20.1-fabric` sees it. Commented code between `//? if` markers belongs to other targets, so it is not dead
   code. Run `just reset` before a commit if you switched.
-- Recipes, loot tables, tags and unlock advancements are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` converts them for newer targets.
+- Recipes, loot tables, tags and unlock advancements are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` adds what newer versions read.
   From 26.3 on a recipe or advancement that cannot be read stops the game from starting.
 - Fabric uses `build.fabric26.gradle.kts` from 26.1 on, because Minecraft is no longer obfuscated there.
 - Two replacement rules for one text cancel each other, so give them conditions that never overlap.
+- The release is one jar for all targets, without jars inside it: `just jar` (`FlatJar` in `buildSrc`) writes `build/libs/transpo-<version>.jar`. It moves the
+  classes of each target to a package such as `fabric.v1_20_1`, and keeps a class once if it and everything of ours that it uses are the same in several targets
+  (in `common` packages if several loaders share it). Line numbers survive, but a stack trace can name an older version than the one that runs.
+- `fabric/FabricEntry`, `forge/ForgeEntry` and `neoforge/NeoForgeEntry` start the mod. `common/Builds` picks the build from the table `transpo.builds` in the jar, and
+  `common/MixinPicker` its mixins. These packages must be the same for every target, and must not use classes of the game. Each target starts in `platform/LoaderBuild`.
+- All targets are compiled by JDK 25 for Java 17, also those for newer versions, because the loaders of old versions read every class in the jar. So no
+  API newer than Java 17.
+- Never name a class of ours in text that is put together from parts. The build finds only whole names.
+- The jar has one set of data and assets for all versions. If two versions need different content in one file, use an overlay in `pack.mcmeta`.
+- Fabric has no energy of its own. `storage/TeamRebornEnergy` is the only class that uses that API, and only if another mod brings it.
 - `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
-- `just build` compiles a target and writes its jar to `versions/<target>/build/libs/`. CI builds every target.
+- `just build` compiles one target alone and writes its jar to `versions/<target>/build/libs/`.
+- The tests always use the flat jar. With chosen targets it holds only those, and `-Pjar=full` puts all in it.
 - `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations
   usually show up here, not at compile time. Use both for changes that touch networking, registries, or mixins.
 - `just test` runs the server checks in `src/test`: it installs a real server in `.gradle/test-servers` (`buildSrc`, `ServerTest`), adds the built

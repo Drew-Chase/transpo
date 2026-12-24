@@ -162,7 +162,7 @@ public final class ConversionHologram {
         int screenHeight = graphics.height();
         int x = screenWidth / 2 + GAP;
         if (x + width > screenWidth - 4) x = Math.max(4, Math.min(screenWidth / 2 - GAP - width, screenWidth - width - 4));
-        int y = Mth.clamp(screenHeight / 2 - height / 2, 4, Math.max(4, screenHeight - height - 4));
+        int y = Vanilla.clamp(screenHeight / 2 - height / 2, 4, Math.max(4, screenHeight - height - 4));
         int accent = 0xFF000000 | Vanilla.rgb(held.tier().color());
 
         graphics.fill(x, y, x + width, y + height, BACKGROUND);

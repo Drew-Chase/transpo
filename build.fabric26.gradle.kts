@@ -41,28 +41,35 @@ val testMods by configurations.creating {
 	exclude("net.fabricmc", "fabric-loader")
 }
 
+/** The clients run without these, because Transpo has to work without the energy API too. */
+val energyMods by configurations.creating {
+	exclude("net.fabricmc", "fabric-loader")
+	exclude("net.fabricmc.fabric-api")
+}
+
 dependencies {
 	minecraft("com.mojang:minecraft:$minecraft")
 	implementation("net.fabricmc:fabric-loader:${dep("fabric_loader")}")
 	implementation("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
+	// Only used if another mod brings it. See TeamRebornEnergy.
 	implementation("teamreborn:energy:${dep("energy")}")
-	include("teamreborn:energy:${dep("energy")}")
 
 	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
 	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
 		if (hasProperty("deps.$name")) localRuntime("maven.modrinth:$name:${dep(name)}")
 
 	testMods("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
-	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) testMods("maven.modrinth:$name:${dep(name)}")
+	energyMods("teamreborn:energy:${dep("energy")}") { isTransitive = false }
+	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) energyMods("maven.modrinth:$name:${dep(name)}")
 }
 
-val tested = files(tasks.jar, tasks.named("testJar"), testMods)
+tasks.named<transpo.RelocateTests>("flatTestJar") { tests = tasks.named<Jar>("testJar").flatMap { it.archiveFile } }
 tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/2.0.1/fabric-installer-2.0.1.jar"
 	installerArguments = "server -mcversion $minecraft -loader ${dep("fabric_loader")} -downloadMinecraft -dir @dir@"
-	mods.from(tested)
+	mods.from(testMods, energyMods)
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	loaderVersion = dep("fabric_loader")
-	mods.from(tested)
+	mods.from(testMods)
 }

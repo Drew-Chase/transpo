@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.util.Mth;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -58,7 +58,7 @@ public class TankRenderer extends BlockDrawer<TankBlockEntity> {
     }
 
     private static float fill(TankBlockEntity tank, TankBlock block) {
-        return Mth.clamp((float) tank.amount() / block.capacity(), LOWEST, 1F);
+        return Vanilla.clamp((float) tank.amount() / block.capacity(), LOWEST, 1F);
     }
 
     /** A joined neighbour holding the same fluid at least as high hides this face. */

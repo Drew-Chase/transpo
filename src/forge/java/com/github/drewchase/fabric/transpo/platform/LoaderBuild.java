@@ -1,23 +1,24 @@
 package com.github.drewchase.fabric.transpo.platform;
 
-import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.common.Build;
 //? if neoforge && >=1.20.3
 /*import com.github.drewchase.fabric.transpo.storage.StorageLookups;*/
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
 //? if !neoforge
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
+import org.jetbrains.annotations.Nullable;
 
-@Mod(Transpo.MOD_ID)
-public final class ForgeMod {
-    //? if neoforge {
-    /*public ForgeMod(IEventBus bus) {
-    *///?} else {
-    public ForgeMod(/*? if >=26.4 {*//*FMLJavaModLoadingContext context*//*?}*/) {
-        IEventBus bus = /*? if >=26.4 {*//*context*//*?} else {*/FMLJavaModLoadingContext.get()/*?}*/.getModEventBus();
-    //?}
+public final class LoaderBuild implements Build {
+    @Override
+    public void start(@Nullable Object context) {
+        //? if neoforge {
+        /*IEventBus bus = (IEventBus) context;
+        *///?} elif >=26.4 {
+        /*IEventBus bus = ((FMLJavaModLoadingContext) context).getModEventBus();
+        *///?} else
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         Registrar.listen(bus);
         //? if neoforge && >=1.20.3
         /*StorageLookups.listen(bus);*/

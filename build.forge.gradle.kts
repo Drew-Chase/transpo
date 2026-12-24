@@ -55,14 +55,15 @@ val jars = if (renamed) {
 } else listOf(tasks.jar, testJar)
 tasks.assemble { dependsOn(jars) }
 
-val tested = files(jars)
+tasks.named<transpo.RelocateTests>("flatTestJar") {
+	dependsOn(jars[1])
+	tests = if (renamed) layout.buildDirectory.file("testlibs/${base.archivesName.get()}-$version-test.jar") else testJar.flatMap { it.archiveFile }
+}
 val installer = "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar"
 tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = installer
 	installerArguments = "--installServer"
-	mods.from(tested)
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	installerUrl = installer
-	mods.from(tested)
 }

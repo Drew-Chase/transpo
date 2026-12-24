@@ -1,9 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
-import net.minecraft.util.Mth;
 
 @ClientOnly
 public final class ScrollBar {
@@ -35,7 +35,7 @@ public final class ScrollBar {
     }
 
     public void scrollTo(int offset) {
-        this.offset = Mth.clamp(offset, 0, max);
+        this.offset = Vanilla.clamp(offset, 0, max);
     }
 
     public void reveal(int start, int size) {

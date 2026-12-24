@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.AllowedTypesDialog;
@@ -48,7 +49,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import org.jetbrains.annotations.Nullable;
@@ -450,7 +450,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         @Override
         public boolean onMouseDown(double mouseX, double mouseY, int button) {
             if (button != InputConstants.MOUSE_BUTTON_LEFT || state == null) return false;
-            Allowed option = Allowed.values()[Mth.clamp((int) mouseX / SEGMENT_STEP, 0, 2)];
+            Allowed option = Allowed.values()[Vanilla.clamp((int) mouseX / SEGMENT_STEP, 0, 2)];
             if (option == state.allowed()) return false;
             UISounds.playButtonSound();
             send(new SetAllowed(option));

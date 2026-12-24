@@ -22,15 +22,15 @@ default:
 targets:
     {{ gradle }} -q targets
 
-[doc("Build one target")]
+[doc("Build one target alone")]
 [group("build")]
 build target=default_target:
     {{ gradle }} :{{ target }}:build
 
-[doc("Build every target")]
+[doc("Build the one jar for every loader and Minecraft version, into build/libs")]
 [group("build")]
-build-all:
-    {{ gradle }} build
+jar:
+    {{ gradle }} flatJar
 
 [doc("Delete all build output. Worlds in run/ stay")]
 [group("build")]

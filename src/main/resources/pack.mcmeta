@@ -1,0 +1,18 @@
+{
+	"pack": {
+		"description": "Transpo",
+		"pack_format": 15
+	},
+	"overlays": {
+		"entries": [
+			{
+				"formats": 41,
+				"directory": "transpo_1_20_5"
+			},
+			{
+				"formats": 48,
+				"directory": "transpo_1_21"
+			}
+		]
+	}
+}

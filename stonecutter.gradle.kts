@@ -132,7 +132,6 @@ stonecutter parameters {
 		replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.gui.GuiPipeline")
 		replace("HolderLookup.Provider", "HolderGetter.Provider")
 		replace("net.minecraft.core.HolderLookup;", "net.minecraft.core.HolderGetter;")
-		replace("Mth.clamp(", "Math.clamp(")
 		replace("net.minecraft.world.level.block.SoundType;", "net.minecraft.world.level.block.sounds.BlockSoundSets;")
 		replace("sound(SoundType.", "sound(BlockSoundSets.")
 	}
@@ -217,6 +216,21 @@ tasks.register("targets") {
 }
 
 val tested = picked ?: names
+
+/** The jar to release. With -Ptargets it holds only those and goes to another folder, unless -Pjar=full asks for everything. */
+val full = picked == null || providers.gradleProperty("jar").orNull == "full"
+val included = transpo.FlatJar.sorted(if (full) names else (picked!! + "1.20.1-fabric").distinct())
+tasks.register<transpo.FlatJar>("flatJar") {
+	group = "build"
+	description = "Puts all targets into the one jar for every loader and Minecraft version"
+	val release = providers.gradleProperty("version").get()
+	version = release
+	targets = included
+	jars.from(included.map { "versions/$it/build/libs/transpo-$it-$release.jar" })
+	dependsOn(included.map { ":$it:assemble" })
+	output = layout.projectDirectory.file(if (full) "build/libs/transpo-$release.jar" else "build/partial/transpo-$release.jar")
+	this.names = layout.projectDirectory.dir("build/flat/names")
+}
 
 /** One task that runs a kind of test for all these targets, and prints a table with the results. */
 fun testAll(name: String, test: String, reportName: String, about: String) {

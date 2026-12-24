@@ -1,8 +1,14 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+import com.github.drewchase.fabric.transpo.Transpo;
+import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+
+import java.util.function.Function;
 
 /** Where {@link BlockStorages} finds the storages of this loader. */
 final class StorageLookups {
@@ -18,7 +24,9 @@ final class StorageLookups {
     }
 
     static BlockStorages.Lookup<EnergyStorage> energy() {
-        return new FabricLookup<>(team.reborn.energy.api.EnergyStorage.SIDED, FabricStorages.WrappedEnergy::wrap, FabricStorages.ExposedEnergy::expose);
+        if (FabricLoader.getInstance().isModLoaded(TeamRebornEnergy.MOD_ID)) return TeamRebornEnergy.lookup();
+        // No other mod has energy then, but ours still connect to each other.
+        return new FabricLookup<>(BlockApiLookup.get(Transpo.id("energy"), EnergyStorage.class, Direction.class), Function.identity(), Function.identity());
     }
 
     /** Fabric asks the block again. */

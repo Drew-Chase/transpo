@@ -15,14 +15,12 @@ dependencies {
 	implementation("net.neoforged:neoforge:$neoforge")
 }
 
-val tested = files(tasks.jar, tasks.named("testJar"))
+tasks.named<transpo.RelocateTests>("flatTestJar") { tests = tasks.named<Jar>("testJar").flatMap { it.archiveFile } }
 val installer = "https://maven.neoforged.net/releases/net/neoforged/neoforge/$neoforge/neoforge-$neoforge-installer.jar"
 tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = installer
 	installerArguments = "--installServer"
-	mods.from(tested)
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	installerUrl = installer
-	mods.from(tested)
 }

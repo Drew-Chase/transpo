@@ -42,20 +42,27 @@ val testMods by configurations.creating {
 	exclude("net.fabricmc", "fabric-loader")
 }
 
+/** The clients run without these, because Transpo has to work without the energy API too. */
+val energyMods by configurations.creating {
+	exclude("net.fabricmc", "fabric-loader")
+	exclude("net.fabricmc.fabric-api")
+}
+
 dependencies {
 	minecraft("com.mojang:minecraft:$minecraft")
 	mappings(loom.officialMojangMappings())
 	modImplementation("net.fabricmc:fabric-loader:${dep("fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
+	// Only used if another mod brings it. See TeamRebornEnergy.
 	modImplementation("teamreborn:energy:${dep("energy")}")
-	include("teamreborn:energy:${dep("energy")}")
 
 	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
 	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
 		if (hasProperty("deps.$name")) modLocalRuntime("maven.modrinth:$name:${dep(name)}")
 
 	testMods("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
-	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) testMods("maven.modrinth:$name:${dep(name)}")
+	energyMods("teamreborn:energy:${dep("energy")}") { isTransitive = false }
+	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) energyMods("maven.modrinth:$name:${dep(name)}")
 }
 
 val remapTestJar by tasks.registering(net.fabricmc.loom.task.RemapJarTask::class) {
@@ -66,13 +73,13 @@ val remapTestJar by tasks.registering(net.fabricmc.loom.task.RemapJarTask::class
 	addNestedDependencies = false
 }
 
-val tested = files(tasks.remapJar, remapTestJar, testMods)
+tasks.named<transpo.RelocateTests>("flatTestJar") { tests = remapTestJar.flatMap { it.archiveFile } }
 tasks.withType<transpo.ServerTest>().configureEach {
 	installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/2.0.1/fabric-installer-2.0.1.jar"
 	installerArguments = "server -mcversion $minecraft -loader ${dep("fabric_loader")} -downloadMinecraft -dir @dir@"
-	mods.from(tested)
+	mods.from(testMods, energyMods)
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	loaderVersion = dep("fabric_loader")
-	mods.from(tested)
+	mods.from(testMods)
 }
