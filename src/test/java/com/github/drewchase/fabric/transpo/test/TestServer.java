@@ -35,6 +35,10 @@ public class TestServer extends TestRig {
     private static void savedItems() { try { SavedItemTests.build(); } catch (Exception e) { e.printStackTrace(); check("saved items", false, e); } }
     public void start() {
         if (MODE.equals("client")) return;
+        if (MODE.equals("stop")) {
+            StopTests.start();
+            return;
+        }
         StorageTests.register();
         BlockStorages.ENERGY.register(Blocks.BARREL, (l, p) -> CELLS.get(GlobalPos.of(l.dimension(), p)));
         Events.serverTick(sv -> {
@@ -45,8 +49,7 @@ public class TestServer extends TestRig {
             now = t - begin;
             for (Step s : java.util.List.copyOf(STEPS)) if (s.at() == t - begin) try { s.run().run(); } catch (Throwable e) { e.printStackTrace(); check("step", false, e); }
             int last = STEPS.stream().mapToInt(Step::at).max().orElse(0);
-            // Minecraft 1.21.1 can hang in stopServer while it drops chunks that still load, also without mods. By then the tickets of the portals are gone.
-            if (t > begin && t - begin == last + (MODE.isEmpty() ? 160 : 5)) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { PlayerTests.save(); { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
+            if (t > begin && t - begin == last + 5) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { PlayerTests.save(); { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_rest.txt"), StorageTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
         });
     }
 }

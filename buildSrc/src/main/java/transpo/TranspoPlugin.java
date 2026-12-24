@@ -57,7 +57,7 @@ public class TranspoPlugin implements Plugin<Project> {
 			List<String> targets = FlatJar.sorted(allTargets(project));
 			Map<String, Object> values = Map.of("version", project.getVersion().toString(),
 				"oldest", FlatJar.minecraft(targets.get(0)), "newest", FlatJar.minecraft(targets.get(targets.size() - 1)),
-				"mixins", compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.5") < 0 ? "\"SavedBlockItemsMixin\"" : "\"SavedBlockItemsMixin\", \"ChunkMixin\"",
+				"mixins", mixins(minecraft),
 				"clientMixins", clientMixins(loader, minecraft));
 			task.getInputs().properties(values);
 			task.filesMatching(List.of("fabric.mod.json", "transpo.mixins.json", "META-INF/*.toml"), file -> file.expand(values));
@@ -157,6 +157,18 @@ public class TranspoPlugin implements Plugin<Project> {
 		return (List<String>) project.getGradle().getExtensions().getExtraProperties().get("targets");
 	}
 
+	private static String mixins(String minecraft) {
+		List<String> names = new ArrayList<>();
+		if (compare(minecraft, "1.20.5") >= 0) names.add("SavedBlockItemsMixin");
+		if (compare(minecraft, "1.21") >= 0 && compare(minecraft, "1.21.2") < 0) names.add("ChunkUnloadMixin");
+		if (compare(minecraft, "1.21.5") >= 0) names.add("ChunkMixin");
+		return quoted(names);
+	}
+
+	private static String quoted(List<String> names) {
+		return names.stream().map(name -> '"' + name + '"').collect(java.util.stream.Collectors.joining(", "));
+	}
+
 	private static String clientMixins(String loader, String minecraft) {
 		List<String> names = new ArrayList<>();
 		if (loader.equals("fabric")) {
@@ -166,7 +178,7 @@ public class TranspoPlugin implements Plugin<Project> {
 			if (compare(minecraft, "1.20.5") >= 0) names.add("HudMixin");
 			if (compare(minecraft, "1.21.2") >= 0) names.add("LevelMixin");
 		}
-		return names.stream().map(name -> '"' + name + '"').collect(java.util.stream.Collectors.joining(", "));
+		return quoted(names);
 	}
 
 	/** Compares versions such as 1.20.1 and 26.4 by their numbers. */

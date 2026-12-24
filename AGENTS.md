@@ -61,7 +61,8 @@ Current state (update this as features land):
   Fabric droplets (`FluidStorage.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
   display. Entities have no kind: portals move them (below).
 - Energy (Team Reborn Energy, `BlockStorages.ENERGY`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
-  to destination in one transaction, so cables hold nothing. Instant kinds poll every tick,
+  to destination in one transaction. A cable only holds energy that the target refused after all and the source did not take back, and it pulls
+  nothing more until that is gone. Instant kinds poll every tick,
   back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
   Rates read as E/t (`TransferKind.unit`). Filter meshes do not attach to cables (`filterable()`).
 - Placing a cable sets its sides from what its neighbors support: give-only is pulled, take-only is pushed, and both
@@ -309,7 +310,7 @@ When reasoning about a change or answering a question about impact, work through
   `./gradlew updateDaemonJvm --jvm-version=<n>`. Each target's runs and tests get the Java of its Minecraft version from `TranspoPlugin.java`. The exception
   is the dev runs of NeoForge 1.20.2 and 1.20.3, which need 21 because NeoGradle compiles NeoForge with it.
 - `-PrunDir=<folder>` keeps a dev run out of `run/`. Use it for anything but 1.20.1, because a world of a newer Minecraft cannot go back.
-- Minecraft 1.21.1 can hang while a server stops with chunks that still load, also without mods. `TestServer` waits for them before it stops.
+- Minecraft 1.21 and 1.21.1 can hang while a server stops with chunks that still load, also without mods. `mixin/ChunkUnloadMixin` prevents that.
 - `just publish <version>` releases: `scripts/release.mjs` commits the version and pushes a tag, which starts `release.yml`. That checks the tokens, calls
   `build.yml`, and uploads its jar. The changelog on all three sites is the section of the version in `CHANGELOG.md`, so add changes for players under
   `## Unreleased`. Never run it, push a tag, or start an upload unless the user asks for that release.
