@@ -1,30 +1,142 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
-
+# Builds the one jar for every loader and Minecraft version, and tests that exact jar.
+#
+# A runner is too small for all targets, so groups of them are built side by side. Each later job merges their jars again,
+# which gives the same file every time.
 name: build
-on: [pull_request, push]
+on: [pull_request, push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+env:
+  GRADLE: ./gradlew --no-daemon --continue -Dorg.gradle.jvmargs=-Xmx5G -Pcompanions=false
 
 jobs:
-  build:
+  groups:
     runs-on: ubuntu-24.04
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v6
-      - name: validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
-      - name: setup jdk
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v6
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - name: make gradle wrapper executable
-        run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build
-      - name: capture build artifacts
-        uses: actions/upload-artifact@v7
+      - id: groups
+        run: |
+          groups=$($GRADLE -q groups -Ptargets=1.20.1-fabric | tail -n 1)
+          echo "groups=$groups" | tee -a "$GITHUB_OUTPUT"
+
+  targets:
+    needs: groups
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJson(needs.groups.outputs.groups) }}
+    name: build ${{ matrix.group.name }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
-          name: Artifacts
-          path: versions/*/build/libs/
+          java-version: '25'
+          distribution: 'microsoft'
+      - run: $GRADLE assembleAll "-Ptargets=${{ matrix.group.targets }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: target-${{ matrix.group.name }}
+          path: build/targets/
+          if-no-files-found: error
+          retention-days: 3
+
+  jar:
+    needs: targets
+    runs-on: ubuntu-24.04
+    outputs:
+      sum: ${{ steps.sum.outputs.sum }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: target-*
+          path: built
+          merge-multiple: true
+      - run: $GRADLE flatJar -Pbuilt=built
+      - id: sum
+        run: echo "sum=$(sha256sum build/libs/*.jar | cut -d ' ' -f 1)" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: transpo
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  # The server only starts for someone who agrees to the Minecraft EULA (https://aka.ms/MinecraftEULA). To agree, set the
+  # repository variable MINECRAFT_EULA to true.
+  server:
+    needs: [groups, jar]
+    if: vars.MINECRAFT_EULA == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJson(needs.groups.outputs.groups) }}
+    name: server ${{ matrix.group.name }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: target-*
+          path: built
+          merge-multiple: true
+      - run: $GRADLE testAll -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}" -Peula=true -PtestServers=2
+      - name: check that this was the released jar
+        run: echo "${{ needs.jar.outputs.sum }}  $(ls build/libs/*.jar)" | sha256sum --check
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: server-logs-${{ matrix.group.name }}
+          path: |
+            .gradle/test-servers/*/*.log
+            .gradle/test-servers/*/crash-reports/
+
+  client:
+    needs: [groups, jar]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJson(needs.groups.outputs.groups) }}
+    name: client ${{ matrix.group.name }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - run: sudo apt-get update && sudo apt-get install --yes xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: target-*
+          path: built
+          merge-multiple: true
+      - name: start a screen that nobody sees
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      - run: $GRADLE testClients -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}" -PtestClients=1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.group.name }}
+          path: versions/*/build/reports/pictures/
+          retention-days: 7

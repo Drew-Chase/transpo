@@ -205,7 +205,8 @@ stonecutter parameters {
 
 /** The targets picked with -Ptargets=1.20.1-fabric,1.21.1-neoforge, or all of them. */
 val picked = providers.gradleProperty("targets").orNull?.split(',')?.map { it.trim() }
-val names = childProjects.keys.sorted()
+@Suppress("UNCHECKED_CAST")
+val names = (gradle.extra["targets"] as List<String>).sorted()
 picked?.filter { it !in names }?.let { require(it.isEmpty()) { "Unknown targets: $it. Run ./gradlew targets to list them." } }
 
 tasks.register("targets") {
@@ -218,7 +219,8 @@ tasks.register("targets") {
 val tested = picked ?: names
 
 /** The jar to release. With -Ptargets it holds only those and goes to another folder, unless -Pjar=full asks for everything. */
-val full = picked == null || providers.gradleProperty("jar").orNull == "full"
+val built = providers.gradleProperty("built").orNull
+val full = picked == null || built != null || providers.gradleProperty("jar").orNull == "full"
 val included = transpo.FlatJar.sorted(if (full) names else (picked!! + "1.20.1-fabric").distinct())
 tasks.register<transpo.FlatJar>("flatJar") {
 	group = "build"
@@ -226,10 +228,31 @@ tasks.register<transpo.FlatJar>("flatJar") {
 	val release = providers.gradleProperty("version").get()
 	version = release
 	targets = included
-	jars.from(included.map { "versions/$it/build/libs/transpo-$it-$release.jar" })
-	dependsOn(included.map { ":$it:assemble" })
+	// With -Pbuilt=<folder> the jars of the targets come from there. The result is the same file.
+	jars.from(included.map { "${built ?: "versions/$it/build/libs"}/transpo-$it-$release.jar" })
+	if (built == null) dependsOn(included.map { ":$it:assemble" })
 	output = layout.projectDirectory.file(if (full) "build/libs/transpo-$release.jar" else "build/partial/transpo-$release.jar")
 	this.names = layout.projectDirectory.dir("build/flat/names")
+}
+
+tasks.register<Sync>("assembleAll") {
+	group = "build"
+	description = "Builds the jars of single targets into build/targets, for -Pbuilt"
+	from(tested.map { "versions/$it/build/libs" }) {
+		exclude("*-sources.jar")
+	}
+	dependsOn(tested.map { ":$it:assemble" })
+	into("build/targets")
+}
+
+tasks.register("groups") {
+	group = "help"
+	description = "Splits all targets into groups for CI, as JSON"
+	// Neighbors share most downloads.
+	val json = transpo.FlatJar.sorted(names).chunked(8).joinToString(",", "[", "]") {
+		"""{"name":"${it.first()} to ${it.last()}","targets":"${it.joinToString(",")}"}"""
+	}
+	doLast { println(json) }
 }
 
 /** One task that runs a kind of test for all these targets, and prints a table with the results. */

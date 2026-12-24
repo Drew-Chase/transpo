@@ -3,7 +3,6 @@ package transpo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
@@ -55,14 +54,12 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.mustRunAfter(":testAllClear", ":testClientsClear");
 		});
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
-			List<String> targets = FlatJar.sorted(project.getRootProject().getChildProjects().keySet());
+			List<String> targets = FlatJar.sorted(allTargets(project));
 			Map<String, Object> values = Map.of("version", project.getVersion().toString(),
 				"oldest", FlatJar.minecraft(targets.get(0)), "newest", FlatJar.minecraft(targets.get(targets.size() - 1)),
 				"mixins", compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.5") < 0 ? "\"SavedBlockItemsMixin\"" : "\"SavedBlockItemsMixin\", \"ChunkMixin\"",
 				"clientMixins", clientMixins(loader, minecraft));
 			task.getInputs().properties(values);
-			// Design drafts, not used by the game.
-			task.exclude("references/**");
 			task.filesMatching(List.of("fabric.mod.json", "transpo.mixins.json", "META-INF/*.toml"), file -> file.expand(values));
 		});
 		var data = project.getTasks().register("convertData", ConvertData.class, task -> {
@@ -116,7 +113,7 @@ public class TranspoPlugin implements Plugin<Project> {
 		project.getTasks().register("testServer", ServerTest.class, task -> {
 			task.setDescription("Runs the server checks for this version on a real server");
 			task.getTarget().set(project.getName());
-			task.getPort().set(25700 + new ArrayList<>(new TreeSet<>(project.getRootProject().getChildProjects().keySet())).indexOf(project.getName()));
+			task.getPort().set(25700 + allTargets(project).stream().sorted().toList().indexOf(project.getName()));
 			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/server.txt"));
 			if (compare(minecraft, OLD_WORLD) <= 0) return;
 			task.dependsOn(":" + OLD_WORLD + "-fabric:saveWorld");
@@ -152,6 +149,12 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.dependsOn(":" + OLD_WORLD + "-fabric:testClient");
 			task.getReference().from(layout.dir("versions/" + OLD_WORLD + "-fabric/build/reports/pictures"));
 		});
+	}
+
+	/** Also those that are not set up in this build. See settings.gradle.kts. */
+	@SuppressWarnings("unchecked")
+	private static List<String> allTargets(Project project) {
+		return (List<String>) project.getGradle().getExtensions().getExtraProperties().get("targets");
 	}
 
 	private static String clientMixins(String loader, String minecraft) {
