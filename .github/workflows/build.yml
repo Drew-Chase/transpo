@@ -104,6 +104,7 @@ jobs:
         if: failure()
         with:
           name: server-logs-${{ matrix.group.name }}
+          include-hidden-files: true
           path: |
             .gradle/test-servers/*/*.log
             .gradle/test-servers/*/crash-reports/
