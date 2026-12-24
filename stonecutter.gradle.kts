@@ -41,10 +41,10 @@ stonecutter parameters {
 		replace("RandomSource.create()", "new Random()")
 	}
 
-	if (current.project.endsWith("-forge")) {
-		replacements.string(current.parsed < "1.19.2") {
-			replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
-		}
+	replacements.string((loader == "forge" && current.parsed < "1.19.2") || loader == "neoforge") {
+		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
+	}
+	if (loader == "forge") {
 		replacements.string(current.parsed < "1.19") {
 			replace("net.minecraftforge.event.level.BlockEvent", "net.minecraftforge.event.world.BlockEvent")
 			replace("net.minecraftforge.event.level.LevelEvent", "net.minecraftforge.event.world.WorldEvent")
@@ -71,7 +71,6 @@ stonecutter parameters {
 		replace("net.minecraftforge.event.", "net.neoforged.neoforge.event.")
 		replace("net.minecraftforge.fluids.", "net.neoforged.neoforge.fluids.")
 		replace("net.minecraftforge.items.", "net.neoforged.neoforge.items.")
-		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
 		replace("net.minecraftforge.common.capabilities.", "net.neoforged.neoforge.common.capabilities.")
 		replace("net.minecraftforge.network.", "net.neoforged.neoforge.network.")
 		replace("net.minecraftforge.registries.", "net.neoforged.neoforge.registries.")
