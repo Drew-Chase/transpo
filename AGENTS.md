@@ -185,9 +185,10 @@ Key files:
   controller links, and batteries
 - `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
 - `settings.gradle.kts`: the targets. `stonecutter.gradle.kts`: replacements and tasks over all targets. `buildSrc/`: the shared build, the flat jar and the tests
-- `.github/workflows/build.yml`: CI
+- `.github/workflows/build.yml`: CI. `.github/workflows/release.yml` and `scripts/release.mjs`: releases
 
 To add a version of Minecraft: add its targets to `settings.gradle.kts` and `versions/<target>/gradle.properties`, compile, and run both kinds of tests.
+Also add it to the version lists of the issue forms in `.github/ISSUE_TEMPLATE`.
 
 ## Core Principle
 
@@ -309,6 +310,10 @@ When reasoning about a change or answering a question about impact, work through
   is the dev runs of NeoForge 1.20.2 and 1.20.3, which need 21 because NeoGradle compiles NeoForge with it.
 - `-PrunDir=<folder>` keeps a dev run out of `run/`. Use it for anything but 1.20.1, because a world of a newer Minecraft cannot go back.
 - Minecraft 1.21.1 can hang while a server stops with chunks that still load, also without mods. `TestServer` waits for them before it stops.
+- `just publish <version>` releases: `scripts/release.mjs` commits the version and pushes a tag, which starts `release.yml`. That checks the tokens, calls
+  `build.yml`, and uploads its jar. The changelog on all three sites is the section of the version in `CHANGELOG.md`, so add changes for players under
+  `## Unreleased`. Never run it, push a tag, or start an upload unless the user asks for that release.
+- In CI, compile the tests (`testJars`) before the step that starts games. Both at once run out of memory. `.github/actions/gradle` tries failed downloads of plugins again.
 - `just build` compiles one target alone and writes its jar to `versions/<target>/build/libs/`.
 - The tests always use the flat jar. With chosen targets it holds only those, and `-Pjar=full` puts all in it.
 - `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations

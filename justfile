@@ -81,3 +81,13 @@ switch target:
 [group("source")]
 reset:
     {{ gradle }} "Reset active project"
+
+[doc("Release a version on CurseForge, Modrinth and GitHub, such as `just publish 0.2.0`")]
+[group("release")]
+publish version:
+    node scripts/release.mjs start "{{ version }}"
+
+[doc("Check whether a version can be released, and show its changelog. Changes nothing")]
+[group("release")]
+publish-check version:
+    node scripts/release.mjs ready "{{ version }}"

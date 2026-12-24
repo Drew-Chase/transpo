@@ -182,7 +182,26 @@ Worlds, logs, and crash reports from these runs go to `run/`. For any version ot
 
 ### Changing the version
 
-Set `version` in [`gradle.properties`](gradle.properties). The jar name and the metadata for every loader follow it.
+`just publish` sets it for a release. To change it by hand, set `version` in [`gradle.properties`](gradle.properties). The jar name and the metadata for every loader follow it.
+
+### Releases
+
+Write what changes under `## Unreleased` at the top of [`CHANGELOG.md`](CHANGELOG.md), then:
+
+```bash
+just publish-check 0.2.0   # shows what would be released, and what is missing
+just publish 0.2.0         # releases it
+```
+
+`just publish` gives the changelog heading and `gradle.properties` the version, commits both, and pushes `master` with the tag `v0.2.0`. GitHub then builds the jar, runs all tests on it, and uploads that same file to CurseForge, Modrinth, and GitHub releases. The section of the changelog goes to all three. Versions below 1.0 are marked as beta there.
+
+It needs [Node.js](https://nodejs.org/) and, on GitHub, the secrets `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN`. The server tests start real Minecraft servers, so someone also has to agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) by setting the repository variable `MINECRAFT_EULA` to `true`.
+
+If a release fails:
+
+- **An upload or a download failed:** use "Re-run failed jobs" on GitHub. Sites that have the version already are not uploaded to again.
+- **The code has to change, and nothing was uploaded yet:** delete the tag with `git push --delete origin v0.2.0` and `git tag -d v0.2.0`, fix it, and publish again.
+- **It was uploaded somewhere:** fix it and publish the next version.
 
 ### Tests
 
