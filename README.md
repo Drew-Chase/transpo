@@ -144,7 +144,7 @@ Put the Transpo jar and Fabric API in your `mods` folder. In multiplayer, both t
 ./gradlew build     # or: just build
 ```
 
-The jar is written to `build/libs/`. Run Gradle itself on JDK 25, as CI does. It compiles the mod for Java 17 and downloads that JDK if it is missing.
+The jar is written to `versions/1.20.1-fabric/build/libs/`. Run Gradle itself on JDK 25, as CI does. It compiles the mod for Java 17 and downloads that JDK if it is missing.
 
 ```bash
 ./gradlew :1.20.1-fabric:runClient   # game client with the mod, or: just client
