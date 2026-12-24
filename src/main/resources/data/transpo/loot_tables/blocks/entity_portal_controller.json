@@ -1,0 +1,52 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "transpo:entity_portal_controller"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "functions": [
+        {
+          "function": "minecraft:copy_nbt",
+          "source": "block_entity",
+          "ops": [
+            {
+              "source": "Portal",
+              "target": "BlockEntityTag.Portal",
+              "op": "replace"
+            },
+            {
+              "source": "NetworkId",
+              "target": "BlockEntityTag.NetworkId",
+              "op": "replace"
+            },
+            {
+              "source": "network",
+              "target": "BlockEntityTag.network",
+              "op": "replace"
+            },
+            {
+              "source": "Exit",
+              "target": "BlockEntityTag.Exit",
+              "op": "replace"
+            },
+            {
+              "source": "NodeName",
+              "target": "BlockEntityTag.NodeName",
+              "op": "replace"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

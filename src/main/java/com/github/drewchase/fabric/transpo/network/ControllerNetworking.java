@@ -3,8 +3,28 @@ package com.github.drewchase.fabric.transpo.network;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
+import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.*;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.AddMember;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.Channel;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.CreateNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.DeleteNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkCreated;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMembers;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.RemoveMember;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestList;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestMembers;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.UpdateNetwork;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
@@ -51,7 +71,10 @@ public final class ControllerNetworking {
         CHANNEL.registerClientboundDeferred(NetworkMembers.class);
         CHANNEL.registerClientboundDeferred(MemberAdded.class);
 
-        handle(RequestList.class, (packet, viewer) -> viewer.send(true));
+        handle(RequestList.class, (packet, viewer) -> {
+            viewer.send(true);
+            PortalNetworking.send(viewer, true);
+        });
         handle(CreateNetwork.class, ControllerNetworking::create);
         handle(UpdateNetwork.class, ControllerNetworking::update);
         handle(DeleteNetwork.class, ControllerNetworking::delete);
@@ -62,6 +85,7 @@ public final class ControllerNetworking {
         handle(RemoveMember.class, ControllerNetworking::removeMember);
 
         NodeNetworking.register();
+        PortalNetworking.register();
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             TransferHistory.get(server).tick(server);
@@ -75,6 +99,7 @@ public final class ControllerNetworking {
             if (viewer == null) continue;
             viewer.send(false);
             NodeNetworking.send(viewer, false);
+            PortalNetworking.send(viewer, false);
         }
     }
 
@@ -92,6 +117,8 @@ public final class ControllerNetworking {
         if (name == null || icon == null || color == null || !viewer.menu.types().contains(packet.type())) return;
         Network network = Network.create(viewer.player, packet.type(), name, icon, color, packet.isPublic());
         viewer.networks().add(network);
+        // The portal a destination is made at becomes its exit.
+        if (viewer.menu instanceof EntityPortalMenu menu && menu.controls(packet.type(), viewer.player) && menu.target() != null) menu.target().link(network, viewer.player);
         sync(viewer.player.server);
         CHANNEL.serverHandle(viewer.player).send(new NetworkCreated(network.getId()));
     }
@@ -266,7 +293,8 @@ public final class ControllerNetworking {
             int outputs = 0;
             Set<ResourceKey<Level>> worlds = new HashSet<>();
             for (Port port : index.controllers(network.getId())) {
-                worlds.add(port.dimension());
+                // A destination is where its exit is.
+                if (network.getType() != TransferType.ENTITY || index.get(port).mode() == ControllerMode.OUTPUT) worlds.add(port.dimension());
                 if (index.get(port).mode() == ControllerMode.INPUT) inputs++;
                 else outputs++;
             }
@@ -278,7 +306,7 @@ public final class ControllerNetworking {
             TransferHistory history = TransferHistory.get(player.server);
             List<NetworkRate> rates = new ArrayList<>();
             for (NetworkEntry entry : list.networks()) {
-                float rate = (float) (history.rate(history.moved(entry.id())) / TransferKind.of(entry.type()).unit());
+                float rate = (float) (history.rate(history.moved(entry.id())) / TransferKind.unit(entry.type()));
                 BatteryIndex.Pool batteries = BatteryIndex.get(player.server).pool(entry.id());
                 if (rate > 0 || batteries != null) rates.add(new NetworkRate(entry.id(), rate, batteries == null ? 0 : batteries.getAmount(), batteries == null ? 0 : batteries.getCapacity()));
             }

@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "face": "transpo:block/entity_portal_controller_port",
+    "particle": "transpo:block/entity_portal_controller_port"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        5,
+        -0.02
+      ],
+      "to": [
+        11,
+        11,
+        -0.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#face",
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}

@@ -79,7 +79,7 @@ public final class NodeNetworking {
         }
         MinecraftServer server = viewer.player().server;
         TransferHistory history = TransferHistory.get(server);
-        double unit = TransferKind.of(network.getType()).unit();
+        double unit = TransferKind.unit(network.getType());
         List<Node> nodes = watch.list() || watch.node() != NodePackets.WHOLE_NETWORK ? nodes(server, network) : List.of();
         if (watch.list()) {
             List<Node> shown = nodes.subList(0, Math.min(nodes.size(), MAX_LISTED));

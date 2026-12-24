@@ -9,8 +9,10 @@ import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.Channel;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMembers;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
@@ -87,7 +89,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
         panel = root.childById(StackLayout.class, "panel");
         nodes = new NodesPage(this, imageWidth, imageHeight);
         statistics = new StatisticsPage(this, imageWidth, imageHeight);
-        tabs = new PageTabs(this::show);
+        tabs = new PageTabs(this::show, types().contains(TransferType.ENTITY));
         root.child(tabs);
     }
 
@@ -185,11 +187,19 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     }
 
     public void showMembers(NetworkMembers packet) {
-        dialogs.each(MembersDialog.class, dialog -> dialog.show(packet.network(), packet.members()));
+        showMembers(packet.network(), packet.members());
+    }
+
+    protected void showMembers(UUID list, List<NetworkMember> members) {
+        dialogs.each(MembersDialog.class, dialog -> dialog.show(list, members));
     }
 
     public void showMemberResult(MemberAdded packet) {
-        dialogs.each(MembersDialog.class, dialog -> dialog.show(packet.network(), packet.name(), packet.result()));
+        showMemberResult(packet.network(), packet.name(), packet.result());
+    }
+
+    protected void showMemberResult(UUID list, String player, MemberResult result) {
+        dialogs.each(MembersDialog.class, dialog -> dialog.show(list, player, result));
     }
 
     public void select(UUID network) {
@@ -208,6 +218,11 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
 
     protected boolean isLinked(NetworkEntry network) {
         return channel(network.type()).linked() == network;
+    }
+
+    /** Whether links of this type can be changed here. */
+    public boolean canLink(TransferType type) {
+        return !menu.handheld() && !channel(type).restricted();
     }
 
     public boolean canEdit(UUID network) {

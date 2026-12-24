@@ -29,6 +29,9 @@
     "transpo:network_battery_tier_3",
     "transpo:network_battery_tier_4",
     "transpo:void_generator",
-    "transpo:universal_controller"
+    "transpo:universal_controller",
+    "transpo:entity_portal_frame",
+    "transpo:entity_portal_controller",
+    "transpo:entity_portal_power_module"
   ]
 }

@@ -1,0 +1,1434 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "down": "false",
+        "east": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "false",
+        "down": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "down": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "true",
+        "down": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "down": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "false",
+        "down": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "down": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "true",
+        "down": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "false",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "true",
+        "down": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "down": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "false",
+        "down": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "down": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "true",
+        "west": "true",
+        "down": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "east": "true"
+          },
+          {
+            "north": "false",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "north": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "down": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "false",
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true",
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "true",
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "down": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "false",
+        "down": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true",
+        "down": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "true",
+        "down": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "true",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "down": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "false",
+        "down": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true",
+        "down": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "true",
+        "north": "true",
+        "down": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "west": "true"
+          },
+          {
+            "east": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "down": "false",
+        "west": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "false",
+        "down": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "down": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "true",
+        "down": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "down": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "false",
+        "down": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "down": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "true",
+        "down": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "false",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "true",
+        "down": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "false",
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "true",
+        "east": "true",
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "east": "true"
+          },
+          {
+            "south": "false",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "south": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "down": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "false",
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true",
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "true",
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "down": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "false",
+        "down": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true",
+        "down": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "true",
+        "down": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "true",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "false",
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true",
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "true",
+        "south": "true",
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "east": "true"
+          },
+          {
+            "west": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "false",
+        "south": "false",
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "false",
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true",
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "true",
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "false",
+        "south": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "false",
+        "south": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true",
+        "south": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "true",
+        "south": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "true",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "false",
+        "south": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "false",
+        "south": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true",
+        "south": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "true",
+        "west": "true",
+        "south": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "down": "false",
+            "west": "true"
+          },
+          {
+            "down": "false",
+            "up": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "false",
+        "north": "false",
+        "east": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_0",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "false",
+        "north": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_1",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true",
+        "north": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_2",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "true",
+        "north": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_3",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "false",
+        "north": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_4",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "false",
+        "north": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_5",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true",
+        "north": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_6",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "true",
+        "north": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_7",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_8",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_9",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_10",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "true",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_11",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "false",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_12",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "false",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_13",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_14",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "true",
+        "west": "true",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_frame_joined_15",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "up": "false",
+            "north": "true"
+          },
+          {
+            "up": "false",
+            "south": "true"
+          },
+          {
+            "up": "false",
+            "east": "true"
+          },
+          {
+            "up": "false",
+            "west": "true"
+          },
+          {
+            "up": "false",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/entity_portal_power_module_emblem",
+        "x": 270
+      }
+    }
+  ]
+}

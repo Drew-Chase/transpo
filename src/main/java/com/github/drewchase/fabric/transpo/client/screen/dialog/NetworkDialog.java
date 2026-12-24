@@ -1,11 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
+import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.CreateNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UpdateNetwork;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -63,6 +65,15 @@ public final class NetworkDialog extends ControllerDialog {
             Items.COPPER_INGOT, Items.NETHER_STAR, Items.AMETHYST_SHARD, Items.REDSTONE_TORCH, Items.DAYLIGHT_DETECTOR
     };
 
+    private static final Item[] ENTITY_ICONS = {
+            Items.ENDER_PEARL, Items.ENDER_EYE, Items.NAME_TAG, Items.LEAD, Items.SADDLE,
+            Items.MINECART, Items.OAK_BOAT, Items.ARMOR_STAND, Items.EMERALD, Items.ROTTEN_FLESH
+    };
+    /** New destinations have one more line, about the portal becoming the exit. */
+    private static final int DESTINATION_HEIGHT = 196;
+    private static final int DESTINATION_OFFSET = 13;
+    private static final int EXIT_LINE_Y = 159;
+
     private final boolean typed;
     private final int offset;
     private final int iconY;
@@ -73,7 +84,8 @@ public final class NetworkDialog extends ControllerDialog {
     private final Component[] labels = {NetworkText.of("dialog.name"), NetworkText.of("dialog.icon"), NetworkText.of("dialog.color"), NetworkText.of("dialog.access")};
     private final Component publicLabel = NetworkText.of("public");
     private final Component privateLabel = NetworkText.of("private");
-    private final List<FormattedCharSequence> publicHint = Widgets.font().split(NetworkText.of("dialog.public_hint"), 80);
+    private final Component publicText;
+    private final List<FormattedCharSequence> publicHint;
     private final List<FormattedCharSequence> privateHint = Widgets.font().split(NetworkText.of("dialog.private_hint"), 80);
     private final TextBoxComponent name;
     private final ButtonComponent confirm;
@@ -86,10 +98,12 @@ public final class NetworkDialog extends ControllerDialog {
     }
 
     private NetworkDialog(NetworkScreen<?> screen, @Nullable NetworkEntry network, boolean typed) {
-        super(shell(typed ? "create_network_typed" : "create_network", WIDTH, typed ? HEIGHT + TYPED_OFFSET : HEIGHT), WIDTH, typed ? HEIGHT + TYPED_OFFSET : HEIGHT, NetworkText.of(network == null ? "dialog.create" : "dialog.edit"));
+        super(shell(texture(screen, network, typed), WIDTH, height(screen, network, typed)), WIDTH, height(screen, network, typed), title(screen, network));
         this.screen = screen;
         this.network = network;
         this.typed = typed;
+        publicText = isDestination(screen) ? EntityPortalScreen.text("dialog.public_hint") : NetworkText.of("dialog.public_hint");
+        publicHint = Widgets.font().split(publicText, 80);
         offset = typed ? TYPED_OFFSET : 0;
         iconY = ICON_TOP + offset;
         colorY = COLOR_TOP + offset;
@@ -106,8 +120,9 @@ public final class NetworkDialog extends ControllerDialog {
         browse.tooltip(List.of(NetworkText.of("dialog.browse"), NetworkText.of("dialog.browse.desc").copy().withStyle(ChatFormatting.GRAY)));
 
         if (network == null) {
-            addButton(NetworkText.of("cancel"), LEFT, 158 + offset, 102, 20, screen::closeDialog);
-            confirm = addButton(NetworkText.of("dialog.create.confirm"), 114, 158 + offset, 102, 20, this::submit);
+            int buttonY = 158 + offset + (isDestination(screen) ? DESTINATION_OFFSET : 0);
+            addButton(NetworkText.of("cancel"), LEFT, buttonY, 102, 20, screen::closeDialog);
+            confirm = addButton(NetworkText.of("dialog.create.confirm"), 114, buttonY, 102, 20, this::submit);
         } else {
             addButton(NetworkText.of("cancel"), LEFT, 158, 66, 20, screen::closeDialog);
             addButton(NetworkText.of("dialog.delete"), 78, 158, 66, 20, () -> screen.open(new DeleteDialog(screen, network)));
@@ -122,12 +137,30 @@ public final class NetworkDialog extends ControllerDialog {
         name.onChanged().subscribe(value -> confirm.active(!value.isBlank()));
     }
 
+    private static boolean isDestination(NetworkScreen<?> screen) {
+        return screen.types().contains(TransferType.ENTITY);
+    }
+
+    private static String texture(NetworkScreen<?> screen, @Nullable NetworkEntry network, boolean typed) {
+        return typed ? "create_network_typed" : network == null && isDestination(screen) ? "new_destination" : "create_network";
+    }
+
+    private static int height(NetworkScreen<?> screen, @Nullable NetworkEntry network, boolean typed) {
+        return typed ? HEIGHT + TYPED_OFFSET : network == null && isDestination(screen) ? DESTINATION_HEIGHT : HEIGHT;
+    }
+
+    private static Component title(NetworkScreen<?> screen, @Nullable NetworkEntry network) {
+        String key = network == null ? "dialog.create" : "dialog.edit";
+        return isDestination(screen) ? EntityPortalScreen.text(key) : NetworkText.of(key);
+    }
+
     private void setType(TransferType type) {
         this.type = type;
         Item[] defaults = switch (type) {
             case ITEM -> DEFAULT_ICONS;
             case FLUID -> FLUID_ICONS;
             case ENERGY -> ENERGY_ICONS;
+            case ENTITY -> ENTITY_ICONS;
         };
         icons = Arrays.stream(defaults).map(ItemStack::new).toArray(ItemStack[]::new);
         icon = defaults[0];
@@ -203,6 +236,10 @@ public final class NetworkDialog extends ControllerDialog {
         Widgets.draw(context, isPublic ? Widgets.LOCK_INACTIVE : Widgets.LOCK, privateX, y + accessY + 5);
         context.drawString(font, privateLabel, privateX + 8, y + accessY + 4, isPublic ? Widgets.INACTIVE : Widgets.WHITE, true);
         if (network != null) return;
+        if (isDestination(screen) && screen.canLink(TransferType.ENTITY)) {
+            Widgets.draw(context, ControllerMode.OUTPUT.coloredArrow(), x + LEFT, y + EXIT_LINE_Y);
+            Widgets.text(context, EntityPortalScreen.text("dialog.becomes_exit"), x + LEFT + 8, y + EXIT_LINE_Y, ControllerMode.OUTPUT.color());
+        }
         List<FormattedCharSequence> hint = isPublic ? publicHint : privateHint;
         for (int i = 0; i < hint.size(); i++) context.drawString(font, hint.get(i), x + HINT_X, y + accessY + 9 * i, Widgets.MUTED, false);
     }
@@ -227,7 +264,7 @@ public final class NetworkDialog extends ControllerDialog {
         int hoveredColor = colorAt(mouseX, mouseY);
         if (hoveredColor >= 0) return List.of(Component.translatable("color.minecraft." + DyeColor.byId(hoveredColor).getName()));
         if (network != null && isInside(mouseX, mouseY, 9, accessY, 2 * ACCESS_STEP, 16)) {
-            return List.of(NetworkText.of(mouseX < 9 + ACCESS_STEP ? "dialog.public_hint" : "dialog.private_hint"));
+            return List.of(mouseX < 9 + ACCESS_STEP ? publicText : NetworkText.of("dialog.private_hint"));
         }
         return List.of();
     }

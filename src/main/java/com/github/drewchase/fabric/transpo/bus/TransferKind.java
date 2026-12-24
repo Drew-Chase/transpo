@@ -20,7 +20,13 @@ public interface TransferKind<R> {
             case ITEM -> ItemTransferKind.INSTANCE;
             case FLUID -> FluidTransferKind.INSTANCE;
             case ENERGY -> EnergyTransferKind.INSTANCE;
+            case ENTITY -> throw new IllegalArgumentException("Portals move entities, not buses");
         };
+    }
+
+    /** What rates of a type are divided by. Also works for entities, which have no kind. */
+    static long unit(TransferType type) {
+        return type == TransferType.ENTITY ? 1 : of(type).unit();
     }
 
     TransferType type();

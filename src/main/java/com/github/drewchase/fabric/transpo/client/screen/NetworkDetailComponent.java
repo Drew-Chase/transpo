@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.client.screen;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -30,7 +31,8 @@ public final class NetworkDetailComponent extends BaseComponent {
     private static final int BAR_Y = 149;
     private static final int BAR_HEIGHT = 12;
 
-    private final List<FormattedCharSequence> noSelection = Widgets.font().split(NetworkText.of("no_selection"), 80);
+    private List<FormattedCharSequence> noSelection = Widgets.font().split(NetworkText.of("no_selection"), 80);
+    private boolean unaffordable;
     private final String[] labels = {text("stat.world"), text("stat.inputs"), text("stat.outputs"), text("stat.rate")};
     private final String[] values = new String[labels.length];
 
@@ -46,6 +48,11 @@ public final class NetworkDetailComponent extends BaseComponent {
     private String stored = "";
     private int statusColor;
     private int footerColor;
+
+    public NetworkDetailComponent noSelection(Component text) {
+        noSelection = Widgets.font().split(text, 80);
+        return this;
+    }
 
     public NetworkDetailComponent(int x, int y) {
         positioning(Positioning.absolute(x, y));
@@ -70,9 +77,25 @@ public final class NetworkDetailComponent extends BaseComponent {
         values[3] = NetworkText.rate(network.type(), rate);
     }
 
+    /** Replaces what {@link #show} said about inputs, outputs and rate with what counts for a portal. */
+    public void destination(NetworkEntry network, @Nullable Destination destination, boolean exit, long energy) {
+        int cost = destination == null ? -1 : destination.cost();
+        unaffordable = cost > energy;
+        if (exit) status = EntityPortalScreen.text("exit").getString();
+        String[] names = {"exit", "entrances", "cost"};
+        for (int i = 0; i < names.length; i++) labels[i + 1] = EntityPortalScreen.text(names[i]).getString();
+        values[1] = network.outputs() == 0 ? EntityPortalScreen.text("none").getString() : destination == null || destination.exit().isEmpty() ? NetworkText.of("node.hidden").getString() : destination.exit().get().toShortString();
+        values[2] = Integer.toString(network.inputs());
+        values[3] = cost < 0 ? "-" : EnergyTransferKind.energy(cost);
+    }
+
     public void footer(Component footer, int color, int secondsSinceTransfer) {
+        footer(footer, color, secondsSinceTransfer < 0 ? Component.empty() : Component.literal(NetworkText.lastTransfer(secondsSinceTransfer)));
+    }
+
+    public void footer(Component footer, int color, Component right) {
         footerColor = color;
-        lastTransfer = secondsSinceTransfer < 0 ? "" : NetworkText.lastTransfer(secondsSinceTransfer);
+        lastTransfer = right.getString();
         this.footer = Widgets.fit(footer.getString(), RIGHT - 8 - Widgets.font().width(lastTransfer) - 6);
     }
 
@@ -110,7 +133,7 @@ public final class NetworkDetailComponent extends BaseComponent {
         for (int i = 0; i < labels.length; i++) {
             int rowY = y + STATS_Y + i * (battery == null ? STAT_STEP : BATTERY_STAT_STEP);
             Widgets.text(context, labels[i], x + LEFT, rowY, Widgets.MUTED);
-            Widgets.textRight(context, values[i], x + RIGHT, rowY, Widgets.TEXT);
+            Widgets.textRight(context, values[i], x + RIGHT, rowY, unaffordable && i == values.length - 1 ? Widgets.ERROR : Widgets.TEXT);
         }
         if (battery != null) drawBattery(context, battery);
     }

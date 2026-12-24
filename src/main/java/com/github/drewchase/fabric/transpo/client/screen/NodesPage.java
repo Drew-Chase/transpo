@@ -170,8 +170,9 @@ final class NodesPage extends NetworkPage {
         return pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
     }
 
-    private static String kind(NodeEntry node) {
-        return NetworkText.of("node." + node.kind().name().toLowerCase(Locale.ROOT), node.tier()).getString();
+    private static String kind(NodeEntry node, TransferType type) {
+        String portal = type == TransferType.ENTITY ? "portal." : "";
+        return NetworkText.of("node." + portal + node.kind().name().toLowerCase(Locale.ROOT), node.tier()).getString();
     }
 
     private static int color(NodeEntry node) {
@@ -188,6 +189,7 @@ final class NodesPage extends NetworkPage {
             case ITEM -> TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK;
             case FLUID -> TranspoRegistries.FLUID_NETWORK_CONTROLLER_BLOCK;
             case ENERGY -> TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK;
+            case ENTITY -> TranspoRegistries.ENTITY_PORTAL_CONTROLLER;
         });
     }
 
@@ -202,7 +204,7 @@ final class NodesPage extends NetworkPage {
         if (node == null) return;
         int left = x + detailX;
         Widgets.text(context, Widgets.fit(title(node), detailWidth), left, y + TOP, Widgets.TEXT);
-        Widgets.text(context, Widgets.fit(kind(node), detailWidth), left, y + TOP + 10, color(node));
+        Widgets.text(context, Widgets.fit(kind(node, network.type()), detailWidth), left, y + TOP + 10, color(node));
         stat(context, 0, "stat.world", NetworkText.world(node.dimension()));
         stat(context, 1, "stat.position", node.pos().map(NodesPage::position).orElseGet(() -> NetworkText.of("node.hidden").getString()));
         if (node.kind() == NodeKind.BATTERY) {
@@ -268,7 +270,7 @@ final class NodesPage extends NetworkPage {
             String value = node.kind() == NodeKind.BATTERY ? EnergyTransferKind.energy(stored(node)) : NetworkText.rate(type, index < rates.size() ? rates.get(index) : 0);
             Widgets.textRight(context, value, x + right, y + 3, Widgets.MUTED);
             Widgets.text(context, Widgets.fit(title(node), right - TITLE_X - Widgets.font().width(value) - 4), x + TITLE_X, y + 3, Widgets.TEXT);
-            String kind = kind(node);
+            String kind = kind(node, type);
             Widgets.text(context, kind, x + TITLE_X, y + 12, color(node));
             String where = " – " + (node.here() ? NetworkText.of("node.here").getString() : NetworkText.world(node.dimension()));
             Widgets.text(context, Widgets.fit(where, right - TITLE_X - Widgets.font().width(kind)), x + TITLE_X + Widgets.font().width(kind), y + 12, Widgets.MUTED);

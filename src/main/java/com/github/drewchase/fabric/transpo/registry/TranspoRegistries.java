@@ -1,6 +1,10 @@
 package com.github.drewchase.fabric.transpo.registry;
 
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
+import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
+import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
+import com.github.drewchase.fabric.transpo.block.EntityPortalPowerModuleBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
@@ -8,6 +12,8 @@ import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.UniversalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
+import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
@@ -25,6 +31,7 @@ import com.github.drewchase.fabric.transpo.item.NetworkControllerItem;
 import com.github.drewchase.fabric.transpo.item.TransferBusItem;
 import com.github.drewchase.fabric.transpo.item.WirelessControllerItem;
 import com.github.drewchase.fabric.transpo.item.WrenchItem;
+import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
@@ -32,6 +39,7 @@ import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
 import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.recipe.UpgradeRecipe;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -94,6 +102,14 @@ public final class TranspoRegistries {
     public static final Block VOID_GENERATOR = registerBlock("void_generator", new VoidGeneratorBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
     public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "void_generator", BlockEntityType.Builder.of(VoidGeneratorBlockEntity::new, VOID_GENERATOR).build(null));
     public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", new MenuType<>(VoidGeneratorMenu::new, FeatureFlags.VANILLA_SET));
+    public static final Block ENTITY_PORTAL_FRAME = registerBlock("entity_portal_frame", new EntityPortalPartBlock(portalPart()));
+    public static final Block ENTITY_PORTAL_CONTROLLER = registerBlock("entity_portal_controller", new EntityPortalControllerBlock(portalPart().noOcclusion()));
+    public static final BlockEntityType<EntityPortalControllerBlockEntity> ENTITY_PORTAL_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "entity_portal_controller", BlockEntityType.Builder.of(EntityPortalControllerBlockEntity::new, ENTITY_PORTAL_CONTROLLER).build(null));
+    public static final Block ENTITY_PORTAL_POWER_MODULE = registerBlock("entity_portal_power_module", new EntityPortalPowerModuleBlock(portalPart().noOcclusion()));
+    public static final BlockEntityType<EntityPortalPowerModuleBlockEntity> ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "entity_portal_power_module", BlockEntityType.Builder.of(EntityPortalPowerModuleBlockEntity::new, ENTITY_PORTAL_POWER_MODULE).build(null));
+    /** The surface of a portal. It has no item, because only a finished frame makes it. */
+    public static final Block ENTITY_PORTAL = register(BuiltInRegistries.BLOCK, "entity_portal", new EntityPortalBlock(BlockBehaviour.Properties.of().strength(-1, 3_600_000).sound(SoundType.GLASS).noCollission().noOcclusion().noLootTable().randomTicks().lightLevel(state -> 11).pushReaction(PushReaction.BLOCK)));
+    public static final MenuType<EntityPortalMenu> ENTITY_PORTAL_MENU = register(BuiltInRegistries.MENU, "entity_portal", new MenuType<>((syncId, inventory) -> new EntityPortalMenu(syncId), FeatureFlags.VANILLA_SET));
     public static final Item WRENCH = register(BuiltInRegistries.ITEM, "wrench", new WrenchItem(new Item.Properties().stacksTo(1)));
     public static final Item WIRELESS_ITEM_CONTROLLER = registerWireless("item", TransferType.ITEM);
     public static final Item WIRELESS_FLUID_CONTROLLER = registerWireless("fluid", TransferType.FLUID);
@@ -106,6 +122,7 @@ public final class TranspoRegistries {
     public static final Item ITEM_COUPLER = registerItem("item_coupler");
     public static final Item FLUID_COUPLER = registerItem("fluid_coupler");
     public static final Item ENERGY_COUPLER = registerItem("energy_coupler");
+    public static final Item ENTITY_COUPLER = registerItem("entity_coupler");
     public static final Item NETWORK_CORE = registerItem("network_core");
     public static final RecipeSerializer<UpgradeRecipe> UPGRADE_RECIPE = register(BuiltInRegistries.RECIPE_SERIALIZER, "upgrade", new UpgradeRecipe.Serializer());
     public static final CreativeModeTab MAIN_TAB =
@@ -131,10 +148,14 @@ public final class TranspoRegistries {
                                 ENERGY_CABLES.forEach(output::accept);
                                 NETWORK_BATTERIES.forEach(output::accept);
                                 output.accept(VOID_GENERATOR);
+                                output.accept(ENTITY_PORTAL_CONTROLLER);
+                                output.accept(ENTITY_PORTAL_POWER_MODULE);
+                                output.accept(ENTITY_PORTAL_FRAME);
                                 TRANSFER_CORES.forEach(output::accept);
                                 output.accept(ITEM_COUPLER);
                                 output.accept(FLUID_COUPLER);
                                 output.accept(ENERGY_COUPLER);
+                                output.accept(ENTITY_COUPLER);
                                 output.accept(NETWORK_CORE);
                             })
                             .build());
@@ -148,12 +169,19 @@ public final class TranspoRegistries {
         ControllerNetworking.register();
         BusNetworking.register();
         BusSystem.register();
+        PortalSystem.register();
         FilterMeshItem.register();
         FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.group(), TANK_BLOCK_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(PumpBlockEntity::storage, PUMP_BLOCK_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(PumpBlockEntity::energy, PUMP_BLOCK_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::energy, VOID_GENERATOR_BLOCK_ENTITY);
+        EnergyStorage.SIDED.registerForBlockEntity((module, side) -> module.energy(), ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::items, VOID_GENERATOR_BLOCK_ENTITY);
+    }
+
+    /** Portals stand up to creepers, since a trip should not end in a hole. */
+    private static BlockBehaviour.Properties portalPart() {
+        return BlockBehaviour.Properties.of().strength(3, 1200).sound(SoundType.STONE).pushReaction(PushReaction.BLOCK);
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {

@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -81,7 +82,12 @@ public abstract class ControllerBlock extends Block implements EntityBlock, Netw
     @SuppressWarnings("deprecation")
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!oldState.is(this) || !(level instanceof ServerLevel serverLevel)) return;
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (!oldState.is(this)) {
+            // It may complete the frame of a portal.
+            PortalSystem.partPlaced(serverLevel, pos);
+            return;
+        }
         ControllerIndex index = ControllerIndex.get(serverLevel.getServer());
         for (TransferType type : types) index.setMode(Port.of(serverLevel, pos, type), mode(state, type));
     }
@@ -96,6 +102,7 @@ public abstract class ControllerBlock extends Block implements EntityBlock, Netw
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!newState.is(this) && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) controller.unlinkRemoved();
+        if (!newState.is(this) && level instanceof ServerLevel serverLevel) PortalSystem.partRemoved(serverLevel, pos);
         super.onRemove(state, level, pos, newState, moved);
     }
 }

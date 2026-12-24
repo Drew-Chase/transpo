@@ -1,6 +1,8 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -46,6 +48,8 @@ public final class NetworkListComponent extends BaseComponent {
     private final Consumer<UUID> onSelect;
     private final Function<NetworkEntry, List<Component>> prompts;
     private final boolean byType;
+    private final boolean portal;
+    private Map<UUID, Destination> destinations = Map.of();
     private final int contentWidth;
     private final int contentHeight;
     private final int right;
@@ -55,7 +59,8 @@ public final class NetworkListComponent extends BaseComponent {
     private @Nullable TransferType only;
     private final List<Row> rows = new ArrayList<>();
     private final Component linkedText = NetworkText.of("linked");
-    private final Component noMatches = NetworkText.of("no_matches");
+    private final Component exitText = EntityPortalScreen.text("exit");
+    private final Component noMatches;
 
     private List<NetworkEntry> networks = List.of();
     private Map<UUID, Float> rates = Map.of();
@@ -65,8 +70,10 @@ public final class NetworkListComponent extends BaseComponent {
     private String search = "";
     private @Nullable Row hovered;
 
-    private NetworkListComponent(boolean byType, int y, int width, int height, Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
+    private NetworkListComponent(boolean byType, boolean portal, int y, int width, int height, Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
         this.byType = byType;
+        this.portal = portal;
+        noMatches = portal ? EntityPortalScreen.text("no_matches") : NetworkText.of("no_matches");
         this.onSelect = onSelect;
         this.prompts = prompts;
         contentWidth = width - 14;
@@ -79,12 +86,22 @@ public final class NetworkListComponent extends BaseComponent {
 
     /** The list of a screen for one type, grouped by color. */
     public static NetworkListComponent byColor(Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
-        return new NetworkListComponent(false, 66, 184, 118, onSelect, prompts);
+        return new NetworkListComponent(false, false, 66, 184, 118, onSelect, prompts);
     }
 
     /** The wider list of a screen for several types, grouped by type. */
     public static NetworkListComponent byType(Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
-        return new NetworkListComponent(true, 49, 200, 130, onSelect, prompts);
+        return new NetworkListComponent(true, false, 49, 200, 130, onSelect, prompts);
+    }
+
+    /** The list of a portal, which shows what a trip to each destination costs. */
+    public static NetworkListComponent destinations(int y, Consumer<UUID> onSelect, Function<NetworkEntry, List<Component>> prompts) {
+        return new NetworkListComponent(false, true, y, 184, 118, onSelect, prompts);
+    }
+
+    public void destinations(Map<UUID, Destination> destinations) {
+        this.destinations = destinations;
+        rebuild();
     }
 
     /** Runs when a network is right-clicked. */
@@ -184,12 +201,23 @@ public final class NetworkListComponent extends BaseComponent {
     private Row row(int y, NetworkEntry network) {
         Font font = Widgets.font();
         boolean isLinked = linked.contains(network.id());
-        String right = isLinked ? "" : NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f));
-        int rightWidth = isLinked ? Widgets.chip(mode(network.type())).width() : font.width(right);
+        String right = isLinked ? "" : portal ? cost(network) : NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f));
+        int rightWidth = isLinked ? chip(network).width() : font.width(right);
         int titleWidth = this.right - 4 - TITLE_X - rightWidth - (network.isPublic() ? 0 : 8) - (byType ? 11 : 0);
         String title = Widgets.fit(network.name(), titleWidth);
-        String subtitle = network.worlds() == 0 ? NetworkText.of("row.unused").getString() : NetworkText.of("row.subtitle", NetworkText.world(network), network.inputs(), network.outputs()).getString();
+        String subtitle = portal ? EntityPortalScreen.text(network.inputs() == 1 ? "row.one" : "row", network.outputs() == 0 ? EntityPortalScreen.text("no_exit") : NetworkText.world(network), network.inputs()).getString()
+                : network.worlds() == 0 ? NetworkText.of("row.unused").getString() : NetworkText.of("row.subtitle", NetworkText.world(network), network.inputs(), network.outputs()).getString();
         return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, this.right - TITLE_X), NetworkText.icon(network), isLinked);
+    }
+
+    private String cost(NetworkEntry network) {
+        Destination destination = destinations.get(network.id());
+        return destination == null || destination.cost() < 0 ? "" : EnergyTransferKind.energy(destination.cost());
+    }
+
+    private Sprite chip(NetworkEntry network) {
+        ControllerMode mode = mode(network.type());
+        return portal && mode == ControllerMode.OUTPUT ? Widgets.CHIP_EXIT : Widgets.chip(mode);
     }
 
     @Override
@@ -234,10 +262,10 @@ public final class NetworkListComponent extends BaseComponent {
         if (!row.network.isPublic()) Widgets.draw(context, Widgets.LOCK, x + TITLE_X + row.titleWidth + 3, y + 4);
         if (byType) Widgets.swatch(context, row.network.color(), x + TITLE_X + row.titleWidth + (row.network.isPublic() ? 3 : 11), y + 3);
         if (row.linked) {
-            Sprite chip = Widgets.chip(mode(row.network.type()));
+            Sprite chip = chip(row.network);
             int chipX = x + right - chip.width();
             Widgets.draw(context, chip, chipX, y + 3);
-            context.drawString(Widgets.font(), linkedText, chipX + 4, y + 4, Widgets.WHITE, true);
+            context.drawString(Widgets.font(), chip == Widgets.CHIP_EXIT ? exitText : linkedText, chipX + 4, y + 4, Widgets.WHITE, true);
         } else {
             Widgets.textRight(context, row.right, x + right, y + 3, Widgets.MUTED);
         }
@@ -250,8 +278,14 @@ public final class NetworkListComponent extends BaseComponent {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(network.name()));
         lines.add((network.worlds() == 0 ? NetworkText.of("tooltip.owner", network.owner()) : NetworkText.of("tooltip.world", NetworkText.world(network), network.owner())).copy().withStyle(ChatFormatting.GRAY));
-        lines.add(NetworkText.of("tooltip.links", network.inputs(), network.outputs()).copy().withStyle(ChatFormatting.GRAY));
-        lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
+        if (portal) {
+            lines.add(EntityPortalScreen.text(network.inputs() == 1 ? "tooltip.entrances.one" : "tooltip.entrances", network.inputs()).copy().withStyle(ChatFormatting.GRAY));
+            String cost = cost(network);
+            lines.add((cost.isEmpty() ? EntityPortalScreen.text("no_exit") : EntityPortalScreen.text("footer.cost", cost)).copy().withStyle(cost.isEmpty() ? ChatFormatting.RED : ChatFormatting.GRAY));
+        } else {
+            lines.add(NetworkText.of("tooltip.links", network.inputs(), network.outputs()).copy().withStyle(ChatFormatting.GRAY));
+            lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
+        }
         for (Component prompt : prompts.apply(network)) lines.add(prompt.copy().withStyle(ChatFormatting.YELLOW));
         context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
     }

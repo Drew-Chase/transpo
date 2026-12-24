@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FEF",
+    "BKB",
+    "FEF"
+  ],
+  "key": {
+    "F": {
+      "item": "transpo:entity_portal_frame"
+    },
+    "E": {
+      "item": "transpo:energy_coupler"
+    },
+    "B": {
+      "item": "minecraft:redstone_block"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    }
+  },
+  "result": {
+    "item": "transpo:entity_portal_power_module"
+  }
+}

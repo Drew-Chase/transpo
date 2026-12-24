@@ -3,7 +3,9 @@ package com.github.drewchase.fabric.transpo.transfer;
 public enum TransferType {
     ITEM("item"),
     FLUID("fluid"),
-    ENERGY("energy");
+    ENERGY("energy"),
+    /** Players and entities. Its networks are the destinations of portals, and no bus carries it. */
+    ENTITY("entity");
 
     private final String id;
 

@@ -56,6 +56,13 @@ public final class Widgets {
     public static final Sprite ACCESS_ACTIVE = new Sprite(156, 198, 61, 16);
     public static final Sprite CROSS = new Sprite(118, 287, 6, 6);
 
+    public static final Sprite SEGMENT_ACTIVE = new Sprite(92, 198, 62, 16);
+    public static final Sprite ENERGY_FILL = new Sprite(0, 251, 128, 12);
+    public static final Sprite BOLT = new Sprite(68, 287, 5, 7);
+    public static final Sprite BOLT_LOW = new Sprite(75, 287, 5, 7);
+    public static final Sprite WARNING = new Sprite(24, 287, 7, 7);
+    public static final Sprite CHIP_EXIT = new Sprite(80, 265, 25, 10);
+
     private static final Sprite CHIP_INPUT = new Sprite(0, 265, 38, 10);
     private static final Sprite CHIP_OUTPUT = new Sprite(40, 265, 38, 10);
     private static final Sprite DOT_INPUT = new Sprite(34, 297, 4, 4);
@@ -109,6 +116,11 @@ public final class Widgets {
 
     public static void draw(GuiGraphics context, Sprite sprite, int x, int y) {
         blit(context, sprite.u(), sprite.v(), sprite.width(), sprite.height(), x, y, sprite.height());
+    }
+
+    /** The left part of a sprite, for bars that fill. */
+    public static void drawPart(GuiGraphics context, Sprite sprite, int x, int y, int width) {
+        if (width > 0) blit(context, sprite.u(), sprite.v(), width, sprite.height(), x, y, sprite.height());
     }
 
     public static void drawStretched(GuiGraphics context, Sprite sprite, int x, int y, int height) {

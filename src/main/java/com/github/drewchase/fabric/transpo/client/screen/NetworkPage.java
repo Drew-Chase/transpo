@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.client.screen;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import io.wispforest.owo.ui.container.StackLayout;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
@@ -64,7 +65,7 @@ abstract class NetworkPage extends StackLayout {
         surface.draw(context, this);
         Widgets.divider(context, x + LEFT, y + 22, panelWidth - 2 * LEFT);
         if (network == null) {
-            Component hint = NetworkText.of("page.no_network");
+            Component hint = NetworkText.of(screen.types().contains(TransferType.ENTITY) ? "page.no_destination" : "page.no_network");
             Widgets.text(context, hint, x + (panelWidth - Widgets.font().width(hint)) / 2, y + panelHeight / 2 - 4, Widgets.MUTED);
             return;
         }

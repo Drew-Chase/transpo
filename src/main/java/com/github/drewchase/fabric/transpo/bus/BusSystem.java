@@ -9,6 +9,7 @@ import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -355,6 +356,7 @@ public final class BusSystem {
 
     private static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         BusSystem system = get(level.getServer());
+        if (!PortalSystem.mayBreak(level, pos, player)) return deny(player);
         if (state.getBlock() instanceof TransferBusBlock) return system.canUse(level, pos, player) || deny(player);
         if (state.getBlock() instanceof NetworkBatteryBlock) return system.canUseNetwork(system.batteries.network(GlobalPos.of(level.dimension(), pos)), player) || deny(player);
         if (!(state.getBlock() instanceof NetworkPort port)) return true;
@@ -465,6 +467,8 @@ public final class BusSystem {
         if (!controllerAudit.hasNext()) controllerAudit = List.copyOf(controllers.ports()).iterator();
         if (!controllerAudit.hasNext()) return;
         Port controller = controllerAudit.next();
+        // Portals look after their own links.
+        if (controller.type() == TransferType.ENTITY) return;
         ServerLevel level = server.getLevel(controller.dimension());
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(controller.pos().getX() >> 4, controller.pos().getZ() >> 4);
         if (chunk != null && NetworkPort.modeOf(chunk.getBlockState(controller.pos()), controller.type()) == null) {

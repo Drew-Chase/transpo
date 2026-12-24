@@ -1,9 +1,11 @@
 package com.github.drewchase.fabric.transpo.client;
 
+import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
 import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.render.PumpAreaRenderer;
 import com.github.drewchase.fabric.transpo.client.render.TankRenderer;
+import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
@@ -17,6 +19,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -32,6 +35,7 @@ public class TranspoClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuScreens.register(TranspoRegistries.NETWORK_CONTROLLER_MENU, TranspoClient::networkScreen);
+        MenuScreens.register(TranspoRegistries.ENTITY_PORTAL_MENU, EntityPortalScreen::new);
         MenuScreens.register(TranspoRegistries.TRANSFER_BUS_MENU, TransferBusScreen::new);
         BlockEntityRenderers.register(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
@@ -43,6 +47,8 @@ public class TranspoClient implements ClientModInitializer {
         PumpAreaRenderer.register();
         BlockEntityRenderers.register(TranspoRegistries.TANK_BLOCK_ENTITY, TankRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), TranspoRegistries.TANKS.toArray(Block[]::new));
+        BlockRenderLayerMap.INSTANCE.putBlock(TranspoRegistries.ENTITY_PORTAL, RenderType.translucent());
+        ColorProviderRegistry.BLOCK.register((state, level, pos, tintIndex) -> EntityPortalBlock.tint(state), TranspoRegistries.ENTITY_PORTAL);
     }
 
     private static NetworkScreen<NetworkControllerMenu> networkScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {

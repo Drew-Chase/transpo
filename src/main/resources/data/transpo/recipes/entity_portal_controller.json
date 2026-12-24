@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FXF",
+    "NKN",
+    "FXF"
+  ],
+  "key": {
+    "F": {
+      "item": "transpo:entity_portal_frame"
+    },
+    "X": {
+      "item": "transpo:entity_coupler"
+    },
+    "N": {
+      "item": "transpo:network_core"
+    },
+    "K": {
+      "item": "transpo:transfer_core_tier_3"
+    }
+  },
+  "result": {
+    "item": "transpo:entity_portal_controller"
+  }
+}

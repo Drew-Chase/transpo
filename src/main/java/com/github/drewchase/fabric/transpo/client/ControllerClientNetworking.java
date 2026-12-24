@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client;
 
+import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkCreated;
@@ -9,6 +10,9 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -31,6 +35,15 @@ public final class ControllerClientNetworking {
         handle(NodeList.class, NetworkScreen::showNodes);
         handle(NodeValues.class, NetworkScreen::showNodeValues);
         handle(NodeGraph.class, NetworkScreen::showGraph);
+        handlePortal(PortalState.class, EntityPortalScreen::showPortal);
+        handlePortal(Destinations.class, EntityPortalScreen::showDestinations);
+        handlePortal(PortalMemberResult.class, EntityPortalScreen::showMemberResult);
+    }
+
+    private static <R extends Record> void handlePortal(Class<R> type, BiConsumer<EntityPortalScreen, R> handler) {
+        handle(type, (screen, packet) -> {
+            if (screen instanceof EntityPortalScreen portal) handler.accept(portal, packet);
+        });
     }
 
     private static <R extends Record> void handle(Class<R> type, BiConsumer<NetworkScreen<?>, R> handler) {

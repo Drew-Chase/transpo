@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OOO",
+    "OXO",
+    "OOO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "X": {
+      "item": "transpo:entity_coupler"
+    }
+  },
+  "result": {
+    "item": "transpo:entity_portal_frame",
+    "count": 8
+  }
+}

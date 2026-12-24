@@ -39,6 +39,7 @@ public final class NetworkText {
             case ITEM -> Items.HOPPER;
             case FLUID -> Items.WATER_BUCKET;
             case ENERGY -> Items.REDSTONE;
+            case ENTITY -> Items.ENDER_PEARL;
         });
     }
 
@@ -61,6 +62,8 @@ public final class NetworkText {
     static String rate(TransferType type, double rate) {
         // Rates count buckets per second, and one of those is 50 mB per tick.
         if (type == TransferType.FLUID) rate *= 50;
+        // Trips are far apart, so they count per minute.
+        if (type == TransferType.ENTITY) rate *= 60;
         String amount;
         if (rate >= 1_000_000) amount = String.format(Locale.ROOT, "%.1fM", rate / 1_000_000);
         else if (rate >= 10000) amount = String.format(Locale.ROOT, "%.1fk", rate / 1000);
@@ -71,6 +74,7 @@ public final class NetworkText {
 
     /** A plain amount, such as everything that moved in an hour. */
     static String amount(TransferType type, long amount) {
+        if (type == TransferType.ENTITY) return of(amount == 1 ? "amount.trips.one" : "amount.trips", amount).getString();
         if (type != TransferType.ITEM) return TransferKind.of(type).format(amount);
         if (amount >= 1_000_000) return String.format(Locale.ROOT, "%.1fM", amount / 1_000_000.0);
         return amount >= 10_000 ? String.format(Locale.ROOT, "%.1fk", amount / 1000.0) : Long.toString(amount);

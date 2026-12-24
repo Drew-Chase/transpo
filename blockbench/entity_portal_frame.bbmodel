@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "entity_portal_frame",
+  "parent": "block/block",
+  "java_block_version": "1.20.1",
+  "ambientocclusion": true,
+  "front_gui_light": false,
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "frame",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "render_order": "default",
+      "allow_mirror_modeling": true,
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "autouv": 0,
+      "color": 0,
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0,
+          "cullface": "down"
+        }
+      },
+      "type": "cube",
+      "uuid": "addfbb48-c0ef-05e0-2e65-975f65794dc9"
+    }
+  ],
+  "groups": [],
+  "outliner": [
+    "addfbb48-c0ef-05e0-2e65-975f65794dc9"
+  ],
+  "textures": [
+    {
+      "name": "entity_portal_frame",
+      "path": "",
+      "folder": "block",
+      "namespace": "transpo",
+      "id": "0",
+      "group": "",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "particle": true,
+      "render_mode": "default",
+      "render_sides": "auto",
+      "visible": true,
+      "internal": true,
+      "saved": false,
+      "uuid": "131e0db7-5fef-9f96-e211-8ea0fe0539ea",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAyUlEQVR42p1TsQ3CQAz8hgKqKDU0WYCCjoaekpIJELNkCiZglIySDYzupbOcAx6LwnL+3j6fP3a5nkb719ar3go+HufZtt3B9rtL9S3rN0ONQ44T8FIJeFYcJPBOEIFfpvGuACAAVqRUbSEqfmuBBLRpNH+fJkGUFJOBw0BCNSkF82TV34enK6BnQbZcFGBFBB+7WyUhWUoBpZIEhEwmAR+5ScBhiclISv3GT5OXesTsDsSCCwWU9m0H9H6xTDp5GqxnX6bM/LfsBVTUktAbSCqKAAAAAElFTkSuQmCC"
+    }
+  ]
+}

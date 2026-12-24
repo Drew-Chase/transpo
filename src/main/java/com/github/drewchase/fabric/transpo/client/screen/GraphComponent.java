@@ -48,6 +48,7 @@ final class GraphComponent extends BaseComponent {
             case ITEM -> 0x4FD1C5;
             case FLUID -> 0x5B8CFF;
             case ENERGY -> 0xFF5A40;
+            case ENTITY -> 0xB060E0;
         };
     }
 

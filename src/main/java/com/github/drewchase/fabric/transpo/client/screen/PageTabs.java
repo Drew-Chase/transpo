@@ -24,12 +24,12 @@ final class PageTabs extends BaseComponent {
     private final Consumer<Page> onSelect;
     private Page open = Page.NETWORKS;
 
-    PageTabs(Consumer<Page> onSelect) {
+    PageTabs(Consumer<Page> onSelect, boolean destinations) {
         this.onSelect = onSelect;
         int width = 0;
         for (Page page : Page.values()) {
             int i = page.ordinal();
-            labels[i] = NetworkText.of("tab." + page.name().toLowerCase(Locale.ROOT));
+            labels[i] = NetworkText.of(destinations && page == Page.NETWORKS ? "tab.destinations" : "tab." + page.name().toLowerCase(Locale.ROOT));
             widths[i] = Widgets.font().width(labels[i]) + 2 * PADDING;
             width += widths[i] + GAP;
         }

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "transpo:block/entity_portal_x"
+    },
+    "axis=y": {
+      "model": "transpo:block/entity_portal_y"
+    },
+    "axis=z": {
+      "model": "transpo:block/entity_portal_z"
+    }
+  }
+}
