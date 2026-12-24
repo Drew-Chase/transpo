@@ -152,6 +152,14 @@ public class TestClient  {
         return thenHide(() -> client.gameMode.useItem(client.player, /*? if <1.19 {*//*client.level, *//*?}*/InteractionHand.MAIN_HAND));
     }
 
+    TestClient sneak(boolean down) {
+        return then(SETTLE, () -> client.options.keyShift.setDown(down));
+    }
+
+    TestClient show(Runnable action) {
+        return then(SETTLE, action);
+    }
+
     /** Clicks at a point of a centered panel with this size. */
     TestClient click(int width, int height, double x, double y) {
         return then(SETTLE, () -> clickNow(width, height, x, y));
@@ -190,7 +198,7 @@ public class TestClient  {
             boolean world = name.startsWith("world");
             if (world == (client.screen != null)) fail(name, "screen " + client.screen);
             else shots++;
-            Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), message -> {
+            Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), /*? if >=1.21.6 {*//*1, *//*?}*/message -> {
             });
         });
     }

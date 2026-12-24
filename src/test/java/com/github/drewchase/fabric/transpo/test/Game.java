@@ -72,7 +72,11 @@ final class Game {
 
     static ItemStack holding(Block block, CompoundTag tag) {
         ItemStack stack = new ItemStack(block);
-        //? if >=1.20.5 {
+        //? if >=1.21.6 {
+        /*CompoundTag data = tag.copy();
+        data.putString("id", String.valueOf(net.minecraft.world.level.block.entity.BlockEntityType.getKey(((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()).getType())));
+        stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        *///?} elif >=1.20.5 {
         /*BlockItem.setBlockEntityData(stack, ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()).getType(), tag.copy());
         *///?} else
         stack.addTagElement("BlockEntityTag", tag.copy());
@@ -126,7 +130,7 @@ final class Game {
     static final class Stranger extends RealPlayer {
         Stranger(ServerLevel level, GameProfile profile) {
             super(level.getServer(), level, profile);
-            Connection connection = new Connection(PacketFlow.SERVERBOUND);
+            net.minecraft.network.Connection connection = new net.minecraft.network.Connection(PacketFlow.SERVERBOUND);
             playing(new EmbeddedChannel(connection));
             new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, this/^? if >=1.20.5 {^//^, CommonListenerCookie.createInitial(profile, false)^//^?} elif >=1.20.2 {^//^, CommonListenerCookie.createInitial(profile)^//^?}^/);
         }

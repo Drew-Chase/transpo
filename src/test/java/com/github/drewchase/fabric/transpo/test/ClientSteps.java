@@ -1,7 +1,9 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
+import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
@@ -37,6 +39,9 @@ final class ClientSteps {
 
     private ClientSteps() {
     }
+
+    private static final BlockPos SIDEWAYS_PUMP = new BlockPos(-40, -59, 9);
+    private static final BlockPos OLD_LINE = new BlockPos(-40, -59, -1);
 
     static void script(TestClient test) {
         test.server(ClientSteps::build);
@@ -114,6 +119,17 @@ final class ClientSteps {
         test.commands("tp @a -14 -60 1.5 150 -10");
         test.pause(20);
         test.shot("world_buses_back");
+
+        // What only shows while the player does something: a pump's area, and the choice of a new tier.
+        test.commands("tp @a -42.0 -60 7.5 -45 -3");
+        test.sneak(true).pause(40);
+        test.shot("world_pump_area");
+        test.sneak(false);
+        test.commands("tp @a -42.0 -60 -2.5 -51.3 -4");
+        test.hold("transpo:item_transfer_bus_tier_3").sneak(true).pause(20);
+        test.shot("world_conversion");
+        test.sneak(false);
+        test.hold("air");
     }
 
     private static void portals(TestClient test) {
@@ -131,6 +147,8 @@ final class ClientSteps {
         test.commands("tp @a 23 -58 -5 0 10");
         test.pause(40);
         test.shot("world_portals");
+        test.show(() -> PortalWaitEffect.show(40)).pause(24);
+        test.shot("world_portal_waves");
     }
 
     private static PortalShape shape(BlockPos min) {
@@ -164,6 +182,8 @@ final class ClientSteps {
                 BusSystem.get(server).setMode(level, bus, side, modes[side.ordinal()]);
             }
         }
+        level.setBlockAndUpdate(SIDEWAYS_PUMP, TranspoRegistries.PUMPS.get(0).defaultBlockState().setValue(PumpBlock.FACING, Direction.SOUTH));
+        for (int i = 0; i < 3; i++) place(level, OLD_LINE.above(i), TranspoRegistries.ITEM_TRANSFER_BUSES.get(0));
         portal(level, PORTAL, DyeColor.CYAN, 42_100);
         portal(level, OTHER_PORTAL, DyeColor.RED, 76_000);
         PortalSystem.get(server);

@@ -19,6 +19,7 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 *///?} else
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+//? if !(forge && >=1.21.6)
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -62,6 +63,8 @@ final class TestPlatform {
     static void beforeTick(Runnable listener) {
         //? if neoforge && >=1.20.5 {
         /*NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ServerTickEvent.Pre.class, event -> listener.run());
+        *///?} elif forge && >=1.21.6 {
+        /*TickEvent.ServerTickEvent.Pre.BUS.addListener(event -> listener.run());
         *///?} else {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ServerTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.START) listener.run();
@@ -71,7 +74,7 @@ final class TestPlatform {
 
     /** With the new entity, after one arrived in another dimension. */
     static void changedDimension(Consumer<Entity> listener) {
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class, event -> {
+        /*? if forge && >=1.21.6 {*//*EntityJoinLevelEvent.BUS.addListener(*//*?} else {*/MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class, /*?}*/event -> {
             if (event.getLevel() instanceof ServerLevel level && level.dimension() != Level.OVERWORLD) listener.accept(event.getEntity());
         });
     }

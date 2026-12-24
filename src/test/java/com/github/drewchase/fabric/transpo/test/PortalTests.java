@@ -38,7 +38,8 @@ public class PortalTests extends TestRig {
     static PortalEnergy mod(Portal p) { var l = sys().level(p); return ((EntityPortalPowerModuleBlockEntity) l.getBlockEntity(p.shape().module())).energy(); }
     static void fill(Portal p) { mod(p).load(100_000); }
     static Entity spawn(ServerLevel l, EntityType<?> t, Portal p) { var e = Game.create(t, l); var c = p.shape().center(); e.moveTo(c.x + 3, p.shape().min().getY(), c.z + 3, 0, 0); if (e instanceof Mob m) { m.removeFreeWill(); m.setPersistenceRequired(); } e.setInvulnerable(true); l.addFreshEntity(e); return e; }
-    static void into(Entity e, Portal p) { var c = p.shape().center(); boolean y = p.shape().axis() == Axis.Y; e.moveTo(c.x, y ? c.y - .2 : p.shape().min().getY(), c.z, e.getYRot(), 0); }
+    /** Mobs get a new mind in another dimension, and would walk away from the portal. */
+    static void into(Entity e, Portal p) { if (e instanceof Mob m) m.removeFreeWill(); var c = p.shape().center(); boolean y = p.shape().axis() == Axis.Y; e.moveTo(c.x, y ? c.y - .2 : p.shape().min().getY(), c.z, e.getYRot(), 0); }
     static Entity find(UUID id) { for (var l : server.getAllLevels()) { var e = l.getEntity(id); if (e != null) return e; } return null; }
     static boolean near(Entity e, Portal p) { return e != null && e.level().dimension() == p.controller().dimension() && e.position().distanceTo(p.shape().center()) < 5; }
     static String key(ServerLevel l, BlockPos p) { return ((net.minecraft.network.chat./*? if >=1.19 {*/contents.TranslatableContents/*?} else {*//*TranslatableComponent*//*?}*/) PortalFinder.diagnose(l, p)/*? if >=1.19 {*/.getContents()/*?}*/).getKey().replace("message.transpo.portal.", ""); }
