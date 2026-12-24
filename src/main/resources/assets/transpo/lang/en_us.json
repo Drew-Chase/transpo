@@ -387,7 +387,7 @@
   "screen.transpo.entity_portal.dialog.edit": "Edit Destination",
   "screen.transpo.entity_portal.dialog.public_hint": "Anyone can link a portal to it",
   "screen.transpo.entity_portal.dialog.becomes_exit": "This portal becomes the exit.",
-  "screen.transpo.entity_portal.color.auto": "Use the destination's color",
+  "screen.transpo.entity_portal.color.auto": "Choose a free color",
   "screen.transpo.entity_portal.access.public": "Everyone can change and break this portal.",
   "screen.transpo.entity_portal.access.private": "Only the owner and added players can change it. Everyone can walk through.",
   "screen.transpo.entity_portal.access.owner": "Owned by %1$s. %2$s",
@@ -433,5 +433,7 @@
   "screen.transpo.entity_portal.time.cooldown": "Cooldown after a trip",
   "screen.transpo.entity_portal.time.seconds": "%s s",
   "screen.transpo.entity_portal.time.none": "None",
-  "screen.transpo.entity_portal.unnamed": "Unnamed portal"
+  "screen.transpo.entity_portal.unnamed": "Unnamed portal",
+  "screen.transpo.entity_portal.color": "Color, shown by portals leading here",
+  "screen.transpo.entity_portal.color.used": "Used by %s"
 }

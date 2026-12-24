@@ -38,7 +38,7 @@ import java.util.Optional;
 
 /** Every block linked to a network. The selected one can be renamed and shows what it moved over time. */
 @Environment(EnvType.CLIENT)
-final class NodesPage extends NetworkPage {
+public final class NodesPage extends NetworkPage {
     private static final int NARROW_LIST = 184;
     private static final int WIDE_LIST = 200;
     private static final int ROW_STEP = 23;
@@ -161,7 +161,7 @@ final class NodesPage extends NetworkPage {
         return rangeX() - LEFT - 18;
     }
 
-    static String title(NodeEntry node) {
+    public static String title(NodeEntry node) {
         if (!node.name().isEmpty()) return node.name();
         return node.pos().map(NodesPage::position).orElseGet(() -> NetworkText.of("node.unnamed").getString());
     }

@@ -298,7 +298,7 @@ public final class NetworkListComponent extends BaseComponent {
     private void drawPeer(OwoUIDrawContext context, Row row, PortalPeer peer, int x, int y) {
         if (peer.picked()) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PICKED);
         else if (row == hovered) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PEER_HOVER);
-        Widgets.inset(context, x + 10, y + 3, 6, 6, peer.picked() ? 0xFFFFFFFF : Widgets.TRACK);
+        Widgets.swatch(context, peer.color(), x + 10, y + 2);
         context.drawString(Widgets.font(), row.title, x + TITLE_X, y + 2, Widgets.WHITE, true);
         context.drawString(Widgets.font(), row.right, x + right - Widgets.font().width(row.right), y + 2, peer.open() ? Widgets.LIGHT : CLOSED, true);
     }

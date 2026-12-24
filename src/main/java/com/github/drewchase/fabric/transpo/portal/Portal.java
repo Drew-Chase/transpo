@@ -22,7 +22,7 @@ import java.util.Set;
 
 /** What is saved about one portal controller. It stays when the frame breaks, and moves into the item with the block. */
 public final class Portal {
-    /** What an unlinked portal without a color of its own looks like. */
+    /** What a portal looks like until it is linked or gets a color. */
     public static final DyeColor DEFAULT_COLOR = DyeColor.PURPLE;
 
     public static final int DEFAULT_DELAY = 2;
@@ -34,6 +34,7 @@ public final class Portal {
     private final Set<ResourceLocation> blocked = new LinkedHashSet<>();
     private @Nullable PortalShape shape;
     private @Nullable DyeColor color;
+    private boolean colorChosen;
     private Allowed allowed = Allowed.BOTH;
     private Routing routing = Routing.SHARED;
     private @Nullable GlobalPos target;
@@ -61,13 +62,24 @@ public final class Portal {
         this.shape = shape;
     }
 
-    /** Null to follow the color of the destination. */
+    /** What stands for this portal, on the surface of those that lead here. Null until {@link PortalSystem#color} gives it one. */
     public @Nullable DyeColor color() {
         return color;
     }
 
+    /** Sets what a player chose. Null lets the game choose. */
     public void setColor(@Nullable DyeColor color) {
         this.color = color;
+        colorChosen = color != null;
+    }
+
+    void assignColor(DyeColor color) {
+        this.color = color;
+        colorChosen = false;
+    }
+
+    public boolean isColorChosen() {
+        return colorChosen;
     }
 
     public Allowed allowed() {
@@ -143,7 +155,10 @@ public final class Portal {
     /** The settings, for the save and for the item. */
     public CompoundTag saveSettings() {
         CompoundTag tag = new CompoundTag();
-        if (color != null) tag.putString("color", color.getName());
+        if (color != null) {
+            tag.putString("color", color.getName());
+            tag.putBoolean("colorChosen", colorChosen);
+        }
         tag.putString("allowed", allowed.id());
         tag.putString("routing", routing.id());
         if (target != null) {
@@ -161,6 +176,7 @@ public final class Portal {
 
     public void loadSettings(CompoundTag tag) {
         color = tag.contains("color") ? DyeColor.byName(tag.getString("color"), null) : null;
+        colorChosen = color != null && (!tag.contains("colorChosen") || tag.getBoolean("colorChosen"));
         allowed = Allowed.fromId(tag.getString("allowed"));
         routing = Routing.fromId(tag.getString("routing"));
         ResourceLocation world = tag.contains("target") ? ResourceLocation.tryParse(tag.getString("targetWorld")) : null;

@@ -10,6 +10,7 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestList;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeKind;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AddPortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
@@ -85,6 +86,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     private Map<UUID, Destination> destinations = Map.of();
     private @Nullable PortalState state;
     private List<PortalPeer> peers = List.of();
+    private boolean listed;
     private StackLayout panel;
     private FlowLayout emptyState;
     private NetworkListComponent list;
@@ -176,10 +178,20 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         return menu.getMode(TransferType.ENTITY);
     }
 
-    /** What the surface looks like now. */
+    /** The color that stands for this portal. */
     public DyeColor color() {
-        NetworkEntry linked = channel(TransferType.ENTITY).linked();
-        return state == null ? Portal.DEFAULT_COLOR : state.color().orElse(linked == null ? Portal.DEFAULT_COLOR : linked.color());
+        return state == null ? Portal.DEFAULT_COLOR : state.color();
+    }
+
+    /** The other portal of the destination that has this color, if any. */
+    public @Nullable PortalPeer usedBy(DyeColor color) {
+        return peers.stream().filter(peer -> peer.color() == color).findFirst().orElse(null);
+    }
+
+    /** The one this portal leads to, if there is only one. */
+    private @Nullable PortalPeer leadsTo() {
+        if (isPicking()) return picked();
+        return mode() == ControllerMode.OUTPUT ? null : peers.stream().filter(peer -> peer.node().kind() == NodeKind.OUTPUT).findFirst().orElse(null);
     }
 
     public void showPortal(PortalState packet) {
@@ -196,11 +208,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     }
 
     public void showPeers(PortalPeers packet) {
-        boolean first = peers.isEmpty() && !packet.peers().isEmpty();
         peers = packet.peers();
-        list.peers(peers);
-        NetworkEntry linked = channel(TransferType.ENTITY).linked();
-        if (first && linked != null) list.reveal(linked);
         refresh();
     }
 
@@ -282,6 +290,10 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         NetworkEntry network = selected == null ? null : networks.get(selected);
         ChannelState channel = channel(TransferType.ENTITY);
         boolean linked = network != null && isLinked(network);
+        boolean picking = isPicking() && !peers.isEmpty();
+        list.peers(picking ? peers : List.of());
+        if (picking && !listed && channel.linked() != null) list.reveal(channel.linked());
+        listed = picking;
         list.rates(rates);
         list.select(selected);
         list.mode(TransferType.ENTITY, mode());
@@ -362,6 +374,11 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
             if (status.icon() != null) {
                 Widgets.draw(context, status.icon(), textX, y + STATUS_Y);
                 textX += status.icon().width() + 3;
+            }
+            PortalPeer to = status.icon() == null || status.color() == Widgets.ERROR ? null : leadsTo();
+            if (to != null) {
+                Widgets.swatch(context, to.color(), textX, y + STATUS_Y);
+                textX += 11;
             }
             int rightWidth = Widgets.font().width(status.right());
             Widgets.text(context, Widgets.fit(status.text(), x + RIGHT - rightWidth - 6 - textX), textX, y + STATUS_Y, status.color());

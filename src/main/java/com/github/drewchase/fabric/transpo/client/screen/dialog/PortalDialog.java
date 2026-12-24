@@ -2,8 +2,10 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
+import com.github.drewchase.fabric.transpo.client.screen.NodesPage;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalAccess;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RenamePortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
@@ -24,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.DyeColor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -102,11 +105,15 @@ public final class PortalDialog extends ControllerDialog {
     protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
         PortalState state = screen.state();
         if (state == null) return;
-        automatic.active(state.color().isPresent());
+        automatic.active(state.colorChosen());
         players.active(state.access().canEdit());
         Widgets.text(context, NetworkText.of("dialog.name"), x + LEFT, y + NAME_Y + 5, Widgets.MUTED);
-        Widgets.text(context, NetworkText.of("dialog.color"), x + LEFT, y + 45, Widgets.MUTED);
+        Widgets.text(context, EntityPortalScreen.text("color"), x + LEFT, y + 45, Widgets.MUTED);
         for (DyeColor color : DyeColor.values()) swatch(context, color, x + LEFT + color.ordinal() * COLOR_STEP, y + COLOR_Y, COLOR_SIZE);
+        for (DyeColor color : DyeColor.values()) {
+            int left = x + LEFT + color.ordinal() * COLOR_STEP + 4;
+            if (screen.usedBy(color) != null) context.fill(left, y + COLOR_Y + 4, left + 3, y + COLOR_Y + 7, color == DyeColor.WHITE || color == DyeColor.YELLOW ? 0xFF404040 : 0xFFFFFFFF);
+        }
         Widgets.draw(context, Widgets.SWATCH_SELECTED, x + LEFT + screen.color().ordinal() * COLOR_STEP - 2, y + COLOR_Y - 2);
         Widgets.text(context, NetworkText.of("dialog.access"), x + LEFT, y + 99, Widgets.MUTED);
         drawAccess(context, state.access());
@@ -142,7 +149,12 @@ public final class PortalDialog extends ControllerDialog {
     @Override
     protected List<Component> tooltipAt(int mouseX, int mouseY) {
         int color = colorAt(mouseX, mouseY);
-        return color < 0 ? List.of() : List.of(Component.translatable("color.minecraft." + DyeColor.byId(color).getName()));
+        if (color < 0) return List.of();
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("color.minecraft." + DyeColor.byId(color).getName()));
+        PortalPeer user = screen.usedBy(DyeColor.byId(color));
+        if (user != null) lines.add(EntityPortalScreen.text("color.used", NodesPage.title(user.node())).copy().withStyle(ChatFormatting.GRAY));
+        return lines;
     }
 
     @Override

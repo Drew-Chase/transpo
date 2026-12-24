@@ -36,16 +36,23 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /** Forms and clears portals, keeps their surface painted, and knows how destinations connect them. Server only. */
 public final class PortalSystem {
     private static final int BASE_COST = 800;
     private static final int MAX_COST = 4_000;
     private static final int PAINT_TICKS = 20;
+    /** The easiest to tell apart come first. */
+    private static final List<DyeColor> COLORS = List.of(DyeColor.RED, DyeColor.LIME, DyeColor.BLUE, DyeColor.YELLOW, DyeColor.ORANGE, DyeColor.CYAN, DyeColor.MAGENTA, DyeColor.WHITE,
+            DyeColor.BROWN, DyeColor.PINK, DyeColor.LIGHT_BLUE, DyeColor.GREEN, DyeColor.PURPLE, DyeColor.BLACK, DyeColor.GRAY, DyeColor.LIGHT_GRAY);
     private static final int REACH = PortalShape.MAX_SIZE + 2;
 
     private static @Nullable PortalSystem instance;
@@ -79,7 +86,8 @@ public final class PortalSystem {
         if (!audit.hasNext()) audit = List.copyOf(index.all()).iterator();
         if (audit.hasNext()) audit(audit.next());
         if (server.getTickCount() % PAINT_TICKS != 0) return;
-        for (Portal portal : index.all()) paint(portal);
+        Map<UUID, Optional<Portal>> exits = new HashMap<>();
+        for (Portal portal : index.all()) paint(portal, network -> exits.computeIfAbsent(network, id -> Optional.ofNullable(exit(id))).orElse(null));
     }
 
     /** Catches what changed without telling the blocks, such as an edited world. */
@@ -166,8 +174,15 @@ public final class PortalSystem {
     }
 
     private void paint(Portal portal) {
+        paint(portal, this::exit);
+    }
+
+    /** Shows the color of the portal this one leads to, or its own if it leads to none or to several. */
+    private void paint(Portal portal, Function<UUID, Portal> exits) {
         PortalShape shape = portal.shape();
-        DyeColor color = color(portal);
+        ControllerLink link = link(portal);
+        Portal to = portal.routing() == Routing.PICKED ? picked(portal) : link != null && link.mode() == ControllerMode.INPUT ? exits.apply(link.network()) : null;
+        DyeColor color = color(to == null ? portal : to);
         ServerLevel level = level(portal);
         if (shape == null || portal.painted == color || level == null || !PortalFinder.loaded(level, shape)) return;
         portal.painted = color;
@@ -176,10 +191,35 @@ public final class PortalSystem {
     }
 
     /** The color set on the portal, or else the one of its destination. */
+    /** The color that stands for a portal. Linked portals without one get one that is still free. */
     public DyeColor color(Portal portal) {
-        if (portal.color() != null) return portal.color();
-        Network network = destination(portal);
-        return network == null ? Portal.DEFAULT_COLOR : network.getColor();
+        Network network = portal.color() == null ? destination(portal) : null;
+        if (network != null) {
+            portal.assignColor(freeColor(portal, network));
+            PortalIndex.get(server).setDirty();
+        }
+        return portal.color() == null ? Portal.DEFAULT_COLOR : portal.color();
+    }
+
+    /** The color the fewest portals of the destination have. The exit gets the one of the destination if it can. */
+    private DyeColor freeColor(Portal portal, Network network) {
+        int[] uses = new int[DyeColor.values().length];
+        for (Portal other : linked(network.getId(), null)) if (other != portal && other.color() != null) uses[other.color().ordinal()]++;
+        ControllerLink link = link(portal);
+        if (link != null && link.mode() == ControllerMode.OUTPUT && uses[network.getColor().ordinal()] == 0) return network.getColor();
+        DyeColor best = network.getColor();
+        // The entrances leave the color of the destination to its exit while others are free.
+        int fewest = uses[best.ordinal()] + 1;
+        for (DyeColor color : COLORS) {
+            if (color == network.getColor() || uses[color.ordinal()] >= fewest) continue;
+            best = color;
+            fewest = uses[color.ordinal()];
+        }
+        return best;
+    }
+
+    private boolean isTaken(Portal portal, UUID network) {
+        return linked(network, null).stream().anyMatch(other -> other != portal && other.color() == portal.color());
     }
 
     /** Call after changing the settings of a portal. */
@@ -208,7 +248,12 @@ public final class PortalSystem {
     }
 
     public void link(Portal portal, Network network, Player player, ControllerMode mode) {
+        ControllerLink before = link(portal);
         ControllerIndex.get(server).link(port(portal), new ControllerLink(network.getId(), player.getUUID(), mode, TransferOrder.ROUND_ROBIN));
+        boolean moved = before == null || !before.network().equals(network.getId());
+        // One a player chose stays, even if it is not the only one.
+        if (portal.color() == null || !portal.isColorChosen() && (moved || isTaken(portal, network.getId()))) portal.assignColor(freeColor(portal, network));
+        PortalIndex.get(server).setDirty();
         paint(portal);
     }
 
@@ -228,12 +273,13 @@ public final class PortalSystem {
         return linked(network, ControllerMode.INPUT);
     }
 
-    private List<Portal> linked(UUID network, ControllerMode mode) {
+    /** The portals of a destination, of one mode or, with null, all. */
+    private List<Portal> linked(UUID network, @Nullable ControllerMode mode) {
         ControllerIndex controllers = ControllerIndex.get(server);
         PortalIndex index = PortalIndex.get(server);
         List<Portal> portals = new ArrayList<>();
         for (Port port : controllers.controllers(network)) {
-            Portal portal = controllers.get(port).mode() == mode ? index.portal(port.block()) : null;
+            Portal portal = mode == null || controllers.get(port).mode() == mode ? index.portal(port.block()) : null;
             if (portal != null) portals.add(portal);
         }
         return portals;

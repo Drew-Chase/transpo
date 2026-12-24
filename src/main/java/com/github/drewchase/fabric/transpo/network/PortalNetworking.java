@@ -167,7 +167,7 @@ public final class PortalNetworking {
         Network network = power.network() == null ? null : TranspoNetworks.get(player.server).network(power.network());
         Graph day = TransferHistory.get(player.server).graph(series(player, portal), Range.DAY);
         Portal.Trip last = portal.lastTrip();
-        return new PortalState(NodeIndex.get(player.server).name(portal.controller()), Optional.ofNullable(portal.color()), portal.routing(), portal.delay(), portal.cooldown(), portal.allowed(), blocked,
+        return new PortalState(NodeIndex.get(player.server).name(portal.controller()), system.color(portal), portal.isColorChosen(), portal.routing(), portal.delay(), portal.cooldown(), portal.allowed(), blocked,
                 new PortalAccess(access == null ? "" : access.ownerName(), access == null || access.isPublic(), canEdit, members),
                 new PowerState(power.stored(), power.capacity(), power.module() != null, power.state(), network != null && network.canLink(player) ? network.getName() : ""),
                 cost(system, portal),
@@ -185,7 +185,7 @@ public final class PortalNetworking {
     }
 
     private static List<PortalPeer> peers(PortalSystem system, Portal portal, Viewer viewer) {
-        List<Node> nodes = portal.routing() == Routing.PICKED ? peerNodes(portal, viewer) : List.of();
+        List<Node> nodes = peerNodes(portal, viewer);
         if (nodes.isEmpty()) return List.of();
         MinecraftServer server = viewer.player().server;
         Network network = system.destination(portal);
@@ -194,7 +194,7 @@ public final class PortalNetworking {
         for (Node node : nodes) {
             Portal other = PortalIndex.get(server).portal(node.port().block());
             // The picked one is always listed, so the screen can tell where the portal leads.
-            if (peers.size() < MAX_PEERS || other == picked) peers.add(new PortalPeer(NodeNetworking.entry(node, network, viewer), PortalSystem.cost(portal, other), other.shape() != null, other == picked));
+            if (peers.size() < MAX_PEERS || other == picked) peers.add(new PortalPeer(NodeNetworking.entry(node, network, viewer), system.color(other), PortalSystem.cost(portal, other), other.shape() != null, other == picked));
         }
         return peers;
     }

@@ -19,7 +19,7 @@ public final class PortalPackets {
     }
 
     /** Everything about the open portal except its destinations. The blocked types are registry IDs. */
-    public record PortalState(String name, Optional<DyeColor> color, Routing routing, int delay, int cooldown, Allowed allowed, List<Integer> blocked, PortalAccess access, PowerState power, int cost, Optional<LastTrip> lastTrip, long today) {
+    public record PortalState(String name, DyeColor color, boolean colorChosen, Routing routing, int delay, int cooldown, Allowed allowed, List<Integer> blocked, PortalAccess access, PowerState power, int cost, Optional<LastTrip> lastTrip, long today) {
     }
 
     /** The members are empty for players who may not change them. */
@@ -40,12 +40,12 @@ public final class PortalPackets {
     public record Destination(UUID network, Optional<BlockPos> exit, int cost) {
     }
 
-    /** The other portals of the destination, for a portal that leads to a picked one. Empty for all others. */
+    /** The other portals of the destination. */
     public record PortalPeers(List<PortalPeer> peers) {
     }
 
     /** The cost is what a trip from the open portal takes. */
-    public record PortalPeer(NodeEntry node, int cost, boolean open, boolean picked) {
+    public record PortalPeer(NodeEntry node, DyeColor color, int cost, boolean open, boolean picked) {
     }
 
     /** The player started to wait in a portal for this many ticks, or stopped with zero. */
@@ -55,7 +55,7 @@ public final class PortalPackets {
     public record PortalMemberResult(String name, MemberResult result) {
     }
 
-    /** Empty to follow the destination. */
+    /** Empty for one no other portal of the destination has. */
     public record SetPortalColor(Optional<DyeColor> color) {
     }
 
