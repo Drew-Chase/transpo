@@ -61,15 +61,19 @@ Everything can be crafted in survival from vanilla items.
 
 ## Requirements
 
-- Minecraft **1.20.1** with **Fabric Loader** 0.20.1 or newer
-- **Fabric API**
-- In multiplayer, install it on the server and on every client
+One jar for every loader and version:
 
-Team Reborn Energy is included.
+- **Fabric:** 1.18.2 to 26.4.1, with Fabric Loader 0.20.1 or newer and **Fabric API**
+- **Forge:** 1.18.2 to 26.4.1, except 1.20.5 and 1.21.2, which Forge skipped
+- **NeoForge:** 1.20.2 to 26.4.1. On 1.20.1, use Forge
+
+In multiplayer, install it on the server and on every client.
 
 ## Compatibility
 
-Transpo uses the Fabric Transfer API and Team Reborn Energy, so it connects to chests, tanks, and machines from other mods that support them, such as Tech Reborn.
+Transpo connects to chests, tanks, and machines from other mods through the APIs of your loader: the Fabric Transfer API and Team Reborn Energy on Fabric, and items, fluids, and FE on Forge and NeoForge (1 E is 1 FE).
+
+Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game.
 
 ## Links
 

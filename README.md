@@ -4,7 +4,7 @@
 
 # Transpo
 
-Transpo is a Fabric mod for Minecraft 1.20.1 that moves **items, fluids, energy, players, and entities** over long distances and between dimensions. Pipes and cables cover the short distances, networks cover the long ones, and portals carry you.
+Transpo is a mod for Minecraft 1.18.2 to 26.4.1 on Fabric, Forge, and NeoForge that moves **items, fluids, energy, players, and entities** over long distances and between dimensions. Pipes and cables cover the short distances, networks cover the long ones, and portals carry you.
 
 ![A finished entity portal with an orange surface, with smaller portals behind it](docs/images/portal.jpg)
 
@@ -15,7 +15,8 @@ Transpo is a Fabric mod for Minecraft 1.20.1 that moves **items, fluids, energy,
 - **Tanks, pumps, and network batteries**, also in four tiers.
 - **Entity portals** that you name, color, and point at each other.
 - **Live statistics** for every network and every node on it, from the last 60 seconds to the last 24 hours.
-- **Works with other Fabric mods** through the Fabric Transfer API and Team Reborn Energy, the energy API Tech Reborn uses.
+- **One jar** for every supported loader and version.
+- **Works with other mods** through the item, fluid, and energy APIs of each loader.
 
 ## Getting started
 
@@ -131,20 +132,34 @@ Each portal of a destination gets its own color (there are 16, and you can choos
 
 You need:
 
-- Minecraft 1.20.1 (Java Edition)
-- [Fabric Loader](https://fabricmc.net/) 0.20.1 or newer
-- [Fabric API](https://modrinth.com/mod/fabric-api) 0.92.12 or newer
-- Java 17 or newer
+- Minecraft Java Edition, any release from 1.18.2 to 26.4.1
+- one of these loaders:
 
-Put the Transpo jar and Fabric API in your `mods` folder. In multiplayer, both the server and every player need them. Team Reborn Energy is included in the jar.
+| Loader | Minecraft versions | Also needed |
+|---|---|---|
+| [Fabric](https://fabricmc.net/) 0.20.1 or newer | all | [Fabric API](https://modrinth.com/mod/fabric-api) for your version |
+| [Forge](https://files.minecraftforge.net/) | all except 1.20.5 and 1.21.2, which Forge skipped | nothing |
+| [NeoForge](https://neoforged.net/) | 1.20.2 and newer. On 1.20.1, use Forge | nothing |
+
+It is the same jar for all of them. Put it in your `mods` folder. In multiplayer, both the server and every player need it.
+
+Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game.
+
+### Energy and other mods
+
+- **Forge and NeoForge:** 1 E is 1 FE.
+- **Fabric:** Transpo uses Team Reborn Energy, which mods such as Tech Reborn bring along. Without any energy mod, Transpo's own cables and machines still work together.
 
 ## Building from source
 
 ```bash
-./gradlew build     # or: just build
+./gradlew flatJar                    # the jar for everything, or: just jar
+./gradlew :1.20.1-fabric:build       # only one target, or: just build 1.20.1-fabric
 ```
 
-The jar is written to `versions/1.20.1-fabric/build/libs/`. Run Gradle itself on JDK 25, as CI does. It compiles the mod for Java 17 and downloads that JDK if it is missing.
+The jar is written to `build/libs/`, and that of a single target to `versions/<target>/build/libs/`. Run Gradle itself on JDK 25, as CI does. It downloads other JDKs if they are missing.
+
+A target is a Minecraft version and a loader, and there are 86 of them. The first build of the whole jar downloads and prepares Minecraft for each one, which needs more than 40 GB of disk space.
 
 ```bash
 ./gradlew :1.20.1-fabric:runClient   # game client with the mod, or: just client
@@ -153,9 +168,22 @@ The jar is written to `versions/1.20.1-fabric/build/libs/`. Run Gradle itself on
 
 Worlds, logs, and crash reports from these runs go to `run/`.
 
+### Tests
+
+```bash
+just test 1.20.1-fabric 1.21.1-neoforge          # checks on a real dedicated server
+just test-client 1.20.1-fabric 1.21.1-neoforge   # opens every screen in real clients and compares pictures
+```
+
+The tests install real servers and clients in `.gradle/` and put the finished jar in them. Servers only start if you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) with `eula=true` in `run/eula.txt` or `-Peula=true`.
+
+## How one jar runs everywhere
+
+[Stonecutter](https://stonecutter.kikugie.dev/) builds all targets from one source. The code is written for Fabric 1.20.1, and comments such as `//? if >=1.21` hold what other versions need. The build then moves the classes of each target to a package of their own, such as `fabric.v1_20_1`, keeps identical ones only once, and puts them all in one jar. At start, a small class for each loader picks the right ones.
+
 ## Project layout
 
-The base package is `com.github.drewchase.fabric.transpo`.
+The base package is `com.github.drewchase.fabric.transpo`. `src/main` is for all loaders, `src/fabric` for Fabric, and `src/forge` for Forge and NeoForge.
 
 | Package | Contents |
 |---|---|
@@ -170,6 +198,9 @@ The base package is `com.github.drewchase.fabric.transpo`.
 | `recipe` | The upgrade recipe that keeps a block's contents |
 | `registry` | Registration of blocks, items, and menus |
 | `mixin` | Mixins, declared in `transpo.mixins.json` |
+| `compat` | What changed between Minecraft versions |
+| `platform`, `storage` | What differs between loaders |
+| `common`, `fabric`, `forge`, `neoforge` | Where the mod starts and picks its build |
 
 [`AGENTS.md`](AGENTS.md) describes how the systems work together. [`docs/ui_textures.md`](docs/ui_textures.md) covers the screen textures, and `blockbench/` holds the model sources.
 
@@ -177,7 +208,7 @@ The base package is `com.github.drewchase.fabric.transpo`.
 
 Issues and pull requests are welcome on [GitHub](https://github.com/Drew-Chase/transpo/issues).
 
-The server decides every transfer, so it must check everything a client asks for. Before you open a pull request, run `./gradlew build` and the server checks (`just test`). If you changed packets, registration, or mixins, also start both `runClient` and `runServer`: singleplayer hides bugs that only a dedicated server shows.
+The server decides every transfer, so it must check everything a client asks for. Before you open a pull request, run `just test` and `just test-client` for a few targets of each loader that your change affects.
 
 ## License
 

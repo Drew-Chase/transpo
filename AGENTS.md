@@ -10,7 +10,7 @@ think in dependency graphs and always reason about side effects.
 
 ## The Project
 
-**Transpo** (`transpo`) is a Fabric mod for Minecraft **1.20.1 and up**. It is a
+**Transpo** (`transpo`) is a mod for Minecraft **1.18.2 to 26.4.1** on Fabric, Forge and NeoForge. It is a
 universal remote transfer mod: it moves **items, energy, fluids, players, and
 entities** over fast distances and between dimensions.
 
@@ -162,56 +162,32 @@ Current state (update this as features land):
 The build defines the stack. Check `versions/<target>/gradle.properties`, the `build.<loader>.gradle.kts` scripts, and
 `settings.gradle.kts` for current versions instead of trusting this file.
 
-- **Minecraft**: Java Edition, 1.20.1 and newer. The build pins `1.20.1` in
-  `gradle.properties`.
-- **Fabric**: Fabric Loader and Fabric API, built with **Fabric Loom**
-  (`fabric-loom-remap`). Prefer Fabric API events, registries, and networking over
-  mixins when an equivalent exists.
-- **Mappings**: Mojang official mappings (`loom.officialMojangMappings()`), not Yarn.
-  Many Fabric guides use Yarn names, so translate before you advise.
-- **Java**: The build targets Java 25 (`release = 25` and the toolchain in
-  `build.gradle`). The foojay resolver in `settings.gradle` can download that JDK, and
-  CI uses JDK 25.
-- **Dependencies**: `build.gradle` adds Mod Menu, Tech Reborn, Reborn Core, and Team
-  Reborn Energy (`teamreborn:energy`, the energy API) with `modImplementation`. Mod
-  Menu, Tech Reborn, and Reborn Core are dev-run companions. All four are
-  `modImplementation` only, so they are not bundled into the mod jar and not listed in
-  `depends`. Code that calls them in a shipped build needs either `include` (bundle the
-  jar) or a `depends` entry (players install it).
-- **Mixins**: SpongePowered Mixin, with one config: `transpo.mixins.json`. Targets are
-  vanilla Mojang names, so a Minecraft update can break them. The config is
-  `required: true` with `defaultRequire: 1`, so a failed injection crashes at launch
-  instead of failing silently.
-- **Source set**: There is one, `src/main`. `loom.splitEnvironmentSourceSets()` is no
-  longer configured, so the compiler does not stop client-only code from reaching a
-  dedicated server. `"environment": "*"` in `fabric.mod.json` means the mod loads on
-  both.
-- **Metadata**: `src/fabric/resources/fabric.mod.json` wires the entrypoints (`main`:
-  `Transpo`, `fabric-datagen`: `TranspoDataGenerator`), the mixin config, and the
-  dependency ranges.
-
-**Known mismatches** (fix or verify before a release):
-
-- `fabric.mod.json` declares `"minecraft": "~1.20.1"`, which matches only 1.20.x. That
-  contradicts the 1.20.1-and-up goal.
-- The build targets Java 25, but `fabric.mod.json` declares `"java": ">=17"`, and
-  `transpo.mixins.json` declares `compatibilityLevel: JAVA_17`. A Java 25 build will not
-  load on a JVM older than 25, including the Java 17 that Minecraft 1.20.1 normally uses.
+- **Minecraft**: Java Edition, every release from 1.18.2 to 26.4.1, on Fabric, Forge and NeoForge: 86 targets, one jar. The code is written for
+  `1.20.1-fabric`, and Stonecutter comments hold what other targets need.
+- **Loaders**: Prefer an event or registry of the loader over a mixin when there is one for every version that needs it.
+- **Mappings**: Mojang official mappings, not Yarn. Many Fabric guides use Yarn names, so translate before you advise.
+- **Java**: Gradle runs on JDK 25, which also compiles every target, for Java 17. The game runs on 17 up to 1.20.4, 21 up to 1.21.11, and 25 from 26.1 on.
+- **Dependencies**: Only Fabric API, on Fabric. Team Reborn Energy is optional (see `TeamRebornEnergy`). Mod Menu, Tech Reborn, EMI and Jade are companions for
+  development runs only.
+- **Mixins**: SpongePowered Mixin. A failed injection crashes at launch (`required`, `defaultRequire: 1`). `TranspoPlugin` decides which target has which mixin.
+- **Source sets**: `src/main` for all loaders, `src/fabric`, and `src/forge` for Forge and NeoForge. The compiler does not stop client-only code from reaching
+  a dedicated server, but the server checks run on one.
+- **Metadata**: `fabric.mod.json`, `META-INF/mods.toml` (Forge, and NeoForge up to 1.20.4) and `META-INF/neoforge.mods.toml`. The build fills in the range of versions.
 
 Key files:
 
-- `src/main/java/com/github/drewchase/fabric/transpo/Transpo.java`: `main` entrypoint,
-  `MOD_ID`, `LOGGER`, `id()`
-- `registry/TranspoRegistries.java` (same package root): every block, item, menu, and event registration
-- `client/TranspoClient.java`: `client` entrypoint; all client-only code lives under `client/`
+- `Transpo.java` (in `src/main/java/com/github/drewchase/fabric/transpo`, as all below): `MOD_ID`, `LOGGER`, `id()`
+- `registry/TranspoRegistries.java`: every block, item, menu, and event registration
+- `client/TranspoClient.java`: starts the client; all client-only code lives under `client/`
+- `common/Builds.java`: picks the build that runs
 - `bus/TransferEngine.java`, `bus/BusRouter.java`, `bus/BusGraph.java`: the transfer backend
 - `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`, `persistence/BatteryIndex.java`: saved networks,
   controller links, and batteries
 - `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
-- `src/fabric/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
-- `src/fabric/resources/transpo.mixins.json`: the mixin config
-- `settings.gradle.kts`, `stonecutter.gradle.kts`, `build.fabric.gradle.kts`, `versions/`: targets, Loom, dependencies, Java toolchain
+- `settings.gradle.kts`: the targets. `stonecutter.gradle.kts`: replacements and tasks over all targets. `buildSrc/`: the shared build, the flat jar and the tests
 - `.github/workflows/build.yml`: CI
+
+To add a version of Minecraft: add its targets to `settings.gradle.kts` and `versions/<target>/gradle.properties`, compile, and run both kinds of tests.
 
 ## Core Principle
 
@@ -227,7 +203,7 @@ When reasoning about a change or answering a question about impact, work through
    question. Use grep, ripgrep, or file-search tools aggressively. Do NOT rely on
    memory or assumptions. Mixin configs and `fabric.mod.json` reference classes by
    string, so compiler errors and IDE renames miss them. Grep fully qualified names
-   across `src/main`, including `src/main/resources`.
+   across `src/main`, `src/fabric` and `src/forge`, including their `resources`.
 
 2. **Impact Classification**: For each dependent, classify the impact:
    - **Direct**: Code that calls, extends, implements, injects into, or registers the
@@ -258,19 +234,18 @@ When reasoning about a change or answering a question about impact, work through
 
 ## Cross-Platform & Environment Considerations
 
-- **No environment split**: All code lives in `src/main`, and the compiler does not
-  separate client and server code. Keep client-only code (screens, renderers, keybinds,
+- **No environment split**: The compiler does not separate client and server code in any source set. Keep client-only code (screens, renderers, keybinds,
   HUD) out of anything a dedicated server can reach. If server code reaches a
   client-only class, the server fails with `NoClassDefFoundError`. Mark client-only
   classes with our own `platform/ClientOnly` to make the intent explicit. It is only a note, because each loader has a different annotation.
-- **Client setup**: `client/TranspoClient` is the `client` entrypoint. Reach client code only from it.
+- **Client setup**: `client/TranspoClient` starts the client, called by `platform/LoaderBuild` of each loader. Reach client code only from it.
 - **Test both sides**: Singleplayer runs the server inside the client JVM, so it hides
   dedicated-server failures. See Tooling Rules for the launch tasks.
 - **Operating systems**: Players run Minecraft on Windows, macOS, and Linux. Use
   `java.nio.file.Path` instead of hard-coded separators. CI builds only on Linux
   (`ubuntu-24.04`), so nothing in CI tests Windows or macOS. `.gitattributes` pins line
   endings: `gradlew` is LF, `*.bat` is CRLF.
-- **Minecraft versions**: The target is 1.20.1 and newer. APIs, mappings, and data
+- **Minecraft versions**: The targets go from 1.18.2 to 26.4.1. APIs, mappings, and data
   formats change between releases (item NBT became data components in 1.20.5).
   Isolate version-specific code, and say which version a suggestion applies to.
 - **Screens**: Screens must work at any GUI scale and window size. Avoid fixed pixel
@@ -315,6 +290,7 @@ When reasoning about a change or answering a question about impact, work through
   code. Run `just reset` before a commit if you switched.
 - Recipes, loot tables, tags and unlock advancements are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` adds what newer versions read.
   From 26.3 on a recipe or advancement that cannot be read stops the game from starting.
+- Forge from 1.20.2 on uses `build.forge.gradle.kts` (ForgeGradle), and NeoForge 1.20.2, 1.20.3 and 1.20.5 use `build.neogradle.gradle.kts`.
 - Fabric uses `build.fabric26.gradle.kts` from 26.1 on, because Minecraft is no longer obfuscated there.
 - Two replacement rules for one text cancel each other, so give them conditions that never overlap.
 - The release is one jar for all targets, without jars inside it: `just jar` (`FlatJar` in `buildSrc`) writes `build/libs/transpo-<version>.jar`. It moves the
