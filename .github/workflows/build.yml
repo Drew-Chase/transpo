@@ -3,12 +3,8 @@
 # A runner is too small for all targets, so groups of them are built side by side. Each later job merges their jars again,
 # which gives the same file every time.
 name: build
+# Only release.yml starts this, for the tag of a version. Pushes and pull requests build nothing.
 on:
-  pull_request:
-  push:
-    branches: ['**']
-  workflow_dispatch:
-  # release.yml builds and tests the jar it publishes with this workflow.
   workflow_call:
 
 permissions:
@@ -19,8 +15,6 @@ env:
 
 jobs:
   groups:
-    # A release pushes its commit together with a tag. The tag builds it, so the branch does not have to.
-    if: github.event_name != 'push' || github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Release Transpo ')
     runs-on: ubuntu-24.04
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
@@ -117,7 +111,6 @@ jobs:
 
   client:
     needs: [groups, jar]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

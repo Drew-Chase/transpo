@@ -193,7 +193,7 @@ just publish-check 0.2.0   # shows what would be released, and what is missing
 just publish 0.2.0         # releases it
 ```
 
-`just publish` gives the changelog heading and `gradle.properties` the version, commits both, and pushes `master` with the tag `v0.2.0`. GitHub then builds the jar, runs all tests on it, and uploads that same file to CurseForge, Modrinth, and GitHub releases. The section of the changelog goes to all three. Versions below 1.0 are marked as beta there.
+`just publish` gives the changelog heading and `gradle.properties` the version, commits both, and pushes `master` with the tag `v0.2.0`. GitHub then builds the jar, runs all tests on it, and uploads that same file to CurseForge, Modrinth, and GitHub releases. The section of the changelog goes to all three. Nothing is built for other pushes or for pull requests, so run the tests yourself before you publish. Versions below 1.0 are marked as beta there.
 
 It needs [Node.js](https://nodejs.org/) and, on GitHub, the secrets `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN`. The server tests start real Minecraft servers, so someone also has to agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) by setting the repository variable `MINECRAFT_EULA` to `true`.
 

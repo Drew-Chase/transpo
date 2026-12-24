@@ -185,7 +185,7 @@ Key files:
   controller links, and batteries
 - `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
 - `settings.gradle.kts`: the targets. `stonecutter.gradle.kts`: replacements and tasks over all targets. `buildSrc/`: the shared build, the flat jar and the tests
-- `.github/workflows/build.yml`: CI. `.github/workflows/release.yml` and `scripts/release.mjs`: releases
+- `.github/workflows/release.yml` and `scripts/release.mjs`: releases. `.github/workflows/build.yml`: builds and tests for them, only on version tags
 
 To add a version of Minecraft: add its targets to `settings.gradle.kts` and `versions/<target>/gradle.properties`, compile, and run both kinds of tests.
 Also add it to the version lists of the issue forms in `.github/ISSUE_TEMPLATE`.
