@@ -6,15 +6,12 @@ set shell := ["powershell.exe", "-NoLogo", "-Command"]
 set shell := ["bash", "-c"]
 [macos]
 set shell := ["zsh", "-c"]
-[windows]
-gradle := ".\\gradlew.bat"
 [unix]
 gradle := "./gradlew"
+[windows]
+gradle := ".\\gradlew.bat"
 
 default_target := "1.20.1-fabric"
-
-kkk:
-    echo {{gradle}}
 
 [private]
 default:
