@@ -113,6 +113,8 @@ Current state (update this as features land):
   this type. Walking into the exit leads back to the entrance last used.
 - That is `Routing.SHARED`. With `Routing.PICKED`, set per portal, a portal leads to one picked portal of the same
   destination, one way. `PortalSystem.picked` checks that the target still exists and shares the destination.
+- A portal's color stands for the portal itself, and its surface shows the color of the portal it leads to (its own if that is none or
+  several). `PortalSystem.color` gives each portal of a destination a free one, unless a player chose it. Its name is its node name.
 - `PortalTravel` moves travelers at the end of the tick, never inside `entityInside`. It waits for the arrival chunk behind a
   ticket and takes the energy only once it is loaded. Travelers
   first wait inside for `Portal.delay()` seconds, and after a trip every portal refuses them for the `cooldown()` of the one they
