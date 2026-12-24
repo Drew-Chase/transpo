@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.platform;
 
+import com.github.drewchase.fabric.transpo.client.render.BlockDrawer;
 //? if >=1.21.6 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Collection;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /** Tells the client how our content looks. Only for use while the client starts. */
@@ -34,11 +36,11 @@ public final class ClientSetup {
         MenuScreens.register(type, screen);
     }
 
-    public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, BlockEntityRendererProvider<? super B> renderer) {
+    public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, Function<BlockEntityRendererProvider.Context, BlockDrawer<B>> renderer) {
         //? if >=1.19.2 {
-        BlockEntityRenderers.register(type, renderer::create);
+        BlockEntityRenderers.register(type, renderer::apply);
         //?} else
-        /*net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(type, (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<B>) context -> (net.minecraft.client.renderer.blockentity.BlockEntityRenderer<B>) renderer.create(context));*/
+        /*net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(type, renderer::apply);*/
     }
 
     public static void translucent(Collection<Block> blocks) {

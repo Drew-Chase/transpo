@@ -74,7 +74,7 @@ public final class Events {
         //? if neoforge && >=1.20.5 {
         /*on(ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
         *///?} elif forge && >=1.21.6 {
-        /*on(TickEvent.ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
+        /*on(TickEvent.ServerTickEvent.Post.class, event -> listener.accept(event./^? if >=1.21.9 {^//^server^//^?} else {^/getServer/^?}^/()));
         *///?} else {
         on(TickEvent.ServerTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) listener.accept(/*? if >=1.19 {*/event.getServer()/*?} else {*//*net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()*//*?}*/);

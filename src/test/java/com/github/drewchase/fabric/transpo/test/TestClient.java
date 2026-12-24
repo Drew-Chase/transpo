@@ -168,20 +168,26 @@ public class TestClient  {
     private void clickNow(int width, int height, double x, double y) {
         double left = (client.screen.width - width) / 2 + x;
         double top = (client.screen.height - height) / 2 + y;
+        //? if >=1.21.9 {
+        /*var event = new net.minecraft.client.input.MouseButtonEvent(left, top, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+        client.screen.mouseClicked(event, false);
+        client.screen.mouseReleased(event);
+        *///?} else {
         client.screen.mouseClicked(left, top, 0);
         client.screen.mouseReleased(left, top, 0);
+        //?}
     }
 
     TestClient type(int width, int height, double x, double y, String text) {
         return then(SETTLE, () -> {
             clickNow(width, height, x, y);
-            for (char character : text.toCharArray()) client.screen.charTyped(character, 0);
+            for (char character : text.toCharArray()) client.screen.charTyped(/*? if >=1.21.9 {*//*new net.minecraft.client.input.CharacterEvent(character, 0)*//*?} else {*/character, 0/*?}*/);
         });
     }
 
     TestClient escape() {
         return then(SETTLE, () -> {
-            if (client.screen != null) client.screen.keyPressed(256, 0, 0);
+            if (client.screen != null) client.screen.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(256, 0, 0)*//*?} else {*/256, 0, 0/*?}*/);
         });
     }
 

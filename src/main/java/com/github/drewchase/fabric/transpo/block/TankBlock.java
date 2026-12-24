@@ -136,7 +136,7 @@ public class TankBlock extends ModBlock implements EntityBlock {
 
     @Override
     @SuppressWarnings("deprecation")
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos/*? if >=1.21.9 {*//*, net.minecraft.core.Direction side*//*?}*/) {
         if (!(level.getBlockEntity(pos) instanceof TankBlockEntity tank) || tank.amount() <= 0) return 0;
         return 1 + (int) (tank.amount() * 14 / capacity());
     }

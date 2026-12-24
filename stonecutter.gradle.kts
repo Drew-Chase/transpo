@@ -76,6 +76,10 @@ stonecutter parameters {
 	replacements.regex(current.parsed >= "1.21.6") {
 		replace("\\bplayer(\\(\\))?\\.server\\b(?!\\()" to "player\$1.level().getServer()", "\\bplayer(\\(\\))?\\.level\\(\\)\\.getServer\\(\\)" to "player\$1.server")
 	}
+	replacements.string(current.parsed >= "1.21.9") {
+		replace("ReceivingLevelScreen", "LevelLoadingScreen")
+		replace("noCollission()", "noCollision()")
+	}
 	// Forge gives every event a bus of its own since 1.21.6.
 	replacements.regex(loader == "forge" && current.parsed >= "1.21.6") {
 		replace("\\b(on|cancel)\\(([\\w.]+)\\.class, event" to "\$1(\$2.BUS, event", "\\b(on|cancel)\\(([\\w.]+)\\.BUS, event" to "\$1(\$2.class, event")

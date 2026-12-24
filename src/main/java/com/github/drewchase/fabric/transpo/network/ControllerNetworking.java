@@ -177,7 +177,7 @@ public final class ControllerNetworking {
             Network target = current.editable(networkId);
             if (target == null) return;
             if (profile == null) current.memberResult(target, name, MemberResult.NOT_FOUND);
-            else addMember(current, target, profile.getId(), profile.getName());
+            else addMember(current, target, profile.id(), profile.name());
         });
     }
 

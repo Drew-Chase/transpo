@@ -9,9 +9,7 @@ import com.github.drewchase.fabric.transpo.storage.FluidTraits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
@@ -19,7 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 @ClientOnly
-public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
+public class TankRenderer extends BlockDrawer<TankBlockEntity> {
     private static final float MIN = 0.0625F;
     private static final float MAX = 0.9375F;
     private static final float LOWEST = 0.04F;
@@ -28,7 +26,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
     }
 
     @Override
-    public void render(TankBlockEntity tank, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay/*? if >=1.21.5 {*//*, net.minecraft.world.phys.Vec3 camera*//*?}*/) {
+    protected void draw(TankBlockEntity tank, float partialTick, PoseStack pose, Shapes shapes, int light, int overlay) {
         FluidKey fluid = tank.fluid();
         BlockState state = tank.getBlockState();
         if (fluid.isBlank() || tank.amount() <= 0 || !(state.getBlock() instanceof TankBlock block)) return;
@@ -45,13 +43,14 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
         float bottom = gas ? hi - height : lo;
         float top = gas ? hi : lo + height;
         int brightness = FluidTraits.glows(fluid) ? LightTexture.FULL_BRIGHT : light;
-        VertexConsumer consumer = buffers.getBuffer(Sheets./*? if >=1.21.2 {*//*translucentItemSheet*//*?} else {*/translucentCullBlockSheet/*?}*/());
-        Quad quad = new Quad(consumer, pose.last(), sprite, color, brightness, overlay, x0, x1, z0, z1);
-        if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
-        if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (!covered(tank, fluid, side, fill)) quad.side(side, bottom, top);
-        }
+        shapes.add(pose, Sheets./*? if >=1.21.2 {*//*translucentItemSheet*//*?} else {*/translucentCullBlockSheet/*?}*/(), (at, consumer) -> {
+            Quad quad = new Quad(consumer, at, sprite, color, brightness, overlay, x0, x1, z0, z1);
+            if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
+            if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (!covered(tank, fluid, side, fill)) quad.side(side, bottom, top);
+            }
+        });
     }
 
     private static boolean joined(BlockState state, Direction side) {

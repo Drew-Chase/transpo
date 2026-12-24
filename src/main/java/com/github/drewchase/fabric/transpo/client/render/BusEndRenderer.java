@@ -13,14 +13,13 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,7 +34,7 @@ import java.util.Map;
  * Draws the flare of each pulled or pushed bus side. The shapes come from the {@code _pull} and {@code _push} block
  * models, which face north. They are not part of the blockstates because of the number of states that would need.
  */
-public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntity> {
+public class BusEndRenderer extends BlockDrawer<TransferBusBlockEntity> {
     private static final Direction[] DIRECTIONS = Direction.values();
     /** The corners of each face in the order the game uses, as from (0) or to (1) of x, y and z. */
     private static final int[][][] CORNERS = {
@@ -59,21 +58,29 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
     }
 
     @Override
-    public void render(TransferBusBlockEntity bus, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay/*? if >=1.21.5 {*//*, net.minecraft.world.phys.Vec3 camera*//*?}*/) {
+    protected void draw(TransferBusBlockEntity bus, float partialTick, PoseStack pose, Shapes shapes, int light, int overlay) {
         BlockState state = bus.getBlockState();
         if (bus.getLevel() == null || !(state.getBlock() instanceof TransferBusBlock)) return;
-        VertexConsumer consumer = null;
+        Quad[][][] shape = null;
         for (Direction direction : DIRECTIONS) {
             FaceMode mode = bus.end(direction);
             if (mode == FaceMode.IGNORE || state.getValue(TransferBusBlock.side(direction)) != BusLink.END) continue;
-            if (consumer == null) consumer = buffers.getBuffer(RenderType.solid());
-            Quad[][][] shape = shapes.computeIfAbsent(state.getBlock(), BusEndRenderer::load);
-            for (Quad quad : shape[mode == FaceMode.PULL ? 0 : 1][direction.ordinal()]) {
-                int color = Math.round(bus.getLevel().getShade(quad.face, true) * 255) * 0x010101;
-                for (int i = 0; i < 4; i++) {
-                    float[] corner = quad.corners[i];
-                    Vertices.block(consumer, pose.last(), corner[0], corner[1], corner[2], color, corner[3], corner[4], overlay, light, quad.face.getStepX(), quad.face.getStepY(), quad.face.getStepZ());
-                }
+            if (shape == null) shape = shapes(state.getBlock());
+            Quad[] quads = shape[mode == FaceMode.PULL ? 0 : 1][direction.ordinal()];
+            shapes.add(pose, RenderType.solid(), (at, consumer) -> draw(quads, bus.getLevel(), at, consumer, light, overlay));
+        }
+    }
+
+    private Quad[][][] shapes(Block block) {
+        return shapes.computeIfAbsent(block, BusEndRenderer::load);
+    }
+
+    private static void draw(Quad[] quads, Level level, PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay) {
+        for (Quad quad : quads) {
+            int color = Math.round(level.getShade(quad.face, true) * 255) * 0x010101;
+            for (int i = 0; i < 4; i++) {
+                float[] corner = quad.corners[i];
+                Vertices.block(consumer, pose, corner[0], corner[1], corner[2], color, corner[3], corner[4], overlay, light, quad.face.getStepX(), quad.face.getStepY(), quad.face.getStepZ());
             }
         }
     }

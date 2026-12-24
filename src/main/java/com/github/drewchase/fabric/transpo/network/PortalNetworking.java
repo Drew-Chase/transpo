@@ -43,7 +43,6 @@ import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -129,17 +128,17 @@ public final class PortalNetworking {
             Viewer current = Viewer.of(viewer.player());
             if (current == null || current.menu() != viewer.menu()) return;
             MemberResult result = profile == null ? MemberResult.NOT_FOUND : addMember(current, profile);
-            Packets.send(viewer.player(), new PortalMemberResult(profile == null ? name : profile.getName(), result));
+            Packets.send(viewer.player(), new PortalMemberResult(profile == null ? name : profile.name(), result));
         });
     }
 
-    private static MemberResult addMember(Viewer viewer, GameProfile profile) {
+    private static MemberResult addMember(Viewer viewer, PlayerLookup.Found profile) {
         Portal portal = portal(viewer);
         Access access = portal == null ? null : portal.access();
-        if (access != null && access.owner().equals(profile.getId())) return MemberResult.OWNER;
-        if (access != null && access.members().containsKey(profile.getId())) return MemberResult.ALREADY_ADDED;
+        if (access != null && access.owner().equals(profile.id())) return MemberResult.OWNER;
+        if (access != null && access.members().containsKey(profile.id())) return MemberResult.ALREADY_ADDED;
         if (access != null && access.members().size() >= Network.MAX_MEMBERS) return MemberResult.FULL;
-        return editAccess(viewer, current -> current.withMember(profile.getId(), profile.getName())) ? MemberResult.ADDED : MemberResult.NOT_FOUND;
+        return editAccess(viewer, current -> current.withMember(profile.id(), profile.name())) ? MemberResult.ADDED : MemberResult.NOT_FOUND;
     }
 
     static void send(Viewer viewer, boolean force) {

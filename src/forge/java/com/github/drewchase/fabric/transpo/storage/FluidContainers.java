@@ -15,6 +15,9 @@ public final class FluidContainers {
 
     /** Fills or empties the container, with its sound. */
     public static void use(FluidStorage storage, Player player, InteractionHand hand) {
+        //? if neoforge && >=1.21.9 {
+        /*net.neoforged.neoforge.transfer.fluid.FluidUtil.interactWithFluidHandler(player, hand, player.blockPosition(), new ResourceStorages.ExposedFluids(() -> storage));
+        *///?} else
         FluidUtil.interactWithFluidHandler(player, hand, new ExposedFluids(() -> storage));
     }
 }

@@ -21,9 +21,16 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 //? if !(forge && >=1.21.6)
 import net.minecraftforge.eventbus.api.EventPriority;
+//? if neoforge && >=1.21.9 {
+/*import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+*///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+//?}
 import org.jetbrains.annotations.Nullable;
 //? if neoforge && >=1.20.3 {
 /*import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -96,6 +103,43 @@ final class TestPlatform {
         return (int) Math.min(amount, Integer.MAX_VALUE);
     }
 
+    //? if neoforge && >=1.21.9 {
+    /*private static long moved(boolean real, ToLongFunction<Transaction> move) {
+        try (Transaction transaction = Transaction.open(null)) {
+            long moved = move.applyAsLong(transaction);
+            if (real) transaction.commit();
+            return moved;
+        }
+    }
+
+    static long insertEnergy(ServerLevel level, BlockPos pos, Direction side, long amount, boolean real) {
+        return ask(Capabilities.Energy.BLOCK, level, pos, side, energy -> moved(real, transaction -> energy.insert(amount(amount), transaction)));
+    }
+
+    static long extractEnergy(ServerLevel level, BlockPos pos, Direction side, long amount, boolean real) {
+        return ask(Capabilities.Energy.BLOCK, level, pos, side, energy -> moved(real, transaction -> energy.extract(amount(amount), transaction)));
+    }
+
+    static long energy(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(Capabilities.Energy.BLOCK, level, pos, side, EnergyHandler::getAmountAsLong);
+    }
+
+    static long insertFluid(ServerLevel level, BlockPos pos, Direction side, Fluid fluid, long amount, boolean real) {
+        return ask(Capabilities.Fluid.BLOCK, level, pos, side, tank -> moved(real, transaction -> (long) tank.insert(FluidResource.of(fluid), amount(amount / UNIT), transaction) * UNIT));
+    }
+
+    static long extractFluid(ServerLevel level, BlockPos pos, Direction side, Fluid fluid, long amount, boolean real) {
+        return ask(Capabilities.Fluid.BLOCK, level, pos, side, tank -> moved(real, transaction -> (long) tank.extract(FluidResource.of(fluid), amount(amount / UNIT), transaction) * UNIT));
+    }
+
+    static long fluid(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(Capabilities.Fluid.BLOCK, level, pos, side, tank -> tank.getAmountAsLong(0) * UNIT);
+    }
+
+    static long insertItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> moved(real, transaction -> items.insert(ItemResource.of(item), amount(amount), transaction)));
+    }
+    *///?} else {
     private static IFluidHandler.FluidAction action(boolean real) {
         return real ? IFluidHandler.FluidAction.EXECUTE : IFluidHandler.FluidAction.SIMULATE;
     }
@@ -127,4 +171,5 @@ final class TestPlatform {
     static long insertItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
         return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> amount - ItemHandlerHelper.insertItemStacked(items, new ItemStack(item, amount(amount)), !real).getCount());
     }
+    //?}
 }

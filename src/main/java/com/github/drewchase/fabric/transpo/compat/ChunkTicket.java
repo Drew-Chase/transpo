@@ -11,7 +11,9 @@ public final class ChunkTicket {
     private final TicketType/*? if <1.21.5 {*/<ChunkPos>/*?}*/ type;
 
     public ChunkTicket(String name, int ticks) {
-        //? if >=1.21.5 {
+        //? if >=1.21.9 {
+        /*type = new TicketType(ticks, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION);
+        *///?} elif >=1.21.5 {
         /*type = new TicketType(ticks, false, TicketType.TicketUse.LOADING_AND_SIMULATION);
         *///?} else
         type = TicketType.create(name, Comparator.comparingLong(ChunkPos::toLong), ticks);

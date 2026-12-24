@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.platform;
 
+import com.github.drewchase.fabric.transpo.client.render.BlockDrawer;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /** Tells the client how our content looks. Everything waits here until Forge asks for it. */
@@ -54,8 +56,8 @@ public final class ClientSetup {
         SETUP.add(() -> MenuScreens.register(type, screen));
     }
 
-    public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, BlockEntityRendererProvider<? super B> renderer) {
-        RENDERERS.add(event -> event.registerBlockEntityRenderer(type, renderer::create));
+    public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, Function<BlockEntityRendererProvider.Context, BlockDrawer<B>> renderer) {
+        RENDERERS.add(event -> event.registerBlockEntityRenderer(type, renderer::apply));
     }
 
     @SuppressWarnings("removal")

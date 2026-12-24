@@ -1,5 +1,43 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+//? if neoforge && >=1.21.9 {
+/*import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+
+/^* Something that changes in transactions. It remembers its state before the first change, to go back to it. ^/
+public abstract class SnapshotParticipant<T> {
+    private final Journal journal = new Journal();
+
+    protected abstract T createSnapshot();
+
+    protected abstract void readSnapshot(T snapshot);
+
+    /^* Runs once after the outermost transaction with a change was committed. ^/
+    protected void onFinalCommit() {
+    }
+
+    /^* Must be called before every change. ^/
+    public final void updateSnapshots(Transaction transaction) {
+        journal.updateSnapshots(transaction.context());
+    }
+
+    private final class Journal extends SnapshotJournal<T> {
+        @Override
+        protected T createSnapshot() {
+            return SnapshotParticipant.this.createSnapshot();
+        }
+
+        @Override
+        protected void revertToSnapshot(T snapshot) {
+            readSnapshot(snapshot);
+        }
+
+        @Override
+        protected void onRootCommit(T original) {
+            onFinalCommit();
+        }
+    }
+}
+*///?} else {
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,3 +79,4 @@ public abstract class SnapshotParticipant<T> {
         return true;
     }
 }
+//?}

@@ -72,7 +72,9 @@ final class Game {
 
     static ItemStack holding(Block block, CompoundTag tag) {
         ItemStack stack = new ItemStack(block);
-        //? if >=1.21.6 {
+        //? if >=1.21.9 {
+        /*stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()).getType(), tag.copy()));
+        *///?} elif >=1.21.6 {
         /*CompoundTag data = tag.copy();
         data.putString("id", String.valueOf(net.minecraft.world.level.block.entity.BlockEntityType.getKey(((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState()).getType())));
         stack.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(data));

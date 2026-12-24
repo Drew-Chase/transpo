@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.21.9) {
 
 import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
@@ -53,3 +54,4 @@ record ExposedEnergy(Supplier<? extends @Nullable EnergyStorage> source) impleme
         return storage != null && storage.supportsInsertion();
     }
 }
+//?}

@@ -19,6 +19,19 @@ public final class StorageLookups {
         bus.addListener((RegisterCapabilitiesEvent event) -> CapabilityLookup.SOURCES.forEach(source -> source.accept(event)));
     }
 
+    //? if >=1.21.9 {
+    /^static BlockStorages.Lookup<Storage<ItemKey>> items() {
+        return new CapabilityLookup<>(Capabilities.Item.BLOCK, ResourceStorages::items, ResourceStorages.ExposedItems::new);
+    }
+
+    static BlockStorages.Lookup<Storage<FluidKey>> fluids() {
+        return new CapabilityLookup<>(Capabilities.Fluid.BLOCK, ResourceStorages::fluids, ResourceStorages.ExposedFluids::new);
+    }
+
+    static BlockStorages.Lookup<EnergyStorage> energy() {
+        return new CapabilityLookup<>(Capabilities.Energy.BLOCK, ResourceStorages.WrappedEnergy::new, ResourceStorages.ExposedEnergy::new);
+    }
+    ^///?} else {
     static BlockStorages.Lookup<Storage<ItemKey>> items() {
         return new CapabilityLookup<>(Capabilities.ItemHandler.BLOCK, HandlerItems::new, ExposedItems::new);
     }
@@ -30,6 +43,7 @@ public final class StorageLookups {
     static BlockStorages.Lookup<EnergyStorage> energy() {
         return new CapabilityLookup<>(Capabilities.EnergyStorage.BLOCK, HandlerEnergy::new, ExposedEnergy::new);
     }
+    //?}
 
     static void changed(Level level, BlockPos pos) {
         level.invalidateCapabilities(pos);

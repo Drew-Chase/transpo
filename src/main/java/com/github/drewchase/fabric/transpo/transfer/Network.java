@@ -39,7 +39,7 @@ public class Network {
     }
 
     public static Network create(Player owner, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {
-        return new Network(UUID.randomUUID(), owner.getUUID(), owner.getGameProfile().getName(), type, name, icon, color, isPublic);
+        return new Network(UUID.randomUUID(), owner.getUUID(), owner.getScoreboardName(), type, name, icon, color, isPublic);
     }
 
     public void set(String name, Item icon, DyeColor color, boolean isPublic) {

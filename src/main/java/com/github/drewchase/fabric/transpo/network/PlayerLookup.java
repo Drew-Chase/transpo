@@ -1,11 +1,10 @@
 package com.github.drewchase.fabric.transpo.network;
 
-import com.mojang.authlib.GameProfile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.GameProfileCache;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -15,14 +14,28 @@ final class PlayerLookup {
     private PlayerLookup() {
     }
 
-    static void find(MinecraftServer server, String name, Consumer<@Nullable GameProfile> result) {
+    record Found(UUID id, String name) {
+    }
+
+    /** Calls back on the server thread. Asks Mojang if the player is not online, which takes a moment. */
+    static void find(MinecraftServer server, String name, Consumer<@Nullable Found> result) {
         ServerPlayer online = server.getPlayerList().getPlayerByName(name);
-        GameProfileCache profiles = server.getProfileCache();
-        if (online != null) result.accept(online.getGameProfile());
-        else if (profiles == null || !NAME.matcher(name).matches()) result.accept(null);
+        if (online != null) result.accept(new Found(online.getUUID(), online.getScoreboardName()));
+        else if (!NAME.matcher(name).matches()) result.accept(null);
+        else ask(server, name, found -> server.execute(() -> result.accept(found)));
+    }
+
+    private static void ask(MinecraftServer server, String name, Consumer<@Nullable Found> result) {
+        //? if >=1.21.9 {
+        /*java.util.concurrent.CompletableFuture.supplyAsync(() -> server.services().nameToIdCache().get(name), net.minecraft.Util.nonCriticalIoPool())
+                .whenComplete((found, error) -> result.accept(found == null ? null : found.map(player -> new Found(player.id(), player.name())).orElse(null)));
+        *///?} else {
+        net.minecraft.server.players.GameProfileCache profiles = server.getProfileCache();
+        if (profiles == null) result.accept(null);
         //? if >=1.20.2 {
-        /*else profiles.getAsync(name).thenAccept(profile -> server.execute(() -> result.accept(profile.orElse(null))));
+        /*else profiles.getAsync(name).thenAccept(profile -> result.accept(profile.map(player -> new Found(player.getId(), player.getName())).orElse(null)));
         *///?} else
-        else profiles.getAsync(name, profile -> server.execute(() -> result.accept(profile == null ? null : profile.orElse(null))));
+        else profiles.getAsync(name, profile -> result.accept(profile == null ? null : profile.map(player -> new Found(player.getId(), player.getName())).orElse(null)));
+        //?}
     }
 }

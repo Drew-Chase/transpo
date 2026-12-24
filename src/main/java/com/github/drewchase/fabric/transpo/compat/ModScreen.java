@@ -5,6 +5,12 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+//? if >=1.21.9 {
+/*import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+*///?}
 //? if <1.20
 /*import com.mojang.blaze3d.vertex.PoseStack;*/
 
@@ -14,6 +20,65 @@ public abstract class ModScreen<M extends AbstractContainerMenu> extends Abstrac
     protected ModScreen(M menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
+    //? if >=1.21.9 {
+
+    /*private MouseButtonEvent mouse = new MouseButtonEvent(0, 0, new MouseButtonInfo(0, 0));
+    private boolean doubled;
+
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return super.keyPressed(new KeyEvent(key, scanCode, modifiers));
+    }
+
+    public boolean charTyped(char character, int modifiers) {
+        return super.charTyped(new CharacterEvent(character, modifiers));
+    }
+
+    private MouseButtonEvent at(double mouseX, double mouseY, int button) {
+        return new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(button, mouse.modifiers()));
+    }
+
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return super.mouseClicked(at(mouseX, mouseY, button), doubled);
+    }
+
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return super.mouseReleased(at(mouseX, mouseY, button));
+    }
+
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        return super.mouseDragged(at(mouseX, mouseY, button), deltaX, deltaY);
+    }
+
+    @Override
+    public final boolean keyPressed(KeyEvent event) {
+        return keyPressed(event.key(), event.scancode(), event.modifiers());
+    }
+
+    /^* Our text boxes only take what fits into one char. ^/
+    @Override
+    public final boolean charTyped(CharacterEvent event) {
+        return Character.isBmpCodePoint(event.codepoint()) && charTyped((char) event.codepoint(), event.modifiers());
+    }
+
+    @Override
+    public final boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        mouse = event;
+        this.doubled = doubled;
+        return mouseClicked(event.x(), event.y(), event.button());
+    }
+
+    @Override
+    public final boolean mouseReleased(MouseButtonEvent event) {
+        mouse = event;
+        return mouseReleased(event.x(), event.y(), event.button());
+    }
+
+    @Override
+    public final boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        mouse = event;
+        return mouseDragged(event.x(), event.y(), event.button(), deltaX, deltaY);
+    }
+    *///?}
     //? if <1.20 {
 
     /*protected abstract void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY);

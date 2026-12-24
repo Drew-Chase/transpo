@@ -1,5 +1,53 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+//? if neoforge && >=1.21.9 {
+/*import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+
+/^* A group of changes to storages that happen together or not at all. NeoForge's own do the work, so storages of other mods take part. ^/
+public final class Transaction implements AutoCloseable {
+    private final TransactionContext context;
+
+    private Transaction(TransactionContext context) {
+        this.context = context;
+    }
+
+    public static Transaction openOuter() {
+        return new Transaction(net.neoforged.neoforge.transfer.transaction.Transaction.open(null));
+    }
+
+    /^* For questions that may come up while a transaction is open. ^/
+    @SuppressWarnings("deprecation")
+    static Transaction openAnywhere() {
+        return openIn(net.neoforged.neoforge.transfer.transaction.Transaction.getCurrentOpenedTransaction());
+    }
+
+    static Transaction openIn(TransactionContext outer) {
+        return new Transaction(net.neoforged.neoforge.transfer.transaction.Transaction.open(outer));
+    }
+
+    public static boolean isOpen() {
+        return net.neoforged.neoforge.transfer.transaction.Transaction.getLifecycle() != net.neoforged.neoforge.transfer.transaction.Transaction.Lifecycle.NONE;
+    }
+
+    /^* The transaction another mod opened before it called one of our storages. It cannot be committed or closed here. ^/
+    static Transaction of(TransactionContext context) {
+        return new Transaction(context);
+    }
+
+    TransactionContext context() {
+        return context;
+    }
+
+    public void commit() {
+        ((net.neoforged.neoforge.transfer.transaction.Transaction) context).commit();
+    }
+
+    @Override
+    public void close() {
+        ((net.neoforged.neoforge.transfer.transaction.Transaction) context).close();
+    }
+}
+*///?} else {
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -71,3 +119,4 @@ public final class Transaction implements AutoCloseable {
         else CURRENT.set(outer);
     }
 }
+//?}

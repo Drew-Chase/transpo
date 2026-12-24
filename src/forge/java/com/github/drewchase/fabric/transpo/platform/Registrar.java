@@ -105,7 +105,7 @@ public final class Registrar {
         if (started) return;
         started = true;
         TranspoRegistries.register();
-        if (FMLEnvironment.dist == Dist.CLIENT) TranspoClient.start();
+        if (FMLEnvironment./*? if neoforge && >=1.21.9 {*//*getDist()*//*?} else {*/dist/*?}*/ == Dist.CLIENT) TranspoClient.start();
     }
 
     //? if >=1.19 {

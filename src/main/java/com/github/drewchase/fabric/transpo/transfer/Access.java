@@ -12,7 +12,7 @@ import java.util.UUID;
 
 public record Access(UUID owner, String ownerName, boolean isPublic, Map<UUID, String> members) {
     public static Access of(Player owner) {
-        return new Access(owner.getUUID(), owner.getGameProfile().getName(), true, Map.of());
+        return new Access(owner.getUUID(), owner.getScoreboardName(), true, Map.of());
     }
 
     public boolean allows(Player player) {

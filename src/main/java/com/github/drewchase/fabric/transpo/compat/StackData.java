@@ -18,8 +18,8 @@ public final class StackData {
     /** What the block of an item will hold once it is placed. Must not be changed. */
     public static @Nullable CompoundTag block(ItemStack stack) {
         //? if >=1.20.5 {
-        /*CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        return data == null ? null : data.copyTag();
+        /*var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        return data == null ? null : data./^? if >=1.21.9 {^//^copyTagWithoutId^//^?} else {^/copyTag/^?}^/();
         *///?} else
         return BlockItem.getBlockEntityData(stack);
     }

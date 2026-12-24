@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.platform;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+//? if <1.21.9
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -30,7 +31,11 @@ public final class ClientEvents {
 
     /** After water and other translucent blocks. */
     public static void afterTranslucent(WorldRenderListener listener) {
+        //? if >=1.21.9 {
+        /*com.github.drewchase.fabric.transpo.client.render.WorldDrawing.add(listener);
+        *///?} else {
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> listener.render(context.matrixStack().last().pose(), context.camera().getPosition(), context./*? if >=1.21 {*//*tickCounter().getGameTimeDeltaPartialTick(true)*//*?} else {*/tickDelta()/*?}*/));
+        //?}
     }
 
     /** A click on a block. Anything but {@link InteractionResult#PASS} stops it, and the server does not hear of it. */

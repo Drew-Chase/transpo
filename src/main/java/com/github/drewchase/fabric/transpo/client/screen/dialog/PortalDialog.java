@@ -82,7 +82,7 @@ public final class PortalDialog extends ControllerDialog {
         for (int direction : new int[]{-1, 1}) {
             addButton(Component.literal(direction < 0 ? "-" : "+"), direction < 0 ? VALUE_X - 18 : VALUE_X + VALUE_WIDTH, y, 18, 18, () -> {
                 PortalState state = screen.state();
-                int step = direction * (Screen.hasShiftDown() ? 5 : 1);
+                int step = direction * (/*? if >=1.21.9 {*//*net.minecraft.client.Minecraft.getInstance()*//*?} else {*/Screen/*?}*/.hasShiftDown() ? 5 : 1);
                 if (state != null) screen.send(new SetPortalTimes(state.delay() + step * delay, state.cooldown() + step * cooldown));
             });
         }

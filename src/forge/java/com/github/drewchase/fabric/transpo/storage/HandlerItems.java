@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.21.9) {
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -140,3 +141,4 @@ final class HandlerItems extends SnapshotParticipant<Int2ObjectMap<HandlerItems.
         throw new IllegalStateException("Changes to storages of other mods must go through Moves");
     }
 }
+//?}

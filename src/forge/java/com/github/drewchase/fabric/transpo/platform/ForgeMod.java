@@ -23,6 +23,6 @@ public final class ForgeMod {
         /*StorageLookups.listen(bus);*/
         //? if neoforge && >=1.20.4
         /*PacketTransport.listen(bus);*/
-        if (FMLEnvironment.dist == Dist.CLIENT) ClientSetup.listen(bus);
+        if (FMLEnvironment./*? if neoforge && >=1.21.9 {*//*getDist()*//*?} else {*/dist/*?}*/ == Dist.CLIENT) ClientSetup.listen(bus);
     }
 }

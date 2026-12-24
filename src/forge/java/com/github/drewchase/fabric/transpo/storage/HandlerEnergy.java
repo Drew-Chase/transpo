@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.21.9) {
 
 import net.minecraftforge.energy.IEnergyStorage;
 
@@ -92,3 +93,4 @@ final class HandlerEnergy extends SnapshotParticipant<HandlerEnergy.Promises> im
         throw new IllegalStateException("Changes to storages of other mods must go through Moves");
     }
 }
+//?}

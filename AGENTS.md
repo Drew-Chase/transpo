@@ -143,6 +143,9 @@ Current state (update this as features land):
   `BlockStorages` finds the storages of other mods and shows ours to them. On Fabric, transactions are Fabric's own. A loader without
   transactions (`HandlerItems`, `HandlerFluids`, `HandlerEnergy`) wraps foreign storages as `Storage.Immediate`, so real changes must go through `Moves` or `Endpoint`, and an own
   `Transaction` around a foreign storage is only for trying something out.
+- NeoForge has transactions of its own from 1.21.9 on. There `ResourceStorages` wraps its storages and ours, and `Handler…` and `Exposed…` are left out.
+- Block entity renderers extend `client/render/BlockDrawer`, which hides the render states of 1.21.9 and newer. `WorldDrawing` draws into the world where
+  a loader has no event for it, called by `LevelMixin`.
 - Packets are records. `network/Packets` names each by its place in the order of registration and `RecordCodec` turns it into bytes from
   its component types, so register packets in common code only. `platform/PacketTransport` is the only class that knows the loader's network.
 - Screens are built from our own components in `client/ui` (their shapes follow owo-lib, which the mod no longer uses). `Canvas` is
@@ -320,6 +323,8 @@ When reasoning about a change or answering a question about impact, work through
 - `just test-client` runs `TestClient` and `ClientSteps`, which open every screen and take pictures. It installs real clients in
   `.gradle/test-minecraft` (`buildSrc`, `Launcher`) and puts the pictures in `versions/<target>/build/reports/pictures`.
   `-PclientPrefix="gamescope --backend headless --"` hides the windows, and `-Pparts=items` runs one of its three parts.
+- `Pictures` compares those pictures with the ones of `1.20.1-fabric` and fails a target if more than 3% differs. It ignores the portal waves and the corner
+  with the player's hand. Give everything that is drawn a picture, because a missing overlay raises no error.
 - `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
 - Test code runs with production names, so never look up a Minecraft method by its name.
 - Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports in `run/crash-reports/`, and dev saves in `run/saves/`.

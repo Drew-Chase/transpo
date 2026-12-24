@@ -60,7 +60,7 @@ class HandlerLookup<S, H> extends WrappingLookup<S, H> {
         sources.add(new Source<>(blockEntity -> blockEntity.getBlockState().is(block), (blockEntity, side) -> storage.apply(blockEntity.getLevel(), blockEntity.getBlockPos())));
     }
 
-    private void attach(AttachCapabilitiesEvent<BlockEntity> event) {
+    private void attach(AttachCapabilitiesEvent/*? if >=1.21.9 {*//*.BlockEntities*//*?} else {*/<BlockEntity>/*?}*/ event) {
         BlockEntity blockEntity = event.getObject();
         for (Source<S> source : sources) {
             if (!source.blocks.test(blockEntity)) continue;

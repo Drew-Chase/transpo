@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.21.9) {
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
@@ -48,3 +49,4 @@ record ExposedItems(Supplier<? extends @Nullable Storage<ItemKey>> source) imple
         return true;
     }
 }
+//?}

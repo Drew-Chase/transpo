@@ -19,7 +19,7 @@ public final class ForgeTests {
         // Late, so the checks run after the mod in each tick, as they do on Fabric.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             new TestServer().start();
-            if (FMLEnvironment.dist == Dist.CLIENT) Client.start();
+            if (FMLEnvironment./*? if neoforge && >=1.21.9 {*//*getDist()*//*?} else {*/dist/*?}*/ == Dist.CLIENT) Client.start();
         }));
     }
 

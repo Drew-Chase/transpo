@@ -6,7 +6,6 @@ import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -112,7 +111,7 @@ public class ControllerIndex extends ModSavedData {
     static boolean revoked(MinecraftServer server, Network network, UUID linkedBy) {
         if (network.allows(linkedBy)) return false;
         ServerPlayer player = server.getPlayerList().getPlayer(linkedBy);
-        return player != null ? !network.canLink(player) : !server.getPlayerList().isOp(new GameProfile(linkedBy, "unknown"));
+        return player != null ? !network.canLink(player) : !server.getPlayerList().isOp(new /*? if >=1.21.9 {*//*net.minecraft.server.players.NameAndId*//*?} else {*/com.mojang.authlib.GameProfile/*?}*/(linkedBy, "unknown"));
     }
 
     private void put(Port port, ControllerLink link) {

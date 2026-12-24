@@ -17,7 +17,7 @@ public final class FluidTraits {
     }
 
     public static FluidStack bucket(FluidKey fluid) {
-        return HandlerFluids.stack(fluid, /*? if >=1.19 {*/FluidType/*?} else {*//*FluidAttributes*//*?}*/.BUCKET_VOLUME);
+        return FluidUnits.stack(fluid, /*? if >=1.19 {*/FluidType/*?} else {*//*FluidAttributes*//*?}*/.BUCKET_VOLUME);
     }
 
     public static Component name(FluidKey fluid) {

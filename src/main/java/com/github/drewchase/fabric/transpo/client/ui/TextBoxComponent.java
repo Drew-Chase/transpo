@@ -87,7 +87,7 @@ public class TextBoxComponent extends BaseComponent {
 
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button) {
-        return box.mouseClicked(x + mouseX, y + mouseY, button);
+        return box.mouseClicked(/*? if >=1.21.9 {*//*new net.minecraft.client.input.MouseButtonEvent(x + mouseX, y + mouseY, new net.minecraft.client.input.MouseButtonInfo(button, 0)), false*//*?} else {*/x + mouseX, y + mouseY, button/*?}*/);
     }
 
     @Override
@@ -96,12 +96,12 @@ public class TextBoxComponent extends BaseComponent {
             onEnter.run();
             return true;
         }
-        return box.keyPressed(key, scanCode, modifiers);
+        return box.keyPressed(/*? if >=1.21.9 {*//*new net.minecraft.client.input.KeyEvent(key, scanCode, modifiers)*//*?} else {*/key, scanCode, modifiers/*?}*/);
     }
 
     @Override
     public boolean onCharTyped(char character, int modifiers) {
-        return box.charTyped(character, modifiers);
+        return box.charTyped(/*? if >=1.21.9 {*//*new net.minecraft.client.input.CharacterEvent(character, modifiers)*//*?} else {*/character, modifiers/*?}*/);
     }
 
     @Override

@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.21.9) {
 
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -21,14 +22,14 @@ record ExposedFluids(Supplier<? extends @Nullable Storage<FluidKey>> source) imp
     @Override
     public @NotNull FluidStack getFluidInTank(int index) {
         FluidStorage tank = tank();
-        int amount = tank == null || tank.isEmpty() ? 0 : HandlerFluids.units(tank.getAmount());
-        return amount == 0 ? FluidStack.EMPTY : HandlerFluids.stack(tank.getResource(), amount);
+        int amount = tank == null || tank.isEmpty() ? 0 : FluidUnits.units(tank.getAmount());
+        return amount == 0 ? FluidStack.EMPTY : FluidUnits.stack(tank.getResource(), amount);
     }
 
     @Override
     public int getTankCapacity(int index) {
         FluidStorage tank = tank();
-        return tank == null ? 0 : HandlerFluids.units(tank.getCapacity());
+        return tank == null ? 0 : FluidUnits.units(tank.getCapacity());
     }
 
     @Override
@@ -38,14 +39,14 @@ record ExposedFluids(Supplier<? extends @Nullable Storage<FluidKey>> source) imp
 
     @Override
     public int fill(FluidStack stack, FluidAction action) {
-        return stack.isEmpty() ? 0 : move(HandlerFluids.key(stack), stack.getAmount(), action, true);
+        return stack.isEmpty() ? 0 : move(FluidUnits.key(stack), stack.getAmount(), action, true);
     }
 
     @Override
     public @NotNull FluidStack drain(FluidStack stack, FluidAction action) {
-        FluidKey fluid = HandlerFluids.key(stack);
+        FluidKey fluid = FluidUnits.key(stack);
         int drained = fluid.isBlank() ? 0 : move(fluid, stack.getAmount(), action, false);
-        return drained == 0 ? FluidStack.EMPTY : HandlerFluids.stack(fluid, drained);
+        return drained == 0 ? FluidStack.EMPTY : FluidUnits.stack(fluid, drained);
     }
 
     @Override
@@ -65,10 +66,11 @@ record ExposedFluids(Supplier<? extends @Nullable Storage<FluidKey>> source) imp
 
     private static int attempt(FluidStorage tank, FluidKey fluid, int amount, boolean in, boolean commit) {
         try (Transaction transaction = Transaction.openAnywhere()) {
-            long wanted = amount * HandlerFluids.UNIT;
+            long wanted = amount * FluidUnits.UNIT;
             long moved = in ? tank.insert(fluid, wanted, transaction) : tank.extract(fluid, wanted, transaction);
             if (commit) transaction.commit();
-            return HandlerFluids.units(moved);
+            return FluidUnits.units(moved);
         }
     }
 }
+//?}

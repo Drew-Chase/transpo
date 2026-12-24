@@ -255,7 +255,7 @@ public final class PortalTravel {
         // The party is listed from the bottom up, so each vehicle is seated before what rides on it.
         for (Entity member : party) {
             Entity vehicle = moved.get(vehicles.get(member));
-            if (vehicle != null && moved.containsKey(member)) moved.get(member).startRiding(vehicle, true);
+            if (vehicle != null && moved.containsKey(member)) moved.get(member).startRiding(vehicle, true/*? if >=1.21.9 {*//*, true*//*?}*/);
         }
         destination.playSound(null, arrival.pos.x, arrival.pos.y, arrival.pos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.5F, 1);
     }

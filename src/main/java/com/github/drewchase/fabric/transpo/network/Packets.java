@@ -55,7 +55,7 @@ public final class Packets {
         try {
             TO_SERVER.receive(data, player);
         } catch (RuntimeException e) {
-            Transpo.LOGGER.warn("Ignored a broken packet from {}", player.getGameProfile().getName(), e);
+            Transpo.LOGGER.warn("Ignored a broken packet from {}", player.getScoreboardName(), e);
         }
     }
 

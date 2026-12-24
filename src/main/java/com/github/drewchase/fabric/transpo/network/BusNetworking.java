@@ -15,7 +15,6 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMemb
 import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -83,19 +82,19 @@ public final class BusNetworking {
         PlayerLookup.find(viewer.player.server, name, profile -> {
             Viewer current = Viewer.of(viewer.player);
             if (current == null || current.menu != viewer.menu) return;
-            Packets.send(viewer.player, new BusMemberResult(profile == null ? name : profile.getName(), addMember(viewer, profile)));
+            Packets.send(viewer.player, new BusMemberResult(profile == null ? name : profile.name(), addMember(viewer, profile)));
             viewer.sync();
         });
     }
 
-    private static MemberResult addMember(Viewer viewer, @Nullable GameProfile profile) {
+    private static MemberResult addMember(Viewer viewer, @Nullable PlayerLookup.Found profile) {
         BlockPos pos = viewer.menu.pos();
         Access access = viewer.system().access(viewer.level, pos);
         if (profile == null || !viewer.system().canEditAccess(viewer.level, pos, viewer.player)) return MemberResult.NOT_FOUND;
-        if (access != null && access.owner().equals(profile.getId())) return MemberResult.OWNER;
-        if (access != null && access.members().containsKey(profile.getId())) return MemberResult.ALREADY_ADDED;
+        if (access != null && access.owner().equals(profile.id())) return MemberResult.OWNER;
+        if (access != null && access.members().containsKey(profile.id())) return MemberResult.ALREADY_ADDED;
         if (access != null && access.members().size() >= Network.MAX_MEMBERS) return MemberResult.FULL;
-        viewer.system().editAccess(viewer.level, pos, viewer.player, current -> current.withMember(profile.getId(), profile.getName()));
+        viewer.system().editAccess(viewer.level, pos, viewer.player, current -> current.withMember(profile.id(), profile.name()));
         return MemberResult.ADDED;
     }
 
