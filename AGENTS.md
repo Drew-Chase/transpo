@@ -130,6 +130,14 @@ Current state (update this as features land):
 - `src/main` never names a class of a loader. Those are in `src/fabric` and `src/forge` (Forge and NeoForge share it), which have the same classes
   in `platform/` and `storage/`: events, menus with data, registration, teleporting, mod names, packets and client hooks. A class added to
   one needs its counterpart in the other. `src/fabricTest` and `src/forgeTest` do the same for the tests.
+- `compat/` hides what changed between Minecraft versions. Our blocks, items, block entities and saved data extend its `Mod…` classes and keep
+  the method signatures of 1.20.1, which those classes translate. Put a new version difference there, not in the class that runs into it.
+- Data on items goes through `StackData` (item stacks) and `ItemData` (in `ItemKey` and `FluidKey`): a tag up to 1.20.4, components after. Items in our own saved data
+  go through `SavedItems`, which stores the data version and runs Minecraft's own updates, because Minecraft does not know our files.
+- `mixin/SavedBlockItemsMixin` (1.20.5 and newer) tells those updates which block entity belongs to our block items. Without it, every filled tank or
+  battery in a chest of an older world would come out empty.
+- NeoForge from 1.20.3 on uses `CapabilityLookup`, Forge and older NeoForge `HandlerLookup`. NeoForge caches what a block shows, so a block whose sides
+  change must call `BlockStorages.changed`.
 - On Forge, `Registrar` creates all content during the first `RegisterEvent` and hands each registry its part when asked.
 - `storage/` holds our own `Storage`, `Transaction` and resource keys (`ItemKey`, `FluidKey`, `Energy`), which the engine and all blocks use.
   `BlockStorages` finds the storages of other mods and shows ours to them. On Fabric, transactions are Fabric's own. A loader without
@@ -293,9 +301,11 @@ When reasoning about a change or answering a question about impact, work through
 
 - The build uses Stonecutter: one project per target, named `<minecraft>-<loader>`, such as `1.20.1-fabric`. Targets are listed in
   `settings.gradle.kts`, their dependency versions are in `versions/<target>/gradle.properties`, and each loader has one build script
-  (`build.fabric.gradle.kts`, and `build.legacyforge.gradle.kts` for Forge up to 1.20.1). `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
+  (`build.fabric.gradle.kts`, `build.neoforge.gradle.kts`, and `build.legacyforge.gradle.kts` for Forge up to 1.20.1). Renamed packages of NeoForge are
+  replacements in `stonecutter.gradle.kts`, so `src/forge` is written with the Forge names. `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
 - The source is committed as `1.20.1-fabric` sees it. Commented code between `//? if` markers belongs to other targets, so it is not dead
   code. Run `just reset` before a commit if you switched.
+- Recipes, loot tables and tags are written once, in the format of 1.20.1. `ConvertData` in `buildSrc` converts them for newer targets.
 - `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
 - `just build` compiles a target and writes its jar to `versions/<target>/build/libs/`. CI builds every target.
 - `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations
@@ -303,6 +313,9 @@ When reasoning about a change or answering a question about impact, work through
 - `just test` runs the server checks in `src/test`: it installs a real server in `.gradle/test-servers` (`buildSrc`, `ServerTest`), adds the built
   jar and the tests as a second mod, plays every check, then restarts the world and compares it. Logs are next to that server. It needs
   `eula=true` in `run/eula.txt` or `-Peula=true`.
+- Targets newer than 1.20.1 also open the world that the checks left on `1.20.1-fabric` (task `saveWorld`), and everything in it must still be there.
+- Checks must not depend on the speed of the computer: wait with `TestRig.once` instead of a fixed tick for anything that loads chunks. `Game` holds what
+  the checks need from Minecraft and differs between versions.
 - `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `LoaderApiTests` uses our blocks through the loader's own API.
 - `just test-client` runs `TestClient` and `ClientSteps`, which open every screen and take pictures. It installs real clients in
   `.gradle/test-minecraft` (`buildSrc`, `Launcher`) and puts the pictures in `versions/<target>/build/reports/pictures`.
