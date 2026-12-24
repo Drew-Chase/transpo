@@ -34,7 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /*import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.crafting.RecipeHolder;
-*///?} else
+*///?}
 import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 //? if >=1.20.3
 /*import net.minecraft.nbt.NbtAccounter;*/
@@ -119,14 +119,14 @@ final class Game {
         }
     }
 
-    //? if <1.19.4 {
+    //? if <1.19.4 || (forge && >=1.20.2) {
     /*/^* Stands in for a player without being online. ^/
     static final class Stranger extends RealPlayer {
         Stranger(ServerLevel level, GameProfile profile) {
             super(level.getServer(), level, profile);
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
-            new EmbeddedChannel(connection);
-            new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, this);
+            playing(new EmbeddedChannel(connection));
+            new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, this/^? if >=1.20.5 {^//^, CommonListenerCookie.createInitial(profile, false)^//^?} elif >=1.20.2 {^//^, CommonListenerCookie.createInitial(profile)^//^?}^/);
         }
 
         @Override
@@ -140,6 +140,14 @@ final class Game {
     }
 
     *///?}
+    /** Skips the login, which nobody is there to answer. */
+    private static void playing(EmbeddedChannel channel) {
+        //? if >=1.20.2 && <1.20.5 {
+        /*channel.attr(Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(net.minecraft.network.ConnectionProtocol.PLAY.codec(PacketFlow.SERVERBOUND));
+        channel.attr(Connection.ATTRIBUTE_CLIENTBOUND_PROTOCOL).set(net.minecraft.network.ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND));
+        *///?}
+    }
+
     /** Joins without anyone on the other end of the connection. */
     static void join(MinecraftServer server, ServerPlayer player) {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -151,6 +159,7 @@ final class Game {
         });
         // Old Forge wants to know from the handshake, which never happened, that this client has no mods.
         channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set("NONE");
+        playing(channel);
         server.getPlayerList().placeNewPlayer(connection, player/*? if >=1.20.5 {*//*, CommonListenerCookie.createInitial(player.getGameProfile(), false)*//*?} elif >=1.20.2 {*//*, CommonListenerCookie.createInitial(player.getGameProfile())*//*?}*/);
     }
 
@@ -181,6 +190,10 @@ final class Game {
         /*RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
         Recipe.STREAM_CODEC.encode(buffer, recipe);
         return (ShapedRecipe) Recipe.STREAM_CODEC.decode(buffer);
+        *///?} elif >=1.20.2 {
+        /*FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        new ClientboundUpdateRecipesPacket(List.of(new RecipeHolder<>(id("transpo:sent"), recipe))).write(buffer);
+        return (ShapedRecipe) new ClientboundUpdateRecipesPacket(buffer).getRecipes().get(0).value();
         *///?} else {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         ClientboundUpdateRecipesPacket.toNetwork(buffer, recipe);

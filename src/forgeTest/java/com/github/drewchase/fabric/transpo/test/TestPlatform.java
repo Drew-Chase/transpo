@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.common.MinecraftForge;
+//? if neoforge || <1.20.2
 import net.minecraftforge.common.util.FakePlayerFactory;
 //? if neoforge && >=1.20.5 {
 /*import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -45,11 +46,17 @@ final class TestPlatform {
     }
 
     static ServerPlayer player(ServerLevel level) {
+        //? if neoforge || <1.20.2 {
         return FakePlayerFactory.getMinecraft(level);
+        //?} else
+        /*return player(level, new GameProfile(java.util.UUID.fromString("41C82C87-7AfB-4024-BA57-13D2C99CAE77"), "[Minecraft]"));*/
     }
 
     static ServerPlayer player(ServerLevel level, GameProfile profile) {
+        //? if neoforge || <1.20.2 {
         return FakePlayerFactory.get(level, profile);
+        //?} else
+        /*return new Game.Stranger(level, profile);*/
     }
 
     static void beforeTick(Runnable listener) {
