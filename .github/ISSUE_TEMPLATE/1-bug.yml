@@ -1,0 +1,146 @@
+name: Bug report
+description: Something does not work as it should
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. For a crash, use the **Crash** form. For a problem that only happens together with another mod, use **Mod compatibility**.
+  - type: input
+    id: version
+    attributes:
+      label: Transpo version
+      description: The number in the jar's name, or in the mod list. "Latest" is not enough, because it changes.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      options:
+        - "26.4.1"
+        - "26.4"
+        - "26.3"
+        - "26.2"
+        - "26.1.2"
+        - "26.1.1"
+        - "26.1"
+        - "1.21.11"
+        - "1.21.10"
+        - "1.21.9"
+        - "1.21.8"
+        - "1.21.7"
+        - "1.21.6"
+        - "1.21.5"
+        - "1.21.4"
+        - "1.21.3"
+        - "1.21.2"
+        - "1.21.1"
+        - "1.21"
+        - "1.20.6"
+        - "1.20.5"
+        - "1.20.4"
+        - "1.20.3"
+        - "1.20.2"
+        - "1.20.1"
+        - "1.20"
+        - "1.19.4"
+        - "1.19.3"
+        - "1.19.2"
+        - "1.19.1"
+        - "1.19"
+        - "1.18.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+        - Other (say which one below)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Singleplayer
+        - World opened to LAN
+        - Dedicated server
+        - Both singleplayer and server
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - Item buses
+        - Fluid buses, tanks, or pumps
+        - Energy cables, batteries, or the Void Generator
+        - Networks and controllers
+        - Entity portals
+        - Wrench, Filter Mesh, or Wireless Controllers
+        - Screens and rendering
+        - Recipes
+        - Performance
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: The shortest list of steps, starting with the blocks you place.
+      placeholder: |
+        1. Place a chest and connect an Item Transfer Bus (Tier 1)
+        2. Set that side to Pull
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Screenshots or a video
+      description: Show the whole line or portal if you can, and its screen.
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: |
+        Drag `logs/latest.log` into this box, and the newest file in `crash-reports/` if the game crashed. For a problem on a server, add the server's log too.
+        Logs can contain player names and server addresses. Remove what you do not want to be public.
+    validations:
+      required: false
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: The mods you use, or the name and version of the modpack. Does it still happen with only Transpo (and Fabric API on Fabric)?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send this
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Drew-Chase/transpo/issues?q=is%3Aissue) and did not find this one.
+          required: true
+        - label: I use the newest version of Transpo for my Minecraft version.
+          required: true

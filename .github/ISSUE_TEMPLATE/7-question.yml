@@ -1,0 +1,22 @@
+name: Question
+description: You need help, or want to know how something works
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [README](https://github.com/Drew-Chase/transpo#readme) explains every block, and lists known problems.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to do, and what you have tried.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Transpo version, Minecraft version, and loader, if they matter.
+      placeholder: Transpo 0.1.0, Minecraft 1.21.1, NeoForge

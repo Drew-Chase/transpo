@@ -1,0 +1,51 @@
+name: Enhancement
+description: Make something that already exists better
+title: "[Enhancement]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - Item buses
+        - Fluid buses, tanks, or pumps
+        - Energy cables, batteries, or the Void Generator
+        - Networks and controllers
+        - Entity portals
+        - Wrench, Filter Mesh, or Wireless Controllers
+        - Screens and rendering
+        - Recipes
+        - Performance
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How does it work now?
+      description: What bothers you about it.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How should it work?
+      description: What you would change. A sketch or screenshot helps for screens.
+    validations:
+      required: true
+  - type: textarea
+    id: worlds
+    attributes:
+      label: Would it change existing worlds?
+      description: For example other speeds, costs, or recipes that lines and portals already depend on.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send this
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Drew-Chase/transpo/issues?q=is%3Aissue) and did not find this one.
+          required: true

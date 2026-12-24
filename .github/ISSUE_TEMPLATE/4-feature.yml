@@ -1,0 +1,55 @@
+name: Feature request
+description: An idea for something new
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a change to something Transpo already has, use the **Enhancement** form.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: What you are trying to build or solve, and why it is hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How it could work in the game, such as blocks, items, screens, or recipes.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways to do it
+      description: What you do now instead, or another mod that does it well.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - Item buses
+        - Fluid buses, tanks, or pumps
+        - Energy cables, batteries, or the Void Generator
+        - Networks and controllers
+        - Entity portals
+        - Wrench, Filter Mesh, or Wireless Controllers
+        - Screens and rendering
+        - Recipes
+        - Performance
+        - Something else
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send this
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Drew-Chase/transpo/issues?q=is%3Aissue) and did not find this one.
+          required: true

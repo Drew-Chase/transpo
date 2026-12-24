@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Known problems
+    url: https://github.com/Drew-Chase/transpo#known-problems
+    about: Check here first. Some problems come from Minecraft and have a fix.

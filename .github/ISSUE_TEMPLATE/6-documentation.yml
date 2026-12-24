@@ -1,0 +1,26 @@
+name: Documentation
+description: The README, the store page, or a text in the game is wrong or unclear
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Where is it?
+      description: A link, or the name of the screen or item.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or missing?
+      description: Quote the text if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What should it say?
+      description: Leave this empty if you are not sure.
+    validations:
+      required: false

@@ -1,0 +1,111 @@
+name: Crash
+description: The game or the server crashes, freezes, or does not start
+title: "[Crash]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Transpo version
+      description: The number in the jar's name, or in the mod list. "Latest" is not enough, because it changes.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      options:
+        - "26.4.1"
+        - "26.4"
+        - "26.3"
+        - "26.2"
+        - "26.1.2"
+        - "26.1.1"
+        - "26.1"
+        - "1.21.11"
+        - "1.21.10"
+        - "1.21.9"
+        - "1.21.8"
+        - "1.21.7"
+        - "1.21.6"
+        - "1.21.5"
+        - "1.21.4"
+        - "1.21.3"
+        - "1.21.2"
+        - "1.21.1"
+        - "1.21"
+        - "1.20.6"
+        - "1.20.5"
+        - "1.20.4"
+        - "1.20.3"
+        - "1.20.2"
+        - "1.20.1"
+        - "1.20"
+        - "1.19.4"
+        - "1.19.3"
+        - "1.19.2"
+        - "1.19.1"
+        - "1.19"
+        - "1.18.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+        - Other (say which one below)
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When does it crash?
+      options:
+        - While the game or server starts
+        - While a world loads
+        - While playing
+        - While the world or server closes
+    validations:
+      required: true
+  - type: textarea
+    id: doing
+    attributes:
+      label: What were you doing?
+      description: What happened right before it, and whether it happens every time.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: |
+        Drag `logs/latest.log` into this box, and the newest file in `crash-reports/` if the game crashed. For a problem on a server, add the server's log too.
+        Logs can contain player names and server addresses. Remove what you do not want to be public.
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: The mods you use, or the name and version of the modpack. Does it still crash with only Transpo (and Fabric API on Fabric)?
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and Java
+      placeholder: Windows 11, Java 21
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send this
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Drew-Chase/transpo/issues?q=is%3Aissue) and did not find this one.
+          required: true
+        - label: I added the full log or crash report, not only a part of it.
+          required: true
