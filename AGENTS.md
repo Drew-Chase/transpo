@@ -130,8 +130,8 @@ Current state (update this as features land):
 
 ## The Stack
 
-The build defines the stack. Check `gradle.properties`, `build.gradle`, and
-`settings.gradle` for current versions instead of trusting this file.
+The build defines the stack. Check `versions/<target>/gradle.properties`, the `build.<loader>.gradle.kts` scripts, and
+`settings.gradle.kts` for current versions instead of trusting this file.
 
 - **Minecraft**: Java Edition, 1.20.1 and newer. The build pins `1.20.1` in
   `gradle.properties`.
@@ -181,8 +181,7 @@ Key files:
 - `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
 - `src/main/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
 - `src/main/resources/transpo.mixins.json`: the mixin config
-- `build.gradle`, `settings.gradle`, `gradle.properties`: Loom, dependencies, Java
-  toolchain, versions
+- `settings.gradle.kts`, `stonecutter.gradle.kts`, `build.fabric.gradle.kts`, `versions/`: targets, Loom, dependencies, Java toolchain
 - `.github/workflows/build.yml`: CI
 
 ## Core Principle
@@ -279,26 +278,22 @@ When reasoning about a change or answering a question about impact, work through
 
 ## Tooling Rules
 
-- Use the Gradle wrapper (`./gradlew`) for everything. Check `build.gradle` for the
-  canonical tasks and `.github/workflows/build.yml` for what CI runs. Do not invent new
-  build entry points.
-- `./gradlew build` compiles `src/main` and writes the jars to `build/libs/`. CI runs it
-  on every push and pull request.
-- `./gradlew runClient` and `./gradlew runServer` launch a dev client and a dedicated
-  server with the mod loaded. Mixin injection failures, bad entrypoints, and missing
-  registrations usually show up here, not at compile time. Use both for changes that
-  touch networking, registries, or mixins. The IntelliJ run configurations
-  (`Minecraft Client`, `Minecraft Server`, `Data Generation`) in
-  `.idea/runConfigurations/` wrap these same tasks.
-- `./gradlew runDatagen` runs the `fabric-datagen` entrypoint (`TranspoDataGenerator`),
-  configured under `fabricApi.configureDataGeneration` in `build.gradle`.
-- Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports
-  in `run/crash-reports/`, and dev saves in `run/saves/`.
-- No test sources or linter are configured yet. Until one exists, verify with
-  `./gradlew build` plus launches of both `runClient` and `runServer`. If you add tests
-  or a linter, record them here.
-- The Gradle configuration cache is on (`org.gradle.configuration-cache=true`). Keep
-  build script changes configuration-cache safe.
+- The build uses Stonecutter: one project per target, named `<minecraft>-<loader>`, such as `1.20.1-fabric`. Targets are listed in
+  `settings.gradle.kts`, their dependency versions are in `versions/<target>/gradle.properties`, and each loader has one build script
+  (`build.fabric.gradle.kts`). `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
+- The source is committed as `1.20.1-fabric` sees it. Commented code between `//? if` markers belongs to other targets, so it is not dead
+  code. Run `just reset` before a commit if you switched.
+- `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
+- `just build` compiles a target and writes its jar to `versions/<target>/build/libs/`. CI builds every target.
+- `just client` and `just server` launch a dev client and a dedicated server. Mixin failures, bad entrypoints, and missing registrations
+  usually show up here, not at compile time. Use both for changes that touch networking, registries, or mixins.
+- `just test` runs the server checks in `src/test`: it installs a real server in `.gradle/test-servers` (`buildSrc`, `ServerTest`), adds the built
+  jar and the tests as a second mod, plays every check, then restarts the world and compares it. Logs are next to that server. It needs
+  `eula=true` in `run/eula.txt` or `-Peula=true`.
+- `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `TestClient` and `ClientSteps` take screenshots.
+- Test code runs with production names, so never look up a Minecraft method by its name.
+- Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports in `run/crash-reports/`, and dev saves in `run/saves/`.
+- The Gradle configuration cache is on. Keep build script changes configuration-cache safe.
 - Never use Python for any tooling or scripts
 
 ## Commits

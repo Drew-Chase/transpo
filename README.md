@@ -141,14 +141,14 @@ Put the Transpo jar and Fabric API in your `mods` folder. In multiplayer, both t
 ## Building from source
 
 ```bash
-./gradlew build
+./gradlew build     # or: just build
 ```
 
 The jar is written to `build/libs/`. Run Gradle itself on JDK 25, as CI does. It compiles the mod for Java 17 and downloads that JDK if it is missing.
 
 ```bash
-./gradlew runClient   # game client with the mod
-./gradlew runServer   # dedicated server with the mod
+./gradlew :1.20.1-fabric:runClient   # game client with the mod, or: just client
+./gradlew :1.20.1-fabric:runServer   # dedicated server with the mod, or: just server
 ```
 
 Worlds, logs, and crash reports from these runs go to `run/`.
@@ -177,7 +177,7 @@ The base package is `com.github.drewchase.fabric.transpo`.
 
 Issues and pull requests are welcome on [GitHub](https://github.com/Drew-Chase/transpo/issues).
 
-The server decides every transfer, so it must check everything a client asks for. Before you open a pull request, run `./gradlew build`. If you changed packets, registration, or mixins, also start both `runClient` and `runServer`: singleplayer hides bugs that only a dedicated server shows.
+The server decides every transfer, so it must check everything a client asks for. Before you open a pull request, run `./gradlew build` and the server checks (`just test`). If you changed packets, registration, or mixins, also start both `runClient` and `runServer`: singleplayer hides bugs that only a dedicated server shows.
 
 ## License
 
