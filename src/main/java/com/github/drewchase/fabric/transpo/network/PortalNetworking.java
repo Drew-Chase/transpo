@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
@@ -244,7 +245,7 @@ public final class PortalNetworking {
         for (NetworkEntry entry : viewer.menu().sentList == null ? List.<NetworkEntry>of() : viewer.menu().sentList.networks()) {
             Network network = viewer.usable(entry.id());
             Portal exit = network == null ? null : system.exit(entry.id());
-            boolean trusted = exit != null && (exit == portal || network.isMember(player.getUUID()) || player.hasPermissions(2));
+            boolean trusted = exit != null && (exit == portal || network.isMember(player.getUUID()) || Vanilla.operator(player));
             int cost = exit == null ? -1 : exit == portal ? cost(system, portal) : PortalSystem.cost(portal, exit);
             destinations.add(new Destination(entry.id(), trusted ? Optional.of(exit.controller().pos()) : Optional.empty(), cost));
         }

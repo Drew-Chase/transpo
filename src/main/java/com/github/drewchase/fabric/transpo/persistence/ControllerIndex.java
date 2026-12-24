@@ -37,7 +37,7 @@ public class ControllerIndex extends ModSavedData {
     };
 
     public static ControllerIndex get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), tag -> load(server, tag), ControllerIndex::new, "transpo_controllers");
+        return ModSavedData.of(server.overworld(), tag -> load(server, tag), ControllerIndex::new, "transpo_controllers");
     }
 
     public static GlobalPos key(ServerLevel level, BlockPos pos) {

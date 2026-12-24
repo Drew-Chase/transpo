@@ -26,7 +26,7 @@ public final class WorldDrawing {
         /*Minecraft client = Minecraft.getInstance();
         Camera camera = client.gameRenderer.getMainCamera();
         Matrix4f pose = new Matrix4f().rotation(camera.rotation().conjugate(new org.joml.Quaternionf()));
-        for (WorldRenderListener listener : LISTENERS) listener.render(pose, camera.getPosition(), client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+        for (WorldRenderListener listener : LISTENERS) listener.render(pose, camera./^? if >=1.21.11 {^//^position^//^?} else {^/getPosition/^?}^/(), client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
         *///?}
     }
 }

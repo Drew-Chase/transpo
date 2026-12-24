@@ -44,7 +44,7 @@ public class PortalIndex extends ModSavedData {
     private final Map<Visit, GlobalPos> entityReturns = new LinkedHashMap<>();
 
     public static PortalIndex get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), PortalIndex::load, PortalIndex::new, "transpo_portals");
+        return ModSavedData.of(server.overworld(), PortalIndex::load, PortalIndex::new, "transpo_portals");
     }
 
     public Collection<Portal> all() {

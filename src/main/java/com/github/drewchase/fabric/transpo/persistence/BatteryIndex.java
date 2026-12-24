@@ -42,7 +42,7 @@ public class BatteryIndex extends ModSavedData {
     };
 
     public static BatteryIndex get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), BatteryIndex::load, BatteryIndex::new, "transpo_batteries");
+        return ModSavedData.of(server.overworld(), BatteryIndex::load, BatteryIndex::new, "transpo_batteries");
     }
 
     public static long capacity(BusTier tier) {

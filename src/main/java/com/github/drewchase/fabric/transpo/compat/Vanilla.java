@@ -23,6 +23,14 @@ public final class Vanilla {
     private Vanilla() {
     }
 
+    /** Whether the player may use commands such as /gamemode. */
+    public static boolean operator(Player player) {
+        //? if >=1.21.11 {
+        /*return player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        *///?} else
+        return player.hasPermissions(2);
+    }
+
     /** What a click that worked returns. */
     public static InteractionResult success(boolean client) {
         //? if >=1.21.2 {

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.transfer;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -68,11 +69,11 @@ public class Network {
     }
 
     public boolean canLink(Player player) {
-        return allows(player.getUUID()) || player.hasPermissions(2);
+        return allows(player.getUUID()) || Vanilla.operator(player);
     }
 
     public boolean canEdit(Player player) {
-        return owner.equals(player.getUUID()) || player.hasPermissions(2);
+        return owner.equals(player.getUUID()) || Vanilla.operator(player);
     }
 
     public UUID getId() {

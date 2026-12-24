@@ -21,7 +21,7 @@ public class TranspoNetworks extends ModSavedData {
     private final Map<UUID, Network> networks = new HashMap<>();
 
     public static TranspoNetworks get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), TranspoNetworks::load, TranspoNetworks::new, "transpo_networks");
+        return ModSavedData.of(server.overworld(), TranspoNetworks::load, TranspoNetworks::new, "transpo_networks");
     }
 
     public @Nullable Network network(UUID id) {

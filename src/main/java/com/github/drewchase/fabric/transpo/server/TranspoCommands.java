@@ -29,7 +29,7 @@ public class TranspoCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> networksCommand() {
         return Commands.literal("networks")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> source./*? if >=1.21.11 {*//*permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)*//*?} else {*/hasPermission(2)/*?}*/)
                 .then(Commands.literal("create")
                         .then(Commands.argument("networkName", StringArgumentType.greedyString())
                                 .executes(ctx -> {

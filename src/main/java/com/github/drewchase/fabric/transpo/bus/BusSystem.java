@@ -33,7 +33,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -73,9 +72,8 @@ public final class BusSystem {
         this.controllers = ControllerIndex.get(server);
         this.networks = TranspoNetworks.get(server);
         this.batteries = BatteryIndex.get(server);
-        DimensionDataStorage storage = server.overworld().getDataStorage();
         for (ServerLevel level : server.getAllLevels()) loadGraph(level);
-        router = ModSavedData.of(storage, tag -> {
+        router = ModSavedData.of(server.overworld(), tag -> {
             BusRouter loaded = createRouter(networks);
             loaded.load(tag);
             return loaded;
@@ -158,7 +156,7 @@ public final class BusSystem {
     }
 
     private void loadGraph(ServerLevel level) {
-        BusGraph graph = ModSavedData.of(level.getDataStorage(), BusGraph::load, BusGraph::new, "transpo_buses");
+        BusGraph graph = ModSavedData.of(level, BusGraph::load, BusGraph::new, "transpo_buses");
         graph.setListener(line -> router.invalidate(line));
         graphs.put(level.dimension(), graph);
         for (Port controller : controllers.ports()) {

@@ -40,7 +40,7 @@ public class NodeIndex extends ModSavedData {
     private int nextId = 1;
 
     public static NodeIndex get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), NodeIndex::load, NodeIndex::new, "transpo_nodes");
+        return ModSavedData.of(server.overworld(), NodeIndex::load, NodeIndex::new, "transpo_nodes");
     }
 
     /** Empty for a node without a name. */

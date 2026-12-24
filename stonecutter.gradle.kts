@@ -80,6 +80,16 @@ stonecutter parameters {
 		replace("ReceivingLevelScreen", "LevelLoadingScreen")
 		replace("noCollission()", "noCollision()")
 	}
+	replacements.string(current.parsed >= "1.21.11") {
+		replace("net.minecraft.Util", "net.minecraft.util.Util")
+		replace("net.minecraft.client.renderer.RenderType;", "net.minecraft.client.renderer.rendertype.RenderType;")
+		replace("RenderType.solid()", "net.minecraft.client.renderer.rendertype.RenderTypes.solidMovingBlock()")
+		replace("net.minecraft.world.level.GameRules", "net.minecraft.world.level.gamerules.GameRules")
+	}
+	replacements.regex(current.parsed >= "1.21.11") {
+		replace("(?<!atlas\\(\\))\\.location\\(\\)" to ".identifier()", "\\.identifier\\(\\)" to ".location()")
+		replace("\\bResourceLocation\\b" to "Identifier", "\\bIdentifier\\b" to "ResourceLocation")
+	}
 	// Forge gives every event a bus of its own since 1.21.6.
 	replacements.regex(loader == "forge" && current.parsed >= "1.21.6") {
 		replace("\\b(on|cancel)\\(([\\w.]+)\\.class, event" to "\$1(\$2.BUS, event", "\\b(on|cancel)\\(([\\w.]+)\\.BUS, event" to "\$1(\$2.class, event")

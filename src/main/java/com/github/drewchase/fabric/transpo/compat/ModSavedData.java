@@ -1,8 +1,8 @@
 package com.github.drewchase.fabric.transpo.compat;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
 //? if >=1.21.5
 /*import net.minecraft.world.level.saveddata.SavedDataType;*/
 //? if >=1.20.5 {
@@ -18,11 +18,13 @@ import java.util.function.Supplier;
 /** Data of a world with the methods of 1.20.1, see {@link ModBlock}. */
 public abstract class ModSavedData extends SavedData {
     /** Loads the data on first use, and makes it if the world has none. */
-    public static <D extends ModSavedData> D of(DimensionDataStorage storage, Function<CompoundTag, D> load, Supplier<D> create, String name) {
+    public static <D extends ModSavedData> D of(ServerLevel level, Function<CompoundTag, D> load, Supplier<D> create, String name) {
+        var storage = level.getDataStorage();
         //? if >=1.21.5 {
-        /*return storage.computeIfAbsent(new SavedDataType<>(name, context -> create.get(), context -> CompoundTag.CODEC.xmap(
-                tag -> DataScope.get(context.levelOrThrow().registryAccess(), () -> load.apply(tag)),
-                data -> DataScope.get(context.levelOrThrow().registryAccess(), () -> data.save(new CompoundTag()))), DataFixTypes.SAVED_DATA_COMMAND_STORAGE));
+        /*var codec = CompoundTag.CODEC.xmap(
+                tag -> DataScope.get(level.registryAccess(), () -> load.apply(tag)),
+                (D data) -> DataScope.get(level.registryAccess(), () -> data.save(new CompoundTag())));
+        return storage.computeIfAbsent(new SavedDataType<>(name, create, codec, DataFixTypes.SAVED_DATA_COMMAND_STORAGE));
         *///?} elif >=1.20.5 {
         /*return storage.computeIfAbsent(new Factory<>(create, (tag, registries) -> DataScope.get(registries, () -> load.apply(tag)), DataFixTypes.SAVED_DATA_COMMAND_STORAGE), name);
         *///?} elif >=1.20.2 {

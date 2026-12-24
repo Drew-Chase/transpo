@@ -35,7 +35,7 @@ public class TransferHistory extends ModSavedData {
     private long time;
 
     public static TransferHistory get(MinecraftServer server) {
-        return ModSavedData.of(server.overworld().getDataStorage(), TransferHistory::load, TransferHistory::new, "transpo_history");
+        return ModSavedData.of(server.overworld(), TransferHistory::load, TransferHistory::new, "transpo_history");
     }
 
     public void record(UUID network, long amount) {

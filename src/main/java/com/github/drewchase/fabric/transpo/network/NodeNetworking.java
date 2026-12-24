@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
@@ -131,7 +132,7 @@ public final class NodeNetworking {
     /** On a public network anyone can look, so only its members, and whoever placed the node, learn where it is. */
     static NodeEntry entry(Node node, Network network, Viewer viewer) {
         ServerPlayer player = viewer.player();
-        boolean trusted = network.isMember(player.getUUID()) || player.hasPermissions(2) || player.getUUID().equals(node.linkedBy());
+        boolean trusted = network.isMember(player.getUUID()) || Vanilla.operator(player) || player.getUUID().equals(node.linkedBy());
         boolean here = viewer.menu().target() instanceof BlockEntity block && block.getLevel() != null
                 && block.getBlockPos().equals(node.port().pos()) && block.getLevel().dimension() == node.port().dimension();
         return new NodeEntry(node.id(), node.name(), trusted || here ? Optional.of(node.port().pos()) : Optional.empty(), node.port().dimension().location().toString(), node.kind(), node.tier(), canRename(node, network, player), here);

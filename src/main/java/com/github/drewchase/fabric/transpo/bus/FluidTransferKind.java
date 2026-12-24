@@ -85,7 +85,7 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
         long blocks = amount / FluidStorage.BUCKET;
         BlockState fluid = resource.getFluid().defaultFluidState().createLegacyBlock();
         if (blocks <= 0 || fluid.isAir()) return;
-        if (level.dimensionType().ultraWarm() && resource.getFluid().is(FluidTags.WATER)) {
+        if (level./*? if >=1.21.11 {*//*environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos)*//*?} else {*/dimensionType().ultraWarm()/*?}*/ && resource.getFluid().is(FluidTags.WATER)) {
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
             return;
         }

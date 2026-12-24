@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.transfer;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -20,7 +21,7 @@ public record Access(UUID owner, String ownerName, boolean isPublic, Map<UUID, S
     }
 
     public boolean canEdit(Player player) {
-        return owner.equals(player.getUUID()) || player.hasPermissions(2);
+        return owner.equals(player.getUUID()) || Vanilla.operator(player);
     }
 
     public Access withPublic(boolean isPublic) {
