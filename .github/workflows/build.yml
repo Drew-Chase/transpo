@@ -3,7 +3,13 @@
 # A runner is too small for all targets, so groups of them are built side by side. Each later job merges their jars again,
 # which gives the same file every time.
 name: build
-on: [pull_request, push, workflow_dispatch]
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  # release.yml builds and tests the jar it publishes with this workflow.
+  workflow_call:
 
 permissions:
   contents: read
@@ -13,16 +19,17 @@ env:
 
 jobs:
   groups:
+    # A release pushes its commit together with a tag. The tag builds it, so the branch does not have to.
+    if: github.event_name != 'push' || github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Release Transpo ')
     runs-on: ubuntu-24.04
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
     steps:
       - uses: actions/checkout@v6
       - uses: gradle/actions/wrapper-validation@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/gradle
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          arguments: -Ptargets=1.20.1-fabric
       - id: groups
         run: |
           groups=$($GRADLE -q groups -Ptargets=1.20.1-fabric | tail -n 1)
@@ -38,10 +45,9 @@ jobs:
     name: build ${{ matrix.group.name }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/gradle
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          arguments: -Ptargets=${{ matrix.group.targets }}
       - run: $GRADLE assembleAll "-Ptargets=${{ matrix.group.targets }}"
       - uses: actions/upload-artifact@v7
         with:
@@ -57,10 +63,9 @@ jobs:
       sum: ${{ steps.sum.outputs.sum }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/gradle
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          arguments: -Pbuilt=built
       - uses: actions/download-artifact@v7
         with:
           pattern: target-*
@@ -88,15 +93,16 @@ jobs:
     name: server ${{ matrix.group.name }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/gradle
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          arguments: -Pbuilt=built -Ptargets=${{ matrix.group.targets }}
       - uses: actions/download-artifact@v7
         with:
           pattern: target-*
           path: built
           merge-multiple: true
+      # Compiling for some targets decompiles Minecraft. Together with a running game, that is too much for the memory of a runner.
+      - run: $GRADLE testJars -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}"
       - run: $GRADLE testAll -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}" -Peula=true -PtestServers=2
       - name: check that this was the released jar
         run: echo "${{ needs.jar.outputs.sum }}  $(ls build/libs/*.jar)" | sha256sum --check
@@ -120,10 +126,9 @@ jobs:
     name: client ${{ matrix.group.name }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/gradle
         with:
-          java-version: '25'
-          distribution: 'microsoft'
+          arguments: -Pbuilt=built -Ptargets=${{ matrix.group.targets }}
       - run: sudo apt-get update && sudo apt-get install --yes xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
       - uses: actions/download-artifact@v7
         with:
@@ -134,6 +139,8 @@ jobs:
         run: |
           Xvfb :99 -screen 0 1920x1080x24 &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      # Compiling for some targets decompiles Minecraft. Together with a running game, that is too much for the memory of a runner.
+      - run: $GRADLE testJars -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}"
       - run: $GRADLE testClients -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}" -PtestClients=1
       - uses: actions/upload-artifact@v7
         if: always()

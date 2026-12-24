@@ -273,3 +273,9 @@ fun testAll(name: String, test: String, reportName: String, about: String) {
 }
 testAll("testAll", "testServer", "server", "Runs the server checks")
 testAll("testClients", "testClient", "client", "Opens every screen in real clients")
+
+tasks.register("testJars") {
+	group = "verification"
+	description = "Compiles the tests without running them"
+	dependsOn(stonecutter.tasks.names("flatTestJar") { metadata.project in tested })
+}

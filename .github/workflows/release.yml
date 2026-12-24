@@ -1,0 +1,73 @@
+# Publishes a version on CurseForge, Modrinth and GitHub. `just publish <version>` pushes the tag that starts it.
+# If only an upload failed, use "Re-run failed jobs". Started by hand, it only checks the tokens and publishes nothing.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: node scripts/release.mjs check
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
+
+  build:
+    needs: check
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    uses: ./.github/workflows/build.yml
+
+  curseforge:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: transpo
+          path: jar
+      - run: node scripts/release.mjs curseforge jar/*.jar
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+
+  modrinth:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: transpo
+          path: jar
+      - run: node scripts/release.mjs modrinth jar/*.jar
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+
+  github:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: transpo
+          path: jar
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release.mjs notes > notes.md
+          version=${GITHUB_REF_NAME#v}
+          prerelease=$([[ "$version" == *-* ]] && echo --prerelease || true)
+          gh release create "$GITHUB_REF_NAME" jar/*.jar --verify-tag --title "Transpo $version" --notes-file notes.md $prerelease

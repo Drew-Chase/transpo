@@ -1,0 +1,25 @@
+name: set up Gradle
+description: Installs Java and downloads the plugins of the build. Maven servers sometimes refuse a download, so this tries it again.
+inputs:
+  arguments:
+    description: The properties of the build that follows
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '25'
+        distribution: 'microsoft'
+    - name: download the plugins
+      shell: bash
+      env:
+        ARGUMENTS: ${{ inputs.arguments }}
+      run: |
+        $GRADLE -q help $ARGUMENTS > /dev/null && exit
+        for wait in 30 90; do
+          echo "::warning::The build could not be set up. Trying again in $wait seconds."
+          sleep "$wait"
+          $GRADLE -q help $ARGUMENTS --refresh-dependencies > /dev/null && exit
+        done
+        exit 1
