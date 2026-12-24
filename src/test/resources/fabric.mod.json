@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "transpo_test",
+	"version": "1.0.0",
+	"name": "Transpo tests",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.github.drewchase.fabric.transpo.test.TestServer"],
+		"client": ["com.github.drewchase.fabric.transpo.test.TestClient"]
+	},
+	"depends": {
+		"transpo": "*"
+	}
+}
