@@ -36,7 +36,11 @@ loom {
 }
 
 /** Mods that run next to Transpo on the test server. */
-val testMods by configurations.creating { isTransitive = false }
+val testMods by configurations.creating {
+	// These releases of Fabric API came to its Maven without their modules inside, so they are added one by one.
+	isTransitive = minecraft in listOf("1.18.2", "1.19", "1.19.1")
+	exclude("net.fabricmc", "fabric-loader")
+}
 
 dependencies {
 	minecraft("com.mojang:minecraft:$minecraft")

@@ -22,8 +22,8 @@ stonecutter {
 		fun targets(loader: String, script: String, vararg versions: String) =
 			versions.forEach { version("$it-$loader", it).buildscript = "build.$script.gradle.kts" }
 
-		targets("fabric", "fabric", "1.20.1", "1.21.1")
-		targets("forge", "legacyforge", "1.20.1")
+		targets("fabric", "fabric", "1.18.2", "1.19", "1.19.1", "1.19.2", "1.19.3", "1.19.4", "1.20", "1.20.1", "1.21.1")
+		targets("forge", "legacyforge", "1.18.2", "1.19", "1.19.1", "1.19.2", "1.19.3", "1.19.4", "1.20", "1.20.1")
 		targets("neoforge", "neoforge", "1.21.1")
 		vcsVersion = "1.20.1-fabric"
 	}

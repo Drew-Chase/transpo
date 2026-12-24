@@ -11,6 +11,50 @@ stonecutter parameters {
 	val loader = current.project.substringAfterLast('-')
 	constants.match(loader, "fabric", "forge", "neoforge")
 
+	// What newer versions of Minecraft renamed. The code uses the names of 1.20.1.
+	replacements.string(current.parsed < "1.20") {
+		replace("net.minecraft.client.gui.GuiGraphics", "com.github.drewchase.fabric.transpo.compat.GuiGraphics")
+		replace("player.serverLevel()", "player.getLevel()")
+	}
+	val travelers = "(player|entity|root|e|p|pig|sp\\[0\\]|inventory\\.player)"
+	replacements.regex(current.parsed < "1.20") {
+		replace("\\b$travelers\\.level\\(\\)" to "\$1.level", "\\b$travelers\\.level\\b(?!\\()" to "\$1.level()")
+	}
+	replacements.string(current.parsed < "1.19.3") {
+		replace("net.minecraft.core.registries.BuiltInRegistries", "com.github.drewchase.fabric.transpo.compat.BuiltInRegistries")
+		replace("net.minecraft.core.registries.Registries", "com.github.drewchase.fabric.transpo.compat.Registries")
+		replace("org.joml.Matrix4f", "com.mojang.math.Matrix4f")
+		replace("org.joml.Vector3f", "com.mojang.math.Vector3f")
+		replace("com.mojang.math.Axis", "com.mojang.math.Vector3f")
+		replace("Axis.YP.", "Vector3f.YP.")
+	}
+	replacements.string(current.parsed < "1.19") {
+		replace("Component.translatable(", "com.github.drewchase.fabric.transpo.compat.Texts.translatable(")
+		replace("Component.literal(", "com.github.drewchase.fabric.transpo.compat.Texts.literal(")
+		replace("Component.empty()", "com.github.drewchase.fabric.transpo.compat.Texts.empty()")
+		replace(".noLootTable()", ".noDrops()")
+		replace("net.minecraft.util.RandomSource", "java.util.Random")
+		replace("RandomSource random", "Random random")
+		replace("RandomSource.create()", "new Random()")
+	}
+
+	if (current.project.endsWith("-forge")) {
+		replacements.string(current.parsed < "1.19.2") {
+			replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
+		}
+		replacements.string(current.parsed < "1.19") {
+			replace("net.minecraftforge.event.level.BlockEvent", "net.minecraftforge.event.world.BlockEvent")
+			replace("net.minecraftforge.event.level.LevelEvent", "net.minecraftforge.event.world.WorldEvent")
+			replace("LevelEvent.Load", "WorldEvent.Load")
+			replace("LevelEvent.Unload", "WorldEvent.Unload")
+			replace("event.getLevel()", "event.getWorld()")
+			replace("EntityJoinLevelEvent", "EntityJoinWorldEvent")
+			replace("NetworkHooks.openScreen", "NetworkHooks.openGui")
+			replace("InputEvent.InteractionKeyMappingTriggered", "InputEvent.ClickInputEvent")
+			replace("InputEvent.MouseScrollingEvent", "InputEvent.MouseScrollEvent")
+		}
+	}
+
 	// Names that only changed their package or spelling. Everything else is decided in the code itself.
 	replacements.string(loader == "neoforge") {
 		replace("net.minecraftforge.fml.", "net.neoforged.fml.")
