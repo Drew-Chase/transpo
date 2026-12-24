@@ -19,7 +19,7 @@ public final class PortalPackets {
     }
 
     /** Everything about the open portal except its destinations. The blocked types are registry IDs. */
-    public record PortalState(Optional<DyeColor> color, Routing routing, int delay, int cooldown, Allowed allowed, List<Integer> blocked, PortalAccess access, PowerState power, int cost, Optional<LastTrip> lastTrip, long today) {
+    public record PortalState(String name, Optional<DyeColor> color, Routing routing, int delay, int cooldown, Allowed allowed, List<Integer> blocked, PortalAccess access, PowerState power, int cost, Optional<LastTrip> lastTrip, long today) {
     }
 
     /** The members are empty for players who may not change them. */
@@ -57,6 +57,10 @@ public final class PortalPackets {
 
     /** Empty to follow the destination. */
     public record SetPortalColor(Optional<DyeColor> color) {
+    }
+
+    /** An empty name takes the name away. */
+    public record RenamePortal(String name) {
     }
 
     public record SetRouting(Routing routing) {

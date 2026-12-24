@@ -5,15 +5,19 @@ import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalAccess;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.RenamePortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
+import com.github.drewchase.fabric.transpo.transfer.Network;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -27,28 +31,48 @@ import java.util.Optional;
 @Environment(EnvType.CLIENT)
 public final class PortalDialog extends ControllerDialog {
     private static final int WIDTH = 224;
-    private static final int COLOR_Y = 37;
+    private static final int NAME_X = 40;
+    private static final int NAME_Y = 24;
+    private static final int COLOR_Y = 57;
     private static final int COLOR_STEP = 13;
     private static final int COLOR_SIZE = 11;
-    private static final int TOGGLE_Y = 91;
+    private static final int TOGGLE_Y = 111;
     private static final int STEP = 61;
-    private static final int DELAY_Y = 146;
-    private static final int COOLDOWN_Y = 168;
+    private static final int DELAY_Y = 165;
+    private static final int COOLDOWN_Y = 185;
     private static final int VALUE_X = 158;
     private static final int VALUE_WIDTH = 40;
 
     private final EntityPortalScreen screen;
+    private final TextBoxComponent name;
     private final ButtonComponent players;
     private final ButtonComponent automatic;
 
     public PortalDialog(EntityPortalScreen screen) {
-        super(Surface.PANEL, WIDTH, 218, EntityPortalScreen.text("settings"));
+        super(Surface.PANEL, WIDTH, 236, EntityPortalScreen.text("settings"));
         this.screen = screen;
-        automatic = addButton(EntityPortalScreen.text("color.auto"), LEFT, 54, 208, 18, () -> screen.send(new SetPortalColor(Optional.empty())));
-        players = addButton(NetworkText.of("dialog.players"), 136, TOGGLE_Y - 1, 80, 18, () -> screen.open(new MembersDialog(screen.memberActions())));
-        addButton(NetworkText.of("players.done"), 114, 192, 102, 20, screen::closeDialog);
+        name = addTextBox(NAME_X, NAME_Y, WIDTH - LEFT - NAME_X, Network.MAX_NAME_LENGTH);
+        name.text(screen.state() == null ? "" : screen.state().name());
+        name.setHint(EntityPortalScreen.text("unnamed").copy().withStyle(ChatFormatting.DARK_GRAY));
+        automatic = addButton(EntityPortalScreen.text("color.auto"), LEFT, 74, 208, 18, () -> screen.send(new SetPortalColor(Optional.empty())));
+        players = addButton(NetworkText.of("dialog.players"), 136, TOGGLE_Y - 1, 80, 18, () -> {
+            rename();
+            screen.open(new MembersDialog(screen.memberActions()));
+        });
+        addButton(NetworkText.of("players.done"), 114, 210, 102, 20, this::submit);
         stepper(DELAY_Y, 1, 0);
         stepper(COOLDOWN_Y, 0, 1);
+    }
+
+    private void rename() {
+        PortalState state = screen.state();
+        if (state != null && !name.getValue().strip().equals(state.name())) screen.send(new RenamePortal(name.getValue()));
+    }
+
+    @Override
+    public void submit() {
+        rename();
+        screen.closeDialog();
     }
 
     /** Buttons that change the seconds in a row. Holding shift takes bigger steps. */
@@ -80,10 +104,11 @@ public final class PortalDialog extends ControllerDialog {
         if (state == null) return;
         automatic.active(state.color().isPresent());
         players.active(state.access().canEdit());
-        Widgets.text(context, NetworkText.of("dialog.color"), x + LEFT, y + 25, Widgets.MUTED);
+        Widgets.text(context, NetworkText.of("dialog.name"), x + LEFT, y + NAME_Y + 5, Widgets.MUTED);
+        Widgets.text(context, NetworkText.of("dialog.color"), x + LEFT, y + 45, Widgets.MUTED);
         for (DyeColor color : DyeColor.values()) swatch(context, color, x + LEFT + color.ordinal() * COLOR_STEP, y + COLOR_Y, COLOR_SIZE);
         Widgets.draw(context, Widgets.SWATCH_SELECTED, x + LEFT + screen.color().ordinal() * COLOR_STEP - 2, y + COLOR_Y - 2);
-        Widgets.text(context, NetworkText.of("dialog.access"), x + LEFT, y + 79, Widgets.MUTED);
+        Widgets.text(context, NetworkText.of("dialog.access"), x + LEFT, y + 99, Widgets.MUTED);
         drawAccess(context, state.access());
         drawTime(context, "time.delay", state.delay(), DELAY_Y);
         drawTime(context, "time.cooldown", state.cooldown(), COOLDOWN_Y);
@@ -97,7 +122,7 @@ public final class PortalDialog extends ControllerDialog {
         label(context, NetworkText.of("private"), STEP, !access.isPublic());
         if (!access.canEdit()) context.fill(x + LEFT, y + TOGGLE_Y - 1, x + LEFT + 2 * STEP + 2, y + TOGGLE_Y + 17, 0x66000000);
         Component rule = EntityPortalScreen.text(access.isPublic() ? "access.public" : "access.private");
-        int line = y + 113;
+        int line = y + 133;
         for (FormattedCharSequence text : Widgets.font().split(access.owner().isEmpty() ? rule : EntityPortalScreen.text("access.owner", access.owner(), rule), WIDTH - 2 * LEFT)) {
             context.drawString(Widgets.font(), text, x + LEFT, line, Widgets.MUTED, false);
             line += 10;

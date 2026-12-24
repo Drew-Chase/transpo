@@ -355,7 +355,8 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         @Override
         public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
             context.blit(BACKGROUND, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
-            Widgets.text(context, title, x + 8, y + 9, Widgets.TEXT);
+            boolean named = state != null && !state.name().isEmpty();
+            Widgets.text(context, Widgets.fit(named ? state.name() : title.getString(), 110), x + 8, y + 9, Widgets.TEXT);
             if (state != null) drawEnergy(context, state);
             int textX = x + 8;
             if (status.icon() != null) {

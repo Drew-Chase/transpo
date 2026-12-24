@@ -21,11 +21,13 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PowerState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RemovePortalMember;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.RenamePortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetAllowed;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Graph;
@@ -72,6 +74,7 @@ public final class PortalNetworking {
         ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalWait.class);
         handle(SetRouting.class, (packet, portal) -> portal.setRouting(packet.routing()));
         handle(SetPortalTimes.class, (packet, portal) -> portal.setTimes(packet.delay(), packet.cooldown()));
+        ControllerNetworking.handle(RenamePortal.class, PortalNetworking::rename);
         ControllerNetworking.handle(PickPortal.class, PortalNetworking::pick);
         handle(SetAllowed.class, (packet, portal) -> portal.setAllowed(packet.allowed()));
         handle(AllowType.class, (packet, portal) -> {
@@ -164,7 +167,7 @@ public final class PortalNetworking {
         Network network = power.network() == null ? null : TranspoNetworks.get(player.server).network(power.network());
         Graph day = TransferHistory.get(player.server).graph(series(player, portal), Range.DAY);
         Portal.Trip last = portal.lastTrip();
-        return new PortalState(Optional.ofNullable(portal.color()), portal.routing(), portal.delay(), portal.cooldown(), portal.allowed(), blocked,
+        return new PortalState(NodeIndex.get(player.server).name(portal.controller()), Optional.ofNullable(portal.color()), portal.routing(), portal.delay(), portal.cooldown(), portal.allowed(), blocked,
                 new PortalAccess(access == null ? "" : access.ownerName(), access == null || access.isPublic(), canEdit, members),
                 new PowerState(power.stored(), power.capacity(), power.module() != null, power.state(), network != null && network.canLink(player) ? network.getName() : ""),
                 cost(system, portal),
@@ -194,6 +197,14 @@ public final class PortalNetworking {
             if (peers.size() < MAX_PEERS || other == picked) peers.add(new PortalPeer(NodeNetworking.entry(node, network, viewer), PortalSystem.cost(portal, other), other.shape() != null, other == picked));
         }
         return peers;
+    }
+
+    /** The name is the one of the node, so it shows wherever the portal is listed. */
+    private static void rename(RenamePortal packet, Viewer viewer) {
+        Portal portal = portal(viewer);
+        if (portal == null) return;
+        NodeIndex.get(viewer.player().server).rename(portal.controller(), packet.name());
+        ControllerNetworking.sync(viewer.player().server);
     }
 
     private static void pick(PickPortal packet, Viewer viewer) {

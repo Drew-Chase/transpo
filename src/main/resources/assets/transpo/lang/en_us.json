@@ -432,5 +432,6 @@
   "screen.transpo.entity_portal.time.delay": "Wait before a trip",
   "screen.transpo.entity_portal.time.cooldown": "Cooldown after a trip",
   "screen.transpo.entity_portal.time.seconds": "%s s",
-  "screen.transpo.entity_portal.time.none": "None"
+  "screen.transpo.entity_portal.time.none": "None",
+  "screen.transpo.entity_portal.unnamed": "Unnamed portal"
 }
