@@ -29,6 +29,10 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
 *///?}
+//? if >=1.21.5 {
+/*import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+*///?}
 
 /**
  * The block all of ours extend. They use the methods of Minecraft 1.20.1, and this class connects them to the ones of the
@@ -85,10 +89,23 @@ public abstract class ModBlock extends Block {
     }
     //?}
 
+    //? if >=1.21.5 {
+    /^public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    }
+
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects/^¹? if >=1.21.10 {¹^//^¹, boolean precise¹^//^¹?}¹^/) {
+        entityInside(state, level, pos, entity);
+    }
+    ^///?} else {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         appendHoverText(stack, (BlockGetter) null, tooltip, flag);
     }
+    //?}
     *///?}
 }

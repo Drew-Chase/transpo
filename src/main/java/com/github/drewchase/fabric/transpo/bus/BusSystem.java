@@ -386,7 +386,10 @@ public final class BusSystem {
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null || !level.mayInteract(player, pos)) continue;
                 int node = graph.node(pos.asLong());
                 if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock old) || old.tier().ordinal() != BusGraph.tier(node)) continue;
+                TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : null;
                 if (!level.setBlock(pos, block.withPropertiesOf(level.getBlockState(pos)), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) continue;
+                // Since 1.21.5 Minecraft replaces the block entity together with the block.
+                if (bus != null && level.getBlockEntity(pos) instanceof TransferBusBlockEntity replacement && replacement != bus) replacement.takeOver(bus);
                 graph.setTier(pos.asLong(), block.tier());
                 for (Direction direction : DIRECTIONS) {
                     if (BusGraph.mode(node, direction) == FaceMode.PULL) engines.get(BusGraph.type(node)).add(Face.ofBus(level.dimension(), pos, direction), block.tier());

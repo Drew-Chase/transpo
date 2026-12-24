@@ -204,6 +204,11 @@ final class Game {
         return stack.use(level, player, InteractionHand.MAIN_HAND).getObject();
     }
 
+    /** What the block does to an entity in it. */
+    static void inside(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level, BlockPos pos, Entity entity) {
+        state.entityInside(level, pos, entity/*? if >=1.21.5 {*//*, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP*//*?}*//*? if >=1.21.10 {*//*, true*//*?}*/);
+    }
+
     static boolean matches(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
         return recipe.matches(grid/*? if >=1.21 {*//*.asCraftInput()*//*?}*/, level);
     }

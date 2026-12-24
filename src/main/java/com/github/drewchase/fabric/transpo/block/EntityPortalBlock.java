@@ -128,7 +128,7 @@ public class EntityPortalBlock extends ModBlock implements LiquidBlockContainer 
     /** Refusing liquids as a container is what keeps them from flowing through. */
     @Override
     //? if >=1.20.2 {
-    /*public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    /*public boolean canPlaceLiquid(@Nullable /^? if >=1.21.5 {^//^net.minecraft.world.entity.LivingEntity^//^?} else {^/Player/^?}^/ player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
     *///?} else
     public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return false;

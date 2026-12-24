@@ -44,6 +44,30 @@ stonecutter parameters {
 	replacements.regex(current.parsed >= "1.21.2") {
 		replace("BuiltInRegistries\\.(ITEM|BLOCK|FLUID)\\.get\\(" to "BuiltInRegistries.\$1.getValue(", "BuiltInRegistries\\.(ITEM|BLOCK|FLUID)\\.getValue\\(" to "BuiltInRegistries.\$1.get(")
 	}
+	replacements.regex(current.parsed >= "1.21.5") {
+		replace("\\b$travelers\\.moveTo\\(" to "\$1.snapTo(", "\\b$travelers\\.snapTo\\(" to "\$1.moveTo(")
+	}
+	// Reading NBT returns an Optional since 1.21.5. Only keys in quotes or in our constants, so other classes keep their getters.
+	val key = "(\"[^\"]*\"(?: \\+ range\\.step)?|prefix \\+ \"[^\"]*\"|TAG|KEY|VERSION|i|name|type\\.id\\(\\)|data\\[i\\] >> TYPE_SHIFT & 0xFF)"
+	val uuid = "net.minecraft.core.UUIDUtil.CODEC"
+	fun getter(old: String, new: String, fallback: String) = replacements.regex(current.parsed >= "1.21.5") {
+		val end = if (fallback.isEmpty()) "" else ", $fallback"
+		replace("\\.$old\\($key\\)" to ".$new(\$1$end)", "\\.$new\\($key" + Regex.escape(end) + "\\)" to ".$old(\$1)")
+	}
+	getter("getString", "getStringOr", "\"\"")
+	getter("getInt", "getIntOr", "0")
+	getter("getBoolean", "getBooleanOr", "false")
+	getter("getByte", "getByteOr", "(byte) 0")
+	getter("getCompound", "getCompoundOrEmpty", "")
+	getter("getUUID", "read", "$uuid).orElseThrow(")
+	getter("hasUUID", "read", "$uuid).isPresent(")
+	replacements.regex(current.parsed >= "1.21.5") {
+		replace("\\.getLong\\((\"[^\"]*\"|prefix \\+ \"[^\"]*\")\\)" to ".getLongOr(\$1, 0)", "\\.getLongOr\\(([^,()]*), 0\\)" to ".getLong(\$1)")
+		replace("\\.getIntArray\\((\"[^\"]*\")\\)" to ".getIntArray(\$1).orElseGet(() -> new int[0])", "\\.getIntArray\\((\"[^\"]*\")\\)\\.orElseGet\\(\\(\\) -> new int\\[0\\]\\)" to ".getIntArray(\$1)")
+		replace("\\.getLongArray\\((\"[^\"]*\")\\)" to ".getLongArray(\$1).orElseGet(() -> new long[0])", "\\.getLongArray\\((\"[^\"]*\")\\)\\.orElseGet\\(\\(\\) -> new long\\[0\\]\\)" to ".getLongArray(\$1)")
+		replace("\\.getList\\((\"[^\"]*\"), (Tag\\.\\w+|\\d+)\\)" to ".getListOrEmpty(\$1/*\$2*/)", "\\.getListOrEmpty\\((\"[^\"]*\")/\\*(Tag\\.\\w+|\\d+)\\*/\\)" to ".getList(\$1, \$2)")
+		replace("\\.putUUID\\((\"[^\"]*\"), " to ".store(\$1, $uuid, ", "\\.store\\((\"[^\"]*\"), net\\.minecraft\\.core\\.UUIDUtil\\.CODEC, " to ".putUUID(\$1, ")
+	}
 	replacements.string((loader == "forge" && current.parsed < "1.19.2") || loader == "neoforge") {
 		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
 	}

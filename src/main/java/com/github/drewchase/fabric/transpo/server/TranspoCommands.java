@@ -49,8 +49,8 @@ public class TranspoCommands {
                         networks.all().forEach(network -> {
                             response.append(
                                     Component.literal("%s: ".formatted(network.getId().toString()))
-                                            .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, network.getId().toString()))
-                                                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to copy"))))
+                                            .withStyle(s -> s.withClickEvent(/*? if >=1.21.5 {*//*new ClickEvent.CopyToClipboard(network.getId().toString())*//*?} else {*/new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, network.getId().toString())/*?}*/)
+                                                    .withHoverEvent(/*? if >=1.21.5 {*//*new HoverEvent.ShowText(Component.literal("Click to copy"))*//*?} else {*/new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to copy"))/*?}*/))
                                             .withStyle(ChatFormatting.GOLD)
                                             .append(Component.literal(network.getName())
                                                     .withStyle(ChatFormatting.GREEN)).append("\n"));

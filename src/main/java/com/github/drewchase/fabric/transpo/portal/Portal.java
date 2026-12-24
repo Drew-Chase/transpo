@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.portal;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -184,7 +185,7 @@ public final class Portal {
         setTimes(tag.contains("delay") ? tag.getInt("delay") : DEFAULT_DELAY, tag.contains("cooldown") ? tag.getInt("cooldown") : DEFAULT_COOLDOWN);
         blocked.clear();
         for (Tag element : tag.getList("blocked", Tag.TAG_STRING)) {
-            ResourceLocation type = ResourceLocation.tryParse(element.getAsString());
+            ResourceLocation type = ResourceLocation.tryParse(Vanilla.text(element));
             if (type != null) blocked.add(type);
         }
         access = Access.load(tag.getCompound("access"));

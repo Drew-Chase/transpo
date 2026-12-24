@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 //? if >=1.21
 /*import com.mojang.blaze3d.vertex.MeshData;*/
+//? if <1.21.5
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -112,6 +113,7 @@ public final class PumpAreaRenderer {
         Direction previewFacing = preview == null ? null : Direction.orderedByNearest(client.player)[0];
         long time = level.getGameTime();
 
+        //? if <1.21.5 {
         //? if >=1.21.2 {
         /*RenderSystem.setShader(net.minecraft.client.renderer.CoreShaders.POSITION_COLOR);
         *///?} else
@@ -123,9 +125,11 @@ public final class PumpAreaRenderer {
         RenderSystem.disableCull();
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(-1F, -4F);
+        //?}
         for (int pass = 0; pass < 2; pass++) {
             boolean hidden = pass == 0;
             float alpha = hidden ? HIDDEN_ALPHA : 1F;
+            //? if <1.21.5
             RenderSystem.depthFunc(hidden ? GL11.GL_GREATER : GL11.GL_LEQUAL);
             //? if >=1.21 {
             /*BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -143,6 +147,9 @@ public final class PumpAreaRenderer {
             if (preview != null) draw(buffer, pose, camera, preview, previewPos, previewFacing, 1F, alpha * PREVIEW_ALPHA, time, delta);
             //? if >=1.21 {
             /*MeshData mesh = buffer.build();
+            //? if >=1.21.5 {
+            /^if (mesh != null) AreaPipeline.draw(mesh, hidden);
+            ^///?} else
             if (mesh != null) BufferUploader.drawWithShader(mesh);
             *///?} elif >=1.19 {
             BufferUploader.drawWithShader(buffer.end());
@@ -151,12 +158,14 @@ public final class PumpAreaRenderer {
             BufferUploader.end(buffer);
             *///?}
         }
+        //? if <1.21.5 {
         RenderSystem.polygonOffset(0F, 0F);
         RenderSystem.disablePolygonOffset();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+        //?}
     }
 
     /** Opens the area of the pump being looked at, closes the others, and forgets pumps that are gone. */

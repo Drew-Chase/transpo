@@ -20,7 +20,7 @@ import java.util.List;
 /** Items that 1.20.1 saved in our own data, read by this version. */
 final class SavedItemTests extends TestRig {
     private static CompoundTag tag(String text) throws Exception {
-        return TagParser.parseTag(text);
+        return TagParser./*? if >=1.21.5 {*//*parseCompoundFully*//*?} else {*/parseTag/*?}*/(text);
     }
 
     private static final BlockPos CHEST = new BlockPos(200, -55, 200);

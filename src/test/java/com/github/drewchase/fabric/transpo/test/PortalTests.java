@@ -128,5 +128,5 @@ public class PortalTests extends TestRig {
         at(130, () -> server.getPlayerList().remove(sp[0]));
     }
     /** Players only touch blocks when their client moves them. */
-    static void drive(ServerPlayer p) { p.tickCount = Math.max(p.tickCount, 50); var l = p.level(); for (var q : BlockPos.betweenClosed(com.github.drewchase.fabric.transpo.compat.Vanilla.blockAt(new Vec3(p.getBoundingBox().minX, p.getBoundingBox().minY, p.getBoundingBox().minZ)), com.github.drewchase.fabric.transpo.compat.Vanilla.blockAt(new Vec3(p.getBoundingBox().maxX, p.getBoundingBox().maxY, p.getBoundingBox().maxZ)))) { var s = l.getBlockState(q); if (!s.isAir()) s.entityInside(l, q.immutable(), p); } }
+    static void drive(ServerPlayer p) { p.tickCount = Math.max(p.tickCount, 50); var l = p.level(); for (var q : BlockPos.betweenClosed(com.github.drewchase.fabric.transpo.compat.Vanilla.blockAt(new Vec3(p.getBoundingBox().minX, p.getBoundingBox().minY, p.getBoundingBox().minZ)), com.github.drewchase.fabric.transpo.compat.Vanilla.blockAt(new Vec3(p.getBoundingBox().maxX, p.getBoundingBox().maxY, p.getBoundingBox().maxZ)))) { var s = l.getBlockState(q); if (!s.isAir()) Game.inside(s, l, q.immutable(), p); } }
 }

@@ -133,7 +133,7 @@ public class Network {
     }
 
     public static @Nullable Network load(CompoundTag tag) {
-        if (!tag.hasUUID("id") || !tag.contains("name", Tag.TAG_STRING) || !tag.hasUUID("owner")) return null;
+        if (!tag.hasUUID("id") || tag.getString("name").isEmpty() || !tag.hasUUID("owner")) return null;
         ResourceLocation iconId = ResourceLocation.tryParse(tag.getString("icon"));
         Network network = new Network(
                 tag.getUUID("id"),

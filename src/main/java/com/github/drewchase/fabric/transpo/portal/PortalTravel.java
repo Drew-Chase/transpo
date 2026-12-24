@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.portal;
 
+import com.github.drewchase.fabric.transpo.compat.ChunkTicket;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.network.Packets;
@@ -15,14 +16,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
@@ -51,7 +50,7 @@ public final class PortalTravel {
     public static final TagKey<EntityType<?>> BLOCKED = TagKey.create(Registries.ENTITY_TYPE, Transpo.id("portal_blocked"));
 
     /** Loads the other end and lets whatever arrives walk away from it. */
-    private static final TicketType<BlockPos> TICKET = TicketType.create("transpo_portal", Vec3i::compareTo, 100);
+    private static final ChunkTicket TICKET = new ChunkTicket("transpo_portal", 100);
     private static final int TICKET_RADIUS = 3;
     /** Items on the ground check their surroundings only every fourth tick. */
     private static final int FORGET_TICKS = 10;
@@ -190,7 +189,7 @@ public final class PortalTravel {
 
     private static void load(Route route) {
         BlockPos center = Vanilla.blockAt(route.to.shape().center());
-        route.destination.getChunkSource().addRegionTicket(TICKET, new ChunkPos(center), TICKET_RADIUS, center);
+        TICKET.load(route.destination, new ChunkPos(center), TICKET_RADIUS);
     }
 
     private Result travel(Portal from, Entity root, Route route) {

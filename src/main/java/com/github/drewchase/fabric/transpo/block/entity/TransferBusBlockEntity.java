@@ -84,6 +84,17 @@ public class TransferBusBlockEntity extends ModBlockEntity {
         return (List<Cargo<R>>) (List<?>) held;
     }
 
+    /** Takes everything from the bus that was here before. */
+    public void takeOver(TransferBusBlockEntity old) {
+        ends = old.ends;
+        held.addAll(old.held);
+        unreadable.addAll(old.unreadable);
+        old.held.clear();
+        old.unreadable.clear();
+        setChanged();
+        if (level instanceof ServerLevel server && !held.isEmpty()) BusSystem.loaded(server, this);
+    }
+
     public void heldChanged() {
         if (level != null) level.blockEntityChanged(worldPosition);
     }

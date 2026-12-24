@@ -100,7 +100,7 @@ public class FilterMeshItem extends ModItem {
     public static List<Item> items(ItemStack stack) {
         List<Item> items = new ArrayList<>();
         for (Tag element : StackData.custom(stack).getList("Items", Tag.TAG_STRING)) {
-            Item item = SavedItems.item(element.getAsString());
+            Item item = SavedItems.item(Vanilla.text(element));
             if (item != Items.AIR) items.add(item);
         }
         return items;

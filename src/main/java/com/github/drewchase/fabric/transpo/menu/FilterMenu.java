@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.minecraft.world.InteractionHand;
@@ -59,7 +60,7 @@ public class FilterMenu extends AbstractContainerMenu {
     }
 
     private boolean holdsMesh(Slot slot) {
-        return hand == InteractionHand.MAIN_HAND && slot.container == inventory && slot.getContainerSlot() == inventory.selected;
+        return hand == InteractionHand.MAIN_HAND && slot.container == inventory && slot.getContainerSlot() == Vanilla.selected(inventory);
     }
 
     @Override
@@ -71,7 +72,7 @@ public class FilterMenu extends AbstractContainerMenu {
             return;
         }
         if (slot >= 0 && slot < slots.size() && holdsMesh(slots.get(slot))) return;
-        if (type == ClickType.SWAP && button == (hand == InteractionHand.MAIN_HAND ? inventory.selected : Inventory.SLOT_OFFHAND)) return;
+        if (type == ClickType.SWAP && button == (hand == InteractionHand.MAIN_HAND ? Vanilla.selected(inventory) : Inventory.SLOT_OFFHAND)) return;
         super.clicked(slot, button, type, player);
     }
 

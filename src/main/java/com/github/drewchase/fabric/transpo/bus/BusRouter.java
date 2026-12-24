@@ -400,7 +400,8 @@ public final class BusRouter extends ModSavedData {
         if (tag.getInt("DataVersion") != DATA_VERSION) return;
         CompoundTag revisions = tag.getCompound("revisions");
         for (Map.Entry<ResourceKey<Level>, BusGraph> entry : graphs.entrySet()) {
-            if (revisions.getInt(entry.getKey().location().toString()) != entry.getValue().revision()) return;
+            String name = entry.getKey().location().toString();
+            if (revisions.getInt(name) != entry.getValue().revision()) return;
         }
         for (Tag element : tag.getList("plans", Tag.TAG_COMPOUND)) loadPlan((CompoundTag) element);
     }

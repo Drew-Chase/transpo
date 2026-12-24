@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.ChunkTicket;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
@@ -18,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -35,7 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class TransferEngine<R> {
-    private static final TicketType<ChunkPos> TICKET = TicketType.create("transpo_transfer", Comparator.comparingLong(ChunkPos::toLong), 100);
+    private static final ChunkTicket TICKET = new ChunkTicket("transpo_transfer", 100);
     private static final int TICKET_REFRESH = 20;
     private static final int MAX_IDLE_DELAY = 20;
     private static final int MAX_INSTANT_IDLE_DELAY = 5;
@@ -465,8 +465,7 @@ public final class TransferEngine<R> {
     }
 
     private static void ticket(ServerLevel level, int x, int z) {
-        ChunkPos chunk = new ChunkPos(x, z);
-        level.getChunkSource().addRegionTicket(TICKET, chunk, 0, chunk);
+        TICKET.load(level, new ChunkPos(x, z), 0);
     }
 
     private void send(Face source, Cargo<R> cargo, int delay) {

@@ -59,7 +59,7 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
     }
 
     @Override
-    public void render(TransferBusBlockEntity bus, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    public void render(TransferBusBlockEntity bus, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay/*? if >=1.21.5 {*//*, net.minecraft.world.phys.Vec3 camera*//*?}*/) {
         BlockState state = bus.getBlockState();
         if (bus.getLevel() == null || !(state.getBlock() instanceof TransferBusBlock)) return;
         VertexConsumer consumer = null;

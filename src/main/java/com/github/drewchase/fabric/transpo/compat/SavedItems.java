@@ -116,7 +116,7 @@ public final class SavedItems {
         if (id == null) return Items.AIR;
         if (BuiltInRegistries.ITEM.containsKey(id)) return BuiltInRegistries.ITEM.get(id);
         Tag renamed = DataFixers.getDataFixer().update(References.ITEM_NAME, new Dynamic<Tag>(NbtOps.INSTANCE, StringTag.valueOf(id.toString())), FIRST, current()).getValue();
-        id = ResourceLocation.tryParse(renamed.getAsString());
+        id = ResourceLocation.tryParse(Vanilla.text(renamed));
         return id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
     }
 }

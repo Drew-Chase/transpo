@@ -34,7 +34,7 @@ import org.gradle.work.DisableCachingByDefault;
 @DisableCachingByDefault(because = "Starts a server")
 public abstract class ServerTest extends DefaultTask {
 	/** What the game logs about recipes, tags and other data of ours that it cannot load. */
-	private static final Pattern OUR_DATA = Pattern.compile("(ERROR|WARN)[^\\]]*\\].*(\\btranspo:|\\(from transpo)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern OUR_DATA = Pattern.compile("(ERROR|WARN)[^\\]]*\\].*(\\btranspo:|\\(from transpo|\\btranspo_|Error (loading|saving) saved data)", Pattern.CASE_INSENSITIVE);
 
 	private static final Pattern RESULT = Pattern.compile("RIG DONE passed=(\\d+) failed=(\\d+)");
 	private static final int TIMEOUT_MINUTES = 6;

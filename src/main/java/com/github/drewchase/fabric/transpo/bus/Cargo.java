@@ -1,10 +1,10 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +56,7 @@ public final class Cargo<R> {
         tag.putByte("side", (byte) side.get3DDataValue());
         if (target != null) tag.put("target", target.save());
         ListTag networks = new ListTag();
-        for (UUID network : path.networks()) networks.add(NbtUtils.createUUID(network));
+        for (UUID network : path.networks()) networks.add(Vanilla.tag(network));
         ListTag controllers = new ListTag();
         for (RouteNode.Hop hop : path.controllers()) {
             CompoundTag controller = Face.savePos(hop.controller());
@@ -72,7 +72,7 @@ public final class Cargo<R> {
         R resource = kind.load(tag.getCompound("resource"));
         if (resource == null) return null;
         List<UUID> networks = new ArrayList<>();
-        for (Tag network : tag.getList("networks", Tag.TAG_INT_ARRAY)) networks.add(NbtUtils.loadUUID(network));
+        for (Tag network : tag.getList("networks", Tag.TAG_INT_ARRAY)) networks.add(Vanilla.uuid(network));
         List<RouteNode.Hop> controllers = new ArrayList<>();
         for (Tag element : tag.getList("controllers", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;

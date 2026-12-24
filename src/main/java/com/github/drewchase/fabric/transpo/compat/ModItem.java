@@ -21,10 +21,20 @@ public class ModItem extends Item {
     /*public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
     }
 
+    //? if >=1.21.5 {
+    /^@Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
+        List<Component> lines = new java.util.ArrayList<>();
+        appendHoverText(stack, (Level) null, lines, flag);
+        lines.forEach(tooltip);
+    }
+    ^///?} else {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         appendHoverText(stack, (Level) null, tooltip, flag);
     }
+    //?}
     *///?}
 }

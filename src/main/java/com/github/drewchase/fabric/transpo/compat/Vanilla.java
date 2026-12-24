@@ -1,5 +1,8 @@
 package com.github.drewchase.fabric.transpo.compat;
 
+import java.util.UUID;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.nbt.Tag;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.Component;
@@ -44,6 +47,30 @@ public final class Vanilla {
     /** The name of an item, without what a stack of it adds. */
     public static Component name(Item item) {
         return item./*? if >=1.21.2 {*//*getName*//*?} else {*/getDescription/*?}*/();
+    }
+
+    /** The value of a text in NBT. */
+    public static String text(Tag tag) {
+        return tag./*? if >=1.21.5 {*//*asString().orElse("")*//*?} else {*/getAsString()/*?}*/;
+    }
+
+    /** The slot in the hotbar that the player has selected. */
+    public static int selected(Inventory inventory) {
+        return inventory./*? if >=1.21.5 {*//*getSelectedSlot()*//*?} else {*/selected/*?}*/;
+    }
+
+    public static Tag tag(UUID id) {
+        //? if >=1.21.5 {
+        /*return new net.minecraft.nbt.IntArrayTag(net.minecraft.core.UUIDUtil.uuidToIntArray(id));
+        *///?} else
+        return net.minecraft.nbt.NbtUtils.createUUID(id);
+    }
+
+    public static UUID uuid(Tag tag) {
+        //? if >=1.21.5 {
+        /*return net.minecraft.core.UUIDUtil.uuidFromIntArray(tag.asIntArray().orElseThrow());
+        *///?} else
+        return net.minecraft.nbt.NbtUtils.loadUUID(tag);
     }
 
     public static BlockPos blockAt(Vec3 point) {

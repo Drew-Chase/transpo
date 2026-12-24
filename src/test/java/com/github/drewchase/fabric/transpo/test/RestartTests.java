@@ -7,10 +7,17 @@ import net.minecraft.core.*;
 import java.nio.file.*;
 public class RestartTests extends TestRig {
     static String total() { var ix = BatteryIndex.get(server); long sum = 0; for (GlobalPos p : ix.positions()) if (ix.network(p) == null) sum += ix.energy(p); for (var n : ix.networks()) sum += ix.pool(n).getAmount(); return ix.positions().size() + " " + ix.networks().size() + " " + sum; }
+    /** Every bus with its tier, sides and order. */
+    static String buses() {
+        var lines = new java.util.TreeSet<String>();
+        for (var level : server.getAllLevels()) { BusGraph graph = BusSystem.get(server).graph(level); for (long pos : graph.positions()) lines.add(level.dimension().location() + " " + pos + " " + graph.node(pos)); }
+        return lines.size() + " " + String.join(",", lines).hashCode();
+    }
     static long start, sum; static int n;
     static void build() throws Exception {
         check("restart keeps history and names", NodeTests.snapshot().equals(Files.readString(Path.of("expect_history.txt"))) && NodeTests.snapshot().startsWith("Far away "), NodeTests.snapshot().length() + " " + Files.readString(Path.of("expect_history.txt")).length());
         check("restart keeps batteries", total().equals(Files.readString(Path.of("expect.txt"))), total() + " vs " + Files.readString(Path.of("expect.txt")));
+        check("restart keeps buses", buses().equals(Files.readString(Path.of("expect_buses.txt"))) && !buses().startsWith("0 "), buses() + " vs " + Files.readString(Path.of("expect_buses.txt")));
         SavedItemTests.checkChest();
         PortalTests.again();
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);

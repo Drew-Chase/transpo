@@ -36,7 +36,7 @@ public class NetworkControllerRenderer implements BlockEntityRenderer<NetworkCon
 
     @Override
     public void render(NetworkControllerBlockEntity blockEntity, float partialTick, PoseStack poseStack,
-                       MultiBufferSource buffers, int packedLight, int packedOverlay) {
+                       MultiBufferSource buffers, int packedLight, int packedOverlay/*? if >=1.21.5 {*//*, net.minecraft.world.phys.Vec3 camera*//*?}*/) {
         ItemStack stack = blockEntity.getDisplayedItem();
         Level level = blockEntity.getLevel();
         if (stack.isEmpty() || level == null) {
