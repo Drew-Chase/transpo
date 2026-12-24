@@ -77,6 +77,20 @@ final class GameFiles {
 		return false;
 	}
 
+	/** Like {@link #await}, but only waits a while longer once the log says that the game is done. False if it was still running then. */
+	static boolean await(Process process, int minutes, Path log, String done) throws InterruptedException, IOException {
+		long end = System.nanoTime() + TimeUnit.MINUTES.toNanos(minutes);
+		try {
+			while (System.nanoTime() < end) {
+				if (process.waitFor(2, TimeUnit.SECONDS)) return true;
+				if (Files.readString(log).contains(done)) return process.waitFor(30, TimeUnit.SECONDS);
+			}
+		} finally {
+			await(process, 0);
+		}
+		return false;
+	}
+
 	static void delete(Path path) throws IOException {
 		if (!Files.exists(path)) return;
 		Files.walkFileTree(path, new SimpleFileVisitor<>() {

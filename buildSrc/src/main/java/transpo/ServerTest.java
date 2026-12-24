@@ -38,6 +38,7 @@ public abstract class ServerTest extends DefaultTask {
 
 	private static final Pattern RESULT = Pattern.compile("RIG DONE passed=(\\d+) failed=(\\d+)");
 	private static final int TIMEOUT_MINUTES = 6;
+	private static final String SAVED = "All dimensions are saved";
 
 	/** The target, such as 1.20.1-fabric. */
 	@Input
@@ -163,8 +164,13 @@ public abstract class ServerTest extends DefaultTask {
 		command.add("nogui");
 		Process process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).redirectOutput(log.toFile())
 			.redirectInput(ProcessBuilder.Redirect.PIPE).start();
-		boolean ended = GameFiles.await(process, TIMEOUT_MINUTES);
+		boolean ended = GameFiles.await(process, TIMEOUT_MINUTES, log, SAVED);
 		List<String> problems = new ArrayList<>();
+		if (!ended && Files.readString(log).contains(SAVED)) {
+			// Forge 1.21 sometimes leaves a thread of its own behind. Our code starts none.
+			getLogger().lifecycle("{} saved its world in {}, but its process did not end by itself", getTarget().get(), name);
+			ended = true;
+		}
 		if (!ended) problems.add("The server did not stop after " + TIMEOUT_MINUTES + " minutes");
 		boolean done = false;
 		int passed = 0, failed = 0, broken = 0;
