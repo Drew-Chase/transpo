@@ -48,13 +48,10 @@ dependencies {
 	mappings(loom.officialMojangMappings())
 	modImplementation("net.fabricmc:fabric-loader:${dep("fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
-	modImplementation("maven.modrinth:owo-lib:${dep("owo")}")
 	modImplementation("teamreborn:energy:${dep("energy")}")
-	include("maven.modrinth:owo-lib:${dep("owo")}")
 	include("teamreborn:energy:${dep("energy")}")
 
 	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
-	modLocalRuntime("blue.endless:jankson:1.2.2")
 	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
 		modLocalRuntime("maven.modrinth:$name:${dep(name)}")
 }
@@ -78,6 +75,7 @@ java {
 
 tasks.jar {
 	from(rootProject.file("LICENSE")) { rename { "${it}_transpo" } }
+	from(rootProject.file("LICENSE_owo-lib"))
 }
 
 // The tests are a mod of their own, so they run next to the real jar on a real server.

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client;
 
+import com.github.drewchase.fabric.transpo.platform.PacketTransport;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
 import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
@@ -43,6 +44,7 @@ public class TranspoClient implements ClientModInitializer {
         MenuScreens.register(TranspoRegistries.FILTER_MENU, FilterScreen::new);
         MenuScreens.register(TranspoRegistries.PUMP_MENU, PumpScreen::new);
         MenuScreens.register(TranspoRegistries.VOID_GENERATOR_MENU, VoidGeneratorScreen::new);
+        PacketTransport.Client.register();
         ControllerClientNetworking.register();
         BusClientNetworking.register();
         ConversionHologram.register();

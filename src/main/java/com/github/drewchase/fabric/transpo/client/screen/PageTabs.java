@@ -1,10 +1,10 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen.Page;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.util.UISounds;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -41,7 +41,7 @@ final class PageTabs extends BaseComponent {
     }
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         int left = x;
         for (Page page : Page.values()) {
             int i = page.ordinal();

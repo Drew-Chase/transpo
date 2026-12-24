@@ -1,12 +1,16 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
-import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.NetworkDialog;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
-import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.Channel;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
@@ -17,23 +21,18 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMemb
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRates;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestList;
-import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
+import com.github.drewchase.fabric.transpo.network.NodePackets;
+import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseUIModelHandledScreen;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.Positioning;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -49,7 +48,7 @@ import java.util.UUID;
 
 /** What the network screens share: the networks the server sent, what is linked and selected, and dialogs. */
 @Environment(EnvType.CLIENT)
-public abstract class NetworkScreen<M extends NetworkControllerMenu> extends BaseUIModelHandledScreen<FlowLayout, M> {
+public abstract class NetworkScreen<M extends NetworkControllerMenu> extends PanelScreen<M> {
     private static final int TABS_X = 6;
 
     protected final Map<UUID, NetworkEntry> networks = new HashMap<>();
@@ -57,7 +56,6 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     protected final Map<UUID, NetworkRate> batteries = new HashMap<>();
     protected final Map<TransferType, ChannelState> channels = new EnumMap<>(TransferType.class);
     protected @Nullable UUID selected;
-    private final DialogStack dialogs = new DialogStack();
     private boolean loaded;
     private Page page = Page.NETWORKS;
     private FlowLayout root;
@@ -67,8 +65,8 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     private StatisticsPage statistics;
     private @Nullable Watch watched;
 
-    protected NetworkScreen(M menu, Inventory inventory, Component title, String model, int width, int height) {
-        super(menu, inventory, title, FlowLayout.class, Transpo.id(model));
+    protected NetworkScreen(M menu, Inventory inventory, Component title, int width, int height) {
+        super(menu, inventory, title);
         imageWidth = width;
         imageHeight = height;
     }
@@ -76,7 +74,6 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     @Override
     protected void init() {
         super.init();
-        dialogs.resize(width, height);
         // The panel is centered, and the tabs sit on its top edge.
         tabs.positioning(Positioning.absolute((width - imageWidth) / 2 + TABS_X, (height - imageHeight) / 2 - PageTabs.HEIGHT + 3));
         send(new RequestList());
@@ -85,16 +82,17 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     @Override
     protected void build(FlowLayout root) {
         this.root = root;
-        buildPanel(root);
-        panel = root.childById(StackLayout.class, "panel");
+        panel = new StackLayout(Sizing.fixed(imageWidth), Sizing.fixed(imageHeight));
+        root.child(panel);
+        buildPanel(panel);
         nodes = new NodesPage(this, imageWidth, imageHeight);
         statistics = new StatisticsPage(this, imageWidth, imageHeight);
         tabs = new PageTabs(this::show, types().contains(TransferType.ENTITY));
         root.child(tabs);
     }
 
-    /** Fills the component with the ID {@code panel}, which is what the Networks tab shows. */
-    protected abstract void buildPanel(FlowLayout root);
+    /** Fills the panel, which is what the Networks tab shows. */
+    protected abstract void buildPanel(StackLayout panel);
 
     private StackLayout content(Page page) {
         return switch (page) {
@@ -239,7 +237,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
     }
 
     public <R extends Record> void send(R packet) {
-        ControllerNetworking.CHANNEL.clientHandle().send(packet);
+        Packets.sendToServer(packet);
     }
 
     protected void send(TransferType type, ControllerMode mode) {
@@ -252,65 +250,6 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Bas
 
     private void press(int button) {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
-    }
-
-    public void open(ControllerDialog dialog) {
-        dialogs.open(dialog);
-    }
-
-    public void closeDialog() {
-        dialogs.close();
-    }
-
-    @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        boolean covered = !dialogs.isEmpty();
-        super.render(context, covered ? -1 : mouseX, covered ? -1 : mouseY, delta);
-        dialogs.render(context, mouseX, mouseY, delta);
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-    }
-
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (dialogs.keyPressed(keyCode, scanCode, modifiers)) return true;
-        boolean typing = uiAdapter.rootComponent.focusHandler().focused() instanceof TextBoxComponent;
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE || !typing) return super.keyPressed(keyCode, scanCode, modifiers);
-        uiAdapter.keyPressed(keyCode, scanCode, modifiers);
-        return true;
-    }
-
-    @Override
-    public boolean charTyped(char character, int modifiers) {
-        return dialogs.charTyped(character, modifiers) || super.charTyped(character, modifiers);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return dialogs.mouseClicked(mouseX, mouseY, button) || super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return dialogs.mouseReleased(mouseX, mouseY, button) || super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        return dialogs.mouseDragged(mouseX, mouseY, button, deltaX, deltaY) || super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-        return dialogs.mouseScrolled(mouseX, mouseY, amount) || super.mouseScrolled(mouseX, mouseY, amount);
-    }
-
-    @Override
-    public void removed() {
-        dialogs.dispose();
-        super.removed();
     }
 
     public enum Page {

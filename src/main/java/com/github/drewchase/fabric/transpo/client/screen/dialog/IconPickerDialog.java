@@ -5,9 +5,9 @@ import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.SearchBox;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.util.UISounds;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
@@ -102,7 +102,7 @@ public final class IconPickerDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         updateVisible();
         Widgets.textRight(context, allItems, x + 216, y + 9, Widgets.MUTED);
         Widgets.text(context, count, x + LEFT, y + 143, Widgets.MUTED);
@@ -112,7 +112,7 @@ public final class IconPickerDialog extends ControllerDialog {
             int cellX = x + LEFT + i % COLUMNS * CELL;
             int cellY = y + GRID_Y + i / COLUMNS * CELL;
             if (i == hovered) Widgets.draw(context, Widgets.SLOT_HOVER, cellX + 1, cellY + 1);
-            context.renderFakeItem(visible[i], cellX + 1, cellY + 1);
+            context.item(visible[i], cellX + 1, cellY + 1);
         }
         for (int i = 0; i < visible.length; i++) {
             if (visible[i].is(selected)) Widgets.draw(context, Widgets.SLOT_SELECTED, x + LEFT + i % COLUMNS * CELL - 1, y + GRID_Y + i / COLUMNS * CELL - 1);

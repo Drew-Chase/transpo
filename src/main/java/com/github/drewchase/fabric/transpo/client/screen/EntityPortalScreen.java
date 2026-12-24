@@ -5,6 +5,18 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.AllowedTypesDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MemberActions;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.PortalDialog;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Containers;
+import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
+import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
+import com.github.drewchase.fabric.transpo.client.ui.Insets;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
@@ -31,19 +43,6 @@ import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.container.Containers;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -98,7 +97,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     private Status status = new Status("", "", Widgets.MUTED, null);
 
     public EntityPortalScreen(EntityPortalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, "network_panel", WIDTH, HEIGHT);
+        super(menu, inventory, title, WIDTH, HEIGHT);
     }
 
     public static Component text(String key, Object... args) {
@@ -116,17 +115,16 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     }
 
     @Override
-    protected void buildPanel(FlowLayout root) {
-        panel = root.childById(StackLayout.class, "panel");
-        panel.sizing(Sizing.fixed(WIDTH), Sizing.fixed(HEIGHT));
+    protected void buildPanel(StackLayout panel) {
+        this.panel = panel;
         panel.child(new Backdrop());
         detail = new NetworkDetailComponent(0, 26).noSelection(text("no_selection"));
         panel.child(detail);
         panel.child(new AllowedToggle());
         colorButton = button(Component.empty(), 148, 4, 18, 18, () -> open(new PortalDialog(this)));
-        colorButton.renderer((context, button, delta) -> {
-            ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
-            PortalDialog.swatch(context, color(), button.getX() + 4, button.getY() + 4, 10);
+        colorButton.renderer((context, button) -> {
+            ButtonComponent.Renderer.VANILLA.draw(context, button);
+            PortalDialog.swatch(context, color(), button.x() + 4, button.y() + 4, 10);
         });
         colorButton.tooltip(text("settings"));
         panel.child(colorButton);
@@ -158,7 +156,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         state.gap(5).padding(Insets.top(22));
         state.child(Components.item(NetworkText.icon(TransferType.ENTITY)));
         state.child(Components.label(text("empty.title")).shadow(true));
-        state.child(Components.label(text("empty.subtitle")).color(Color.ofRgb(Widgets.LIGHT)).shadow(true).maxWidth(140).horizontalTextAlignment(HorizontalAlignment.CENTER));
+        state.child(Components.label(text("empty.subtitle")).color(Widgets.LIGHT).shadow(true).maxWidth(140).horizontalTextAlignment(HorizontalAlignment.CENTER));
         ButtonComponent create = Components.button(text("dialog.create"), pressed -> create());
         create.sizing(Sizing.fixed(96), Sizing.fixed(18));
         return state.child(create);
@@ -365,7 +363,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         }
 
         @Override
-        public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas context, int mouseX, int mouseY) {
             context.blit(BACKGROUND, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
             boolean named = state != null && !state.name().isEmpty();
             Widgets.text(context, Widgets.fit(named ? state.name() : title.getString(), 110), x + 8, y + 9, Widgets.TEXT);
@@ -386,18 +384,18 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
             Widgets.text(context, text("allowed"), x + 8, y + 49, Widgets.MUTED);
         }
 
-        private void drawEnergy(OwoUIDrawContext context, PortalState state) {
+        private void drawEnergy(Canvas context, PortalState state) {
             PowerState power = state.power();
             boolean low = power.stored() < Math.max(1, state.cost());
             Widgets.draw(context, low ? Widgets.BOLT_LOW : Widgets.BOLT, x + 172, y + 10);
             int filled = (int) Math.round((double) Math.min(power.stored(), power.capacity()) / Math.max(1, power.capacity()) * Widgets.ENERGY_FILL.width());
             Widgets.drawPart(context, Widgets.ENERGY_FILL, x + BAR_X + 1, y + BAR_Y + 1, power.stored() > 0 ? Math.max(1, filled) : 0);
             String amount = EnergyTransferKind.energy(power.stored()).replace(" E", "") + " / " + EnergyTransferKind.energy(power.capacity());
-            context.drawCenteredString(Widgets.font(), amount, x + BAR_X + BAR_WIDTH / 2, y + BAR_Y + 3, Widgets.WHITE);
+            context.drawCenteredString(Widgets.font(), Component.literal(amount), x + BAR_X + BAR_WIDTH / 2, y + BAR_Y + 3, Widgets.WHITE);
         }
 
         @Override
-        public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void drawTooltip(Canvas context, int mouseX, int mouseY) {
             if (state == null || mouseX < x + BAR_X - 10 || mouseX >= x + BAR_X + BAR_WIDTH || mouseY < y + BAR_Y || mouseY >= y + BAR_Y + BAR_HEIGHT) return;
             PowerState power = state.power();
             List<Component> lines = new ArrayList<>();
@@ -411,7 +409,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
             if (power.module()) lines.add(gray(text("energy.input", PortalEnergy.MAX_INPUT)));
             if (power.network() == NetworkState.READY) lines.add(power.networkName().isEmpty() ? gray(text("power.ready.private")) : gray(text("power.ready", power.networkName())));
             else if (power.network() != NetworkState.NONE) lines.add(text("power." + power.network().name().toLowerCase(Locale.ROOT)).copy().withStyle(ChatFormatting.RED));
-            context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+            context.tooltip(Widgets.font(), lines, mouseX, mouseY);
         }
 
         private static Component gray(Component text) {
@@ -429,7 +427,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         }
 
         @Override
-        public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas context, int mouseX, int mouseY) {
             for (Allowed option : Allowed.values()) {
                 int left = x + option.ordinal() * SEGMENT_STEP;
                 boolean active = state != null && state.allowed() == option;
@@ -444,10 +442,8 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
             }
         }
 
-        private int face(OwoUIDrawContext context, ResourceLocation texture, int textureHeight, int x, boolean active) {
-            if (!active) context.setColor(0.7F, 0.7F, 0.7F, 1);
-            context.blit(texture, x, y + 4, 8, 8, FACE, FACE, 64, textureHeight);
-            context.setColor(1, 1, 1, 1);
+        private int face(Canvas context, ResourceLocation texture, int textureHeight, int x, boolean active) {
+            context.blitTinted(texture, x, y + 4, 8, 8, FACE, FACE, 64, textureHeight, active ? 0xFFFFFF : 0xB3B3B3);
             return x + FACE + 1;
         }
 
@@ -462,8 +458,8 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         }
 
         @Override
-        public boolean canFocus(FocusSource source) {
-            return source == FocusSource.MOUSE_CLICK;
+        public boolean canFocus() {
+            return true;
         }
     }
 }

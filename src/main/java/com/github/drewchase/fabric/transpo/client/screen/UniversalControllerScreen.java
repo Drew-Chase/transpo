@@ -2,6 +2,19 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Containers;
+import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
+import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
+import com.github.drewchase.fabric.transpo.client.ui.Insets;
+import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
@@ -9,20 +22,6 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.container.Containers;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -62,7 +61,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
     private String footer = "";
 
     public UniversalControllerScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, "network_panel", WIDTH, HEIGHT);
+        super(menu, inventory, title, WIDTH, HEIGHT);
     }
 
     @Override
@@ -71,9 +70,8 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
     }
 
     @Override
-    protected void buildPanel(FlowLayout root) {
-        panel = root.childById(StackLayout.class, "panel");
-        panel.sizing(Sizing.fixed(WIDTH), Sizing.fixed(HEIGHT));
+    protected void buildPanel(StackLayout panel) {
+        this.panel = panel;
         panel.child(new Backdrop());
         buildFilters();
         panel.child(new SearchBox(104, 27, 82, NetworkText.of("search.short"), value -> {
@@ -106,10 +104,10 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
                 list.only(type);
                 refresh();
             });
-            button.renderer((context, component, delta) -> {
-                ButtonComponent.Renderer.VANILLA.draw(context, component, delta);
-                if (type != null) context.renderFakeItem(NetworkText.icon(type), component.getX() + 2, component.getY() + 1);
-                if (filter == type) context.renderOutline(component.getX() - 1, component.getY() - 1, component.width() + 2, component.height() + 2, 0xFFFFFFFF);
+            button.renderer((context, component) -> {
+                ButtonComponent.Renderer.VANILLA.draw(context, component);
+                if (type != null) context.item(NetworkText.icon(type), component.x() + 2, component.y() + 1);
+                if (filter == type) context.outline(component.x() - 1, component.y() - 1, component.width() + 2, component.height() + 2, 0xFFFFFFFF);
             });
             if (type != null) button.tooltip(NetworkText.name(type));
             panel.child(button);
@@ -140,7 +138,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
         state.child(Components.item(NetworkText.icon(TransferType.ITEM)));
         state.child(Components.label(NetworkText.of("empty.scrollarea.title")).shadow(true));
         LabelComponent hint = Components.label(NetworkText.of("empty.universal"));
-        state.child(hint.color(Color.ofRgb(Widgets.LIGHT)).shadow(true).maxWidth(140).horizontalTextAlignment(HorizontalAlignment.CENTER));
+        state.child(hint.color(Widgets.LIGHT).shadow(true).maxWidth(140).horizontalTextAlignment(HorizontalAlignment.CENTER));
         ButtonComponent create = Components.button(NetworkText.of("empty.scrollarea.cta"), pressed -> create());
         create.sizing(Sizing.fixed(90), Sizing.fixed(18));
         return state.child(create);
@@ -231,7 +229,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
         }
 
         @Override
-        public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas context, int mouseX, int mouseY) {
             context.blit(BACKGROUND, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
             Widgets.text(context, title, x + 8, y + 9, Widgets.TEXT);
             Widgets.textRight(context, status, x + RIGHT, y + 9, Widgets.MUTED);
@@ -259,11 +257,11 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
         }
 
         @Override
-        public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas context, int mouseX, int mouseY) {
             ChannelState channel = channel(type);
             NetworkEntry linked = channel.linked();
             ControllerMode mode = menu.getMode(type);
-            context.renderFakeItem(NetworkText.icon(type), x + 3, y + 4);
+            context.item(NetworkText.icon(type), x + 3, y + 4);
             Widgets.text(context, NetworkText.name(type), x + TEXT_X, y + 3, Widgets.TEXT);
             String name = linked != null ? linked.name() : NetworkText.of(channel.restricted() ? "private" : "not_linked").getString();
             Widgets.text(context, Widgets.fit(name, CARD_WIDTH - TEXT_X - 4), x + TEXT_X, y + 12, linked != null ? mode.color() : Widgets.MUTED);
@@ -276,7 +274,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
             else if (channel.seconds() >= 0) Widgets.text(context, NetworkText.of("ago", NetworkText.elapsed(channel.seconds())), x + 58, y + 29, Widgets.MUTED);
         }
 
-        private void segment(OwoUIDrawContext context, ControllerMode side, ControllerMode mode, boolean active) {
+        private void segment(Canvas context, ControllerMode side, ControllerMode mode, boolean active) {
             int left = x + TOGGLE_X + side.ordinal() * TOGGLE_STEP;
             if (side == mode) Widgets.draw(context, side == ControllerMode.INPUT ? Widgets.SMALL_INPUT : Widgets.SMALL_OUTPUT, left, y + TOGGLE_Y);
             Component label = NetworkText.of(side == ControllerMode.INPUT ? "in" : "out");
@@ -298,12 +296,12 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
         }
 
         @Override
-        public boolean canFocus(FocusSource source) {
-            return source == FocusSource.MOUSE_CLICK;
+        public boolean canFocus() {
+            return true;
         }
 
         @Override
-        public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void drawTooltip(Canvas context, int mouseX, int mouseY) {
             if (!isInBoundingBox(mouseX, mouseY)) return;
             ChannelState channel = channel(type);
             NetworkEntry linked = channel.linked();
@@ -319,7 +317,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
                 if (battery != null) lines.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(battery.stored()), EnergyTransferKind.energy(battery.capacity())).withStyle(ChatFormatting.GRAY));
                 lines.add(NetworkText.of("channel.unlink").copy().withStyle(ChatFormatting.YELLOW));
             }
-            context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+            context.tooltip(Widgets.font(), lines, mouseX, mouseY);
         }
     }
 }

@@ -4,6 +4,10 @@ import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.CreateNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UpdateNetwork;
@@ -11,10 +15,6 @@ import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -112,10 +112,10 @@ public final class NetworkDialog extends ControllerDialog {
         name = addTextBox(LEFT, 36 + offset, 208, Network.MAX_NAME_LENGTH);
 
         ButtonComponent browse = addButton(Component.empty(), 198, iconY, 18, 18, () -> screen.open(new IconPickerDialog(screen, icon, this::setIcon)));
-        browse.renderer((context, button, delta) -> {
-            ButtonComponent.Renderer.VANILLA.draw(context, button, delta);
-            Sprite sprite = button.isHoveredOrFocused() ? Widgets.BROWSE_HOVER : Widgets.BROWSE;
-            Widgets.draw(context, sprite, button.getX() + 5, button.getY() + 4);
+        browse.renderer((context, button) -> {
+            ButtonComponent.Renderer.VANILLA.draw(context, button);
+            Sprite sprite = button.isHovered() ? Widgets.BROWSE_HOVER : Widgets.BROWSE;
+            Widgets.draw(context, sprite, button.x() + 5, button.y() + 4);
         });
         browse.tooltip(List.of(NetworkText.of("dialog.browse"), NetworkText.of("dialog.browse.desc").copy().withStyle(ChatFormatting.GRAY)));
 
@@ -134,7 +134,7 @@ public final class NetworkDialog extends ControllerDialog {
             setIcon(BuiltInRegistries.ITEM.byId(network.icon()));
         }
         confirm.active(false);
-        name.onChanged().subscribe(value -> confirm.active(!value.isBlank()));
+        name.onChanged(value -> confirm.active(!value.isBlank()));
     }
 
     private static boolean isDestination(NetworkScreen<?> screen) {
@@ -199,7 +199,7 @@ public final class NetworkDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         int[] labelY = {26, 60, 94, 124};
         for (int i = 0; i < labels.length; i++) Widgets.text(context, labels[i], x + LEFT, y + labelY[i] + offset, Widgets.MUTED);
         if (typed) drawTypes(context);
@@ -209,13 +209,13 @@ public final class NetworkDialog extends ControllerDialog {
             int slotX = x + LEFT + i * ICON_STEP;
             if (i == hoveredIcon) Widgets.draw(context, Widgets.SLOT_HOVER, slotX + 1, y + iconY + 1);
             if (icons[i].is(icon)) Widgets.draw(context, Widgets.SLOT_SELECTED, slotX - 1, y + iconY - 1);
-            context.renderFakeItem(icons[i], slotX + 1, y + iconY + 1);
+            context.item(icons[i], slotX + 1, y + iconY + 1);
         }
         Widgets.draw(context, Widgets.SWATCH_SELECTED, x + LEFT + color.ordinal() * COLOR_STEP - 2, y + colorY - 2);
         drawAccess(context);
     }
 
-    private void drawTypes(OwoUIDrawContext context) {
+    private void drawTypes(Canvas context) {
         Widgets.text(context, NetworkText.of("dialog.type"), x + LEFT, y + 26, Widgets.MUTED);
         for (int i = 0; i < screen.types().size(); i++) {
             TransferType option = screen.types().get(i);
@@ -228,7 +228,7 @@ public final class NetworkDialog extends ControllerDialog {
         }
     }
 
-    private void drawAccess(OwoUIDrawContext context) {
+    private void drawAccess(Canvas context) {
         Font font = Widgets.font();
         Widgets.draw(context, Widgets.ACCESS_ACTIVE, x + 9 + (isPublic ? 0 : ACCESS_STEP), y + accessY);
         context.drawCenteredString(font, publicLabel, x + 39, y + accessY + 4, isPublic ? Widgets.WHITE : Widgets.INACTIVE);

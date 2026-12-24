@@ -1,6 +1,19 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Containers;
+import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
+import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
+import com.github.drewchase.fabric.transpo.client.ui.Insets;
+import com.github.drewchase.fabric.transpo.client.ui.ItemComponent;
+import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.TextureComponent;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
@@ -8,21 +21,12 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwo
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.ItemComponent;
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.component.TextureComponent;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,6 +38,7 @@ import java.util.UUID;
 @Environment(EnvType.CLIENT)
 public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu> {
 
+    private static final ResourceLocation BACKGROUND = Transpo.id("textures/gui/item_network_controller.png");
     private static final int DISABLED = 0x66000000;
     private static final int TOGGLE_TEXT_OFFSET = 8;
     private static final int TOGGLE_SLOT_X = 208;
@@ -42,11 +47,12 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     private static final int TOGGLE_SLOT_HEIGHT = 18;
     private static final int EDIT_X = 205;
     private static final int EDIT_WIDTH = 107;
-    private static final int PANEL_COLOR = 0xC6C6C6;
+    private static final int PANEL_COLOR = 0xFFC6C6C6;
 
     private final TransferType type;
     private ControllerMode mode = ControllerMode.INPUT;
 
+    private FlowLayout modeToggle;
     private FlowLayout modeLine;
     private TextureComponent modeLineArrow;
     private LabelComponent modeLineLabel;
@@ -61,7 +67,7 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     private NetworkDetailComponent detail;
 
     public NetworkControllerScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, "item_network_controller", 320, 208);
+        super(menu, inventory, title, 320, 208);
         type = menu.types().get(0);
     }
 
@@ -71,53 +77,71 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     }
 
     @Override
-    protected void buildPanel(FlowLayout rootComponent) {
-        orderButton = new OrderButton(rootComponent.childById(ButtonComponent.class, "transfer-order"), order -> send(type, order));
-        buildInputOutputToggle(rootComponent);
-        buildNetworks(rootComponent);
-        if (menu.batteryCapacity() > 0) hideControllerOptions(rootComponent, NetworkText.of("battery.desc", EnergyTransferKind.energy(menu.batteryCapacity())));
+    protected void buildPanel(StackLayout panel) {
+        this.panel = panel;
+        panel.child(Components.texture(BACKGROUND, 0, 0, 320, 208, 320, 208));
+        detail = new NetworkDetailComponent(0, 0);
+        panel.child(detail);
+        panel.child(Components.label(title).color(Widgets.TEXT).positioning(Positioning.absolute(8, 9)));
+        orderButton = new OrderButton(button(Component.empty(), 186, 5, 18, 18, () -> {
+        }), order -> send(type, order));
+        buildInputOutputToggle();
+        buildNetworks();
+        if (menu.batteryCapacity() > 0) hideControllerOptions(NetworkText.of("battery.desc", EnergyTransferKind.energy(menu.batteryCapacity())));
         if (menu.handheld()) {
-            hideControllerOptions(rootComponent, NetworkText.of("handheld.desc." + type.id()));
+            hideControllerOptions(NetworkText.of("handheld.desc." + type.id()));
             panel.removeChild(linkButton);
             editButton.positioning(Positioning.absolute(EDIT_X, 164)).horizontalSizing(Sizing.fixed(EDIT_WIDTH));
         }
     }
 
     /** Batteries and handhelds have no direction and no transfer order. */
-    private void hideControllerOptions(FlowLayout rootComponent, Component description) {
+    private void hideControllerOptions(Component description) {
         panel.removeChild(orderButton.button());
-        panel.removeChild(rootComponent.childById(FlowLayout.class, "mode-toggle"));
+        panel.removeChild(modeToggle);
         // The panel texture includes the slot the toggle sits in.
-        panel.child(1, Components.box(Sizing.fixed(TOGGLE_SLOT_WIDTH), Sizing.fixed(TOGGLE_SLOT_HEIGHT)).fill(true).color(Color.ofRgb(PANEL_COLOR)).positioning(Positioning.absolute(TOGGLE_SLOT_X, TOGGLE_SLOT_Y)));
+        panel.child(1, Components.box(Sizing.fixed(TOGGLE_SLOT_WIDTH), Sizing.fixed(TOGGLE_SLOT_HEIGHT), PANEL_COLOR).positioning(Positioning.absolute(TOGGLE_SLOT_X, TOGGLE_SLOT_Y)));
         modeLine.removeChild(modeLineArrow);
-        modeLineLabel.text(description).color(Color.ofRgb(Widgets.MUTED));
+        modeLineLabel.text(description).color(Widgets.MUTED);
     }
 
-    private void buildNetworks(FlowLayout rootComponent) {
-        panel = rootComponent.childById(StackLayout.class, "panel");
-        emptyState = rootComponent.childById(FlowLayout.class, "empty-state");
-        rootComponent.childById(LabelComponent.class, "title").text(title);
-        if (type != TransferType.ITEM) emptyState.childById(ItemComponent.class, "empty-icon").stack(new ItemStack(type == TransferType.FLUID ? Items.WATER_BUCKET : Items.REDSTONE));
-        linkButton = rootComponent.childById(ButtonComponent.class, "link");
-        editButton = rootComponent.childById(ButtonComponent.class, "edit");
-        assert panel != null;
-        assert emptyState != null;
-        assert linkButton != null;
-        assert editButton != null;
+    private ButtonComponent button(Component text, int x, int y, int width, int height, Runnable onPress) {
+        ButtonComponent button = Components.button(text, pressed -> onPress.run());
+        button.sizing(Sizing.fixed(width), Sizing.fixed(height)).positioning(Positioning.absolute(x, y));
+        panel.child(button);
+        return button;
+    }
 
-        list = NetworkListComponent.byColor(this::select, network -> List.of(NetworkText.of("tooltip.prompt")));
-        detail = new NetworkDetailComponent(0, 0);
-        panel.child(1, detail);
-        panel.child(new SearchBox(8, 44, 162, NetworkText.of("search"), list::search));
-        panel.removeChild(emptyState);
-
-        rootComponent.childById(ButtonComponent.class, "new-network").onPress(button -> create());
-        emptyState.childById(ButtonComponent.class, "create-network").onPress(button -> create());
-        linkButton.onPress(button -> {
+    private void buildNetworks() {
+        button(Component.literal("+"), 172, 44, 20, 18, this::create);
+        linkButton = button(NetworkText.of("link"), 205, 164, 51, 20, () -> {
             if (selected != null) send(isLinked(networks.get(selected)) ? new UnlinkNetwork(type) : new LinkNetwork(selected));
         });
-        editButton.onPress(button -> edit(selected));
+        editButton = button(NetworkText.of("edit"), 260, 164, 52, 20, () -> edit(selected));
+        list = NetworkListComponent.byColor(this::select, network -> List.of(NetworkText.of("tooltip.prompt")));
+        panel.child(new SearchBox(8, 44, 162, NetworkText.of("search"), list::search));
+        buildEmptyState();
         refresh();
+    }
+
+    /** What the list shows while there are no networks. */
+    private void buildEmptyState() {
+        StackLayout icon = new StackLayout(Sizing.content(), Sizing.content());
+        icon.child(Components.texture(Widgets.SHEET, 0, 198, 18, 18, Widgets.SHEET_WIDTH, Widgets.SHEET_HEIGHT));
+        icon.child(Components.item(new ItemStack(switch (type) {
+            case FLUID -> Items.WATER_BUCKET;
+            case ENERGY -> Items.REDSTONE;
+            default -> Items.ENDER_PEARL;
+        })).margins(new Insets(1, 0, 1, 0)));
+        ButtonComponent create = Components.button(NetworkText.of("empty.scrollarea.cta"), button -> create());
+        create.sizing(Sizing.fixed(90), Sizing.fixed(18)).margins(Insets.top(8));
+        emptyState = Containers.verticalFlow(Sizing.fixed(184), Sizing.fixed(118));
+        emptyState.horizontalAlignment(HorizontalAlignment.CENTER).positioning(Positioning.absolute(8, 66));
+        emptyState.child(icon.margins(Insets.top(26)))
+                .child(Components.label(NetworkText.of("empty.scrollarea.title")).shadow(true).margins(Insets.top(8)))
+                .child(Components.label(NetworkText.of("empty.scrollarea.subtitle")).maxWidth(120).horizontalTextAlignment(HorizontalAlignment.CENTER)
+                        .color(Widgets.LIGHT).shadow(true).lineHeight(8).margins(Insets.top(3)))
+                .child(create);
     }
 
     @Override
@@ -157,30 +181,25 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
         outputButton.active(!channel.restricted());
     }
 
-    private void buildInputOutputToggle(FlowLayout rootComponent) {
-        inputButton = rootComponent.childById(ButtonComponent.class, "input-toggle");
-        outputButton = rootComponent.childById(ButtonComponent.class, "output-toggle");
-        modeLine = rootComponent.childById(FlowLayout.class, "mode-line");
-        modeLineArrow = rootComponent.childById(TextureComponent.class, "mode-line-arrow");
-        modeLineLabel = rootComponent.childById(LabelComponent.class, "mode-line-label");
-
-        assert inputButton != null;
-        assert outputButton != null;
-
-        inputButton.renderer(toggleSegmentRenderer(ControllerMode.INPUT));
-        outputButton.renderer(toggleSegmentRenderer(ControllerMode.OUTPUT));
-        inputButton.onPress(b -> send(type, ControllerMode.INPUT));
-        outputButton.onPress(b -> send(type, ControllerMode.OUTPUT));
-
+    private void buildInputOutputToggle() {
+        modeLineLabel = Components.label(Component.empty());
+        modeLine = Containers.horizontalFlow(Sizing.content(), Sizing.content()).gap(4).child(modeLineLabel);
+        modeLine.positioning(Positioning.absolute(8, 28));
+        panel.child(modeLine);
+        inputButton = toggleSegment(ControllerMode.INPUT);
+        outputButton = toggleSegment(ControllerMode.OUTPUT);
+        modeToggle = Containers.horizontalFlow(Sizing.content(), Sizing.content()).child(inputButton).child(outputButton);
+        modeToggle.positioning(Positioning.absolute(210, 6));
+        panel.child(modeToggle);
         updateModeLine();
     }
 
-    private ButtonComponent.Renderer toggleSegmentRenderer(ControllerMode side) {
-
-        return (context, button, delta) -> {
-
+    private ButtonComponent toggleSegment(ControllerMode side) {
+        ButtonComponent segment = Components.button(Component.empty(), pressed -> send(type, side));
+        segment.sizing(Sizing.fixed(50), Sizing.fixed(16));
+        return segment.renderer((context, button) -> {
             if (mode.equals(side)) {
-                Widgets.draw(context, side.background(), button.getX() - 1, button.getY());
+                Widgets.draw(context, side.background(), button.x() - 1, button.y());
             }
 
             Sprite arrow = side.arrow(mode);
@@ -188,13 +207,13 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
             Font font = Minecraft.getInstance().font;
             Component name = side.displayName();
             int groupWidth = TOGGLE_TEXT_OFFSET + font.width(name);
-            int arrowX = button.getX() + (button.width() - groupWidth + 2) / 2;
-            int y = button.getY() + 4;
+            int arrowX = button.x() + (button.width() - groupWidth + 2) / 2;
+            int y = button.y() + 4;
 
             Widgets.draw(context, arrow, arrowX, y);
             context.drawString(font, name, arrowX + TOGGLE_TEXT_OFFSET, y, mode.activeTextColor(side), true);
-            if (!button.active()) context.fill(button.getX(), button.getY(), button.getX() + button.width(), button.getY() + button.height(), DISABLED);
-        };
+            if (!button.active()) context.fill(button.x(), button.y(), button.x() + button.width(), button.y() + button.height(), DISABLED);
+        });
     }
 
     private void applyMode(ControllerMode newMode) {
@@ -207,13 +226,12 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     private void updateModeLine() {
         Sprite arrowSprite = mode.coloredArrow();
         TextureComponent arrow = Components.texture(Widgets.SHEET, arrowSprite.u(), arrowSprite.v(), arrowSprite.width(), arrowSprite.height(), Widgets.SHEET_WIDTH, Widgets.SHEET_HEIGHT);
-        arrow.id("mode-line-arrow");
         modeLine.removeChild(modeLineArrow);
         modeLine.child(0, arrow);
         modeLineArrow = arrow;
 
         modeLineLabel.text(type == TransferType.ITEM ? mode.desc() : NetworkText.of(type.id() + "." + mode.name().toLowerCase(Locale.ROOT) + ".desc"));
-        modeLineLabel.color(Color.ofRgb(mode.color()));
+        modeLineLabel.color(mode.color());
     }
 
     @Override

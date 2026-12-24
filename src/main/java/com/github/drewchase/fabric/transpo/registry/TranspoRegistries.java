@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.registry;
 
+import com.github.drewchase.fabric.transpo.platform.PacketTransport;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
@@ -167,6 +168,7 @@ public final class TranspoRegistries {
         Transpo.LOGGER.debug("Registered Transpo content");
         TranspoCommands.registerCommands();
         ControllerNetworking.register();
+        PacketTransport.register();
         BusNetworking.register();
         BusSystem.register();
         PortalSystem.register();

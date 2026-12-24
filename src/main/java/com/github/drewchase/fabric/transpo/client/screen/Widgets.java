@@ -1,14 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
@@ -79,34 +78,30 @@ public final class Widgets {
         return mode == ControllerMode.INPUT ? DOT_INPUT : DOT_OUTPUT;
     }
 
-    public static void swatch(GuiGraphics context, DyeColor color, int x, int y) {
+    public static void swatch(Canvas context, DyeColor color, int x, int y) {
         blit(context, 90 + 10 * color.ordinal(), 277, 8, 8, x, y, 8);
     }
 
     /** An item at half size, for headers. */
-    public static void smallItem(GuiGraphics context, ItemStack stack, int x, int y) {
-        context.pose().pushPose();
-        context.pose().translate(x, y, 0);
-        context.pose().scale(0.5F, 0.5F, 1);
-        context.renderFakeItem(stack, 0, 0);
-        context.pose().popPose();
+    public static void smallItem(Canvas context, ItemStack stack, int x, int y) {
+        context.item(stack, x, y, 0.5F);
     }
 
     /** The line under a title. */
-    public static void divider(GuiGraphics context, int x, int y, int width) {
+    public static void divider(Canvas context, int x, int y, int width) {
         context.fill(x, y, x + width, y + 1, 0xFF8B8B8B);
         context.fill(x, y + 1, x + width, y + 2, 0xFFFFFFFF);
     }
 
     /** A sunken area, such as the one behind a list. */
-    public static void inset(GuiGraphics context, int x, int y, int width, int height, int color) {
+    public static void inset(Canvas context, int x, int y, int width, int height, int color) {
         context.fill(x, y, x + width, y + height, 0xFF373737);
         context.fill(x + 1, y + 1, x + width, y + height, 0xFFFFFFFF);
         context.fill(x + 1, y + 1, x + width - 1, y + height - 1, color);
     }
 
     /** A sunken bar that fills from the left with energy. */
-    public static void energyBar(GuiGraphics context, int left, int top, int width, int height, long stored, long capacity) {
+    public static void energyBar(Canvas context, int left, int top, int width, int height, long stored, long capacity) {
         int bottom = top + height;
         int filled = (int) Math.round(Math.min(1, (double) stored / Math.max(1, capacity)) * (width - 2));
         if (stored > 0) filled = Math.max(1, filled);
@@ -114,30 +109,30 @@ public final class Widgets {
         context.fillGradient(left + 1, top + 1, left + 1 + filled, bottom - 1, 0xFFD8321C, 0xFF8E0F05);
     }
 
-    public static void draw(GuiGraphics context, Sprite sprite, int x, int y) {
+    public static void draw(Canvas context, Sprite sprite, int x, int y) {
         blit(context, sprite.u(), sprite.v(), sprite.width(), sprite.height(), x, y, sprite.height());
     }
 
     /** The left part of a sprite, for bars that fill. */
-    public static void drawPart(GuiGraphics context, Sprite sprite, int x, int y, int width) {
+    public static void drawPart(Canvas context, Sprite sprite, int x, int y, int width) {
         if (width > 0) blit(context, sprite.u(), sprite.v(), width, sprite.height(), x, y, sprite.height());
     }
 
-    public static void drawStretched(GuiGraphics context, Sprite sprite, int x, int y, int height) {
+    public static void drawStretched(Canvas context, Sprite sprite, int x, int y, int height) {
         blit(context, sprite.u(), sprite.v(), sprite.width(), 2, x, y, 2);
         blit(context, sprite.u(), sprite.v() + 2, sprite.width(), sprite.height() - 4, x, y + 2, height - 4);
         blit(context, sprite.u(), sprite.v() + sprite.height() - 2, sprite.width(), 2, x, y + height - 2, 2);
     }
 
-    public static void text(GuiGraphics context, Component text, int x, int y, int color) {
+    public static void text(Canvas context, Component text, int x, int y, int color) {
         context.drawString(font(), text, x, y, color, false);
     }
 
-    public static void text(GuiGraphics context, String text, int x, int y, int color) {
+    public static void text(Canvas context, String text, int x, int y, int color) {
         context.drawString(font(), text, x, y, color, false);
     }
 
-    public static void textRight(GuiGraphics context, String text, int right, int y, int color) {
+    public static void textRight(Canvas context, String text, int right, int y, int color) {
         text(context, text, right - font().width(text), y, color);
     }
 
@@ -150,8 +145,7 @@ public final class Widgets {
         return Minecraft.getInstance().font;
     }
 
-    private static void blit(GuiGraphics context, int u, int v, int width, int height, int x, int y, int drawnHeight) {
-        RenderSystem.enableBlend();
+    private static void blit(Canvas context, int u, int v, int width, int height, int x, int y, int drawnHeight) {
         context.blit(SHEET, x, y, width, drawnHeight, u, v, width, height, SHEET_WIDTH, SHEET_HEIGHT);
     }
 }

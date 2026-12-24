@@ -2,8 +2,8 @@ package com.github.drewchase.fabric.transpo.menu;
 
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
-import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PumpState;
+import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,7 +52,7 @@ public class PumpMenu extends AbstractContainerMenu {
         PumpState state = new PumpState(pos, BuiltInRegistries.FLUID.getId(pump.fluid().getFluid()), pump.amount(), pump.energyAmount(), pump.status().ordinal());
         if (state.equals(sent)) return;
         sent = state;
-        BusNetworking.CHANNEL.serverHandle(viewer).send(state);
+        Packets.send(viewer, state);
     }
 
     @Override

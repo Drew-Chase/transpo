@@ -127,6 +127,11 @@ Current state (update this as features land):
   false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
 - `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
+- Packets are records. `network/Packets` names each by its place in the order of registration and `RecordCodec` turns it into bytes from
+  its component types, so register packets in common code only. `platform/PacketTransport` is the only class that knows the loader's network.
+- Screens are built from our own components in `client/ui` (their shapes follow owo-lib, which the mod no longer uses). `Canvas` is
+  the only drawing API. `PanelScreen` (no slots, with dialogs) and `SlotScreen` hold all overrides of vanilla screen methods. Keep
+  `GuiGraphics` and input methods out of the screens themselves, because they change with almost every Minecraft version.
 
 ## The Stack
 

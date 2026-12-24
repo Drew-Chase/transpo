@@ -5,12 +5,12 @@ import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.SearchBox;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowAllTypes;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowType;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.portal.PortalTravel;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -93,7 +93,7 @@ public final class AllowedTypesDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         PortalState state = screen.state();
         if (state != null && state != shown) blocked = new HashSet<>(state.blocked());
         shown = state;
@@ -106,14 +106,13 @@ public final class AllowedTypesDialog extends ControllerDialog {
             int left = x + LEFT + (i - first) % COLUMNS * CELL + 1;
             int top = y + GRID_Y + (i - first) / COLUMNS * CELL + 1;
             if (entry == hovered) Widgets.draw(context, Widgets.SLOT_HOVER, left, top);
-            context.renderFakeItem(entry.icon, left, top);
+            context.item(entry.icon, left, top);
             if (!blocked.contains(entry.id)) continue;
             // Items are drawn above the panel, so the mark goes above them.
-            context.pose().pushPose();
-            context.pose().translate(0, 0, 200);
-            context.fill(left, top, left + 16, top + 16, BLOCKED_SHADE);
-            Widgets.draw(context, Widgets.CROSS, left + 9, top + 9);
-            context.pose().popPose();
+            context.inFront(200, () -> {
+                context.fill(left, top, left + 16, top + 16, BLOCKED_SHADE);
+                Widgets.draw(context, Widgets.CROSS, left + 9, top + 9);
+            });
         }
         scroll.draw(context, x + TRACK_X, y + GRID_Y);
     }

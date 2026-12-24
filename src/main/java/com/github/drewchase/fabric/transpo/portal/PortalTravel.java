@@ -1,7 +1,7 @@
 package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.Transpo;
-import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
@@ -195,7 +195,7 @@ public final class PortalTravel {
         // Only an exit asks where someone came from.
         if (route.toExit) for (Entity member : route.party) PortalIndex.get(server).remember(member, route.to.controller(), from.controller());
         record(route.network, from, route.to, route.party);
-        players(root).forEach(player -> ControllerNetworking.CHANNEL.serverHandle(player).send(new PortalTrip()));
+        players(root).forEach(player -> Packets.send(player, new PortalTrip()));
         if (from.cooldown() > 0) for (Entity member : route.party) cooldowns.put(member.getUUID(), server.getTickCount() + from.cooldown() * SECOND);
         move(route.party, from.shape(), (ServerLevel) root.level(), route.to, route.destination);
         return Result.DONE;
@@ -203,7 +203,7 @@ public final class PortalTravel {
 
     /** Shows a player the wait for a trip, or ends that with zero. */
     private static void showWait(ServerPlayer player, int ticks) {
-        ControllerNetworking.CHANNEL.serverHandle(player).send(new PortalWait(ticks));
+        Packets.send(player, new PortalWait(ticks));
     }
 
     /** The entrance the travelers last used. Without one, the only entrance there is. */

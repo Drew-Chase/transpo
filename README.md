@@ -136,7 +136,7 @@ You need:
 - [Fabric API](https://modrinth.com/mod/fabric-api) 0.92.12 or newer
 - Java 17 or newer
 
-Put the Transpo jar and Fabric API in your `mods` folder. In multiplayer, both the server and every player need them. owo-lib, Cloth Config, and Team Reborn Energy are included in the jar.
+Put the Transpo jar and Fabric API in your `mods` folder. In multiplayer, both the server and every player need them. Team Reborn Energy is included in the jar.
 
 ## Building from source
 

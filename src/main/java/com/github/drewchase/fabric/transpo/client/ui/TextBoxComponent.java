@@ -1,0 +1,109 @@
+package com.github.drewchase.fabric.transpo.client.ui;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
+
+/** A text field: Minecraft's own one, one pixel inside this component because it draws its border outside itself. */
+@Environment(EnvType.CLIENT)
+public class TextBoxComponent extends BaseComponent {
+    private static final int HEIGHT = 16;
+
+    private final EditBox box = new EditBox(Minecraft.getInstance().font, 0, 0, 0, HEIGHT, Component.empty());
+    private @Nullable Runnable onEnter;
+    private long lastTick = Util.getMillis();
+
+    protected TextBoxComponent(Sizing horizontal) {
+        sizing(horizontal, Sizing.fixed(HEIGHT));
+        margins(Insets.of(1));
+    }
+
+    public void onChanged(Consumer<String> listener) {
+        box.setResponder(listener);
+    }
+
+    public void onEnter(Runnable onEnter) {
+        this.onEnter = onEnter;
+    }
+
+    public void setHint(Component hint) {
+        box.setHint(hint);
+    }
+
+    public void setMaxLength(int length) {
+        box.setMaxLength(length);
+    }
+
+    public void text(String text) {
+        box.setValue(text);
+        box.moveCursorToStart();
+    }
+
+    public void moveCursorToEnd() {
+        box.moveCursorToEnd();
+    }
+
+    public String getValue() {
+        return box.getValue();
+    }
+
+    public boolean isFocused() {
+        return box.isFocused();
+    }
+
+    @Override
+    void place(int x, int y) {
+        super.place(x, y);
+        box.setX(x);
+        box.setY(y);
+        box.setWidth(width);
+    }
+
+    @Override
+    public void draw(Canvas canvas, int mouseX, int mouseY) {
+        // The blinking cursor counts ticks.
+        for (long now = Util.getMillis(); now - lastTick >= 50; lastTick += 50) box.tick();
+        box.render(canvas.graphics(), mouseX, mouseY, 0);
+    }
+
+    @Override
+    public boolean onMouseDown(double mouseX, double mouseY, int button) {
+        return box.mouseClicked(x + mouseX, y + mouseY, button);
+    }
+
+    @Override
+    public boolean onKeyPress(int key, int scanCode, int modifiers) {
+        if (onEnter != null && (key == 257 || key == 335)) {
+            onEnter.run();
+            return true;
+        }
+        return box.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean onCharTyped(char character, int modifiers) {
+        return box.charTyped(character, modifiers);
+    }
+
+    @Override
+    public boolean canFocus() {
+        return true;
+    }
+
+    @Override
+    protected boolean isTabStop() {
+        return true;
+    }
+
+    @Override
+    protected void onFocus(boolean focused) {
+        box.setFocused(focused);
+    }
+}

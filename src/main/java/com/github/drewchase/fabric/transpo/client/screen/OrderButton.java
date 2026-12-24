@@ -1,9 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -23,15 +23,15 @@ public final class OrderButton {
 
     public OrderButton(ButtonComponent button, Consumer<TransferOrder> send) {
         this.button = button;
-        button.renderer((context, component, delta) -> {
-            ButtonComponent.Renderer.VANILLA.draw(context, component, delta);
-            Sprite sprite = !component.isActive() ? selected.getDisabledIcon() : component.isHovered() ? selected.getHoverIcon() : selected.getIcon();
-            Widgets.draw(context, sprite, component.getX() + (component.width() - sprite.width()) / 2, component.getY() + (component.height() - sprite.height()) / 2);
+        button.renderer((context, component) -> {
+            ButtonComponent.Renderer.VANILLA.draw(context, component);
+            Sprite sprite = !component.active() ? selected.getDisabledIcon() : component.isHovered() ? selected.getHoverIcon() : selected.getIcon();
+            Widgets.draw(context, sprite, component.x() + (component.width() - sprite.width()) / 2, component.y() + (component.height() - sprite.height()) / 2);
         });
         button.tooltip(tooltip());
         button.onPress(pressed -> send.accept(selected.next()));
-        button.mouseDown().subscribe((mouseX, mouseY, mouseButton) -> {
-            if (!button.active() || mouseButton != GLFW.GLFW_MOUSE_BUTTON_RIGHT && mouseButton != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return false;
+        button.onOtherClick(mouseButton -> {
+            if (mouseButton != GLFW.GLFW_MOUSE_BUTTON_RIGHT && mouseButton != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) return false;
             UISounds.playButtonSound();
             send.accept(mouseButton == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? selected.previous() : TransferOrder.ROUND_ROBIN);
             return true;

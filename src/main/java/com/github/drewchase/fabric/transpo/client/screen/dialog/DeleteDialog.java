@@ -3,11 +3,11 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.DeleteNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Surface;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.FormattedCharSequence;
@@ -35,7 +35,7 @@ public final class DeleteDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         for (int i = 0; i < warning.size(); i++) {
             context.drawString(Widgets.font(), warning.get(i), x + LEFT, y + 25 + 10 * i, Widgets.MUTED, false);
         }

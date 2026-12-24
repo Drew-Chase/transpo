@@ -2,8 +2,15 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
-import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeKind;
@@ -11,26 +18,17 @@ import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
 import com.github.drewchase.fabric.transpo.network.NodePackets.RenameNode;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
+import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.util.ScissorStack;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.Locale;
@@ -74,14 +72,10 @@ public final class NodesPage extends NetworkPage {
         name.verticalSizing(Sizing.fixed(16));
         name.positioning(Positioning.absolute(detailX, NAME_Y));
         name.setMaxLength(Network.MAX_NAME_LENGTH);
-        name.keyPress().subscribe((key, scanCode, modifiers) -> {
-            if (key != GLFW.GLFW_KEY_ENTER && key != GLFW.GLFW_KEY_KP_ENTER) return false;
-            rename();
-            return true;
-        });
+        name.onEnter(this::rename);
         rename = Components.button(NetworkText.of("node.rename"), button -> rename());
         rename.sizing(Sizing.fixed(32), Sizing.fixed(18)).positioning(Positioning.absolute(detailX + detailWidth - 32, NAME_Y - 1));
-        name.onChanged().subscribe(value -> updateRename());
+        name.onChanged(value -> updateRename());
     }
 
     void network(@Nullable NetworkEntry network) {
@@ -199,7 +193,7 @@ public final class NodesPage extends NetworkPage {
     }
 
     @Override
-    protected void drawPage(OwoUIDrawContext context, NetworkEntry network, int mouseX, int mouseY) {
+    protected void drawPage(Canvas context, NetworkEntry network, int mouseX, int mouseY) {
         NodeEntry node = selected();
         if (node == null) return;
         int left = x + detailX;
@@ -219,7 +213,7 @@ public final class NodesPage extends NetworkPage {
         }
     }
 
-    private void stat(OwoUIDrawContext context, int row, String key, String value) {
+    private void stat(Canvas context, int row, String key, String value) {
         String label = NetworkText.of(key).getString();
         int top = y + STATS_Y + row * STAT_STEP;
         Widgets.text(context, label, x + detailX, top, Widgets.MUTED);
@@ -246,27 +240,27 @@ public final class NodesPage extends NetworkPage {
         }
 
         @Override
-        public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas context, int mouseX, int mouseY) {
             Widgets.inset(context, x, y, listWidth, listHeight, 0xFF8B8B8B);
             if (loaded && nodes.isEmpty()) context.drawCenteredString(Widgets.font(), NetworkText.of("node.none"), x + (listWidth - 8) / 2, y + listHeight / 2 - 4, Widgets.LIGHT);
             int hovered = rowAt(mouseX - x, mouseY - y);
             int top = y + 3 - scroll.offset();
-            ScissorStack.push(x + 2, y + 2, listWidth - 12, listHeight - 4, context.pose());
+            context.scissor(x + 2, y + 2, listWidth - 12, listHeight - 4);
             for (int i = Math.max(0, scroll.offset() / ROW_STEP); i < nodes.size() && i * ROW_STEP <= scroll.offset() + listHeight; i++) drawRow(context, nodes.get(i), i, x + 3, top + i * ROW_STEP, i == hovered);
             if (more > 0) context.drawCenteredString(Widgets.font(), NetworkText.of("node.more", more), x + (listWidth - 8) / 2, top + nodes.size() * ROW_STEP + 1, Widgets.LIGHT);
-            ScissorStack.pop();
+            context.disableScissor();
             int track = x + listWidth - 8;
             context.fill(track, y + 2, track + TRACK_WIDTH, y + listHeight - 2, Widgets.TRACK);
             scroll.draw(context, track, y + 2);
         }
 
-        private void drawRow(OwoUIDrawContext context, NodeEntry node, int index, int x, int y, boolean hovered) {
+        private void drawRow(Canvas context, NodeEntry node, int index, int x, int y, boolean hovered) {
             boolean wide = listWidth == WIDE_LIST;
             if (node.id() == selected) Widgets.draw(context, wide ? Widgets.WIDE_ROW_SELECTED : Widgets.ROW_SELECTED, x - 1, y - 1);
             else if (wide) Widgets.draw(context, hovered ? Widgets.WIDE_ROW_HOVER : Widgets.WIDE_ROW, x, y);
             else Widgets.draw(context, hovered ? Widgets.ROW_HOVER : Widgets.ROW, x, y);
             TransferType type = network == null ? TransferType.ITEM : network.type();
-            context.renderFakeItem(icon(node, type), x + 3, y + 3);
+            context.item(icon(node, type), x + 3, y + 3);
             String value = node.kind() == NodeKind.BATTERY ? EnergyTransferKind.energy(stored(node)) : NetworkText.rate(type, index < rates.size() ? rates.get(index) : 0);
             Widgets.textRight(context, value, x + right, y + 3, Widgets.MUTED);
             Widgets.text(context, Widgets.fit(title(node), right - TITLE_X - Widgets.font().width(value) - 4), x + TITLE_X, y + 3, Widgets.TEXT);
@@ -315,8 +309,8 @@ public final class NodesPage extends NetworkPage {
         }
 
         @Override
-        public boolean canFocus(FocusSource source) {
-            return source == FocusSource.MOUSE_CLICK;
+        public boolean canFocus() {
+            return true;
         }
     }
 }

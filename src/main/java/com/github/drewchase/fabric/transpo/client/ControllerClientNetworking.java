@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
+import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
@@ -22,8 +23,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 
 import java.util.function.BiConsumer;
-
-import static com.github.drewchase.fabric.transpo.network.ControllerNetworking.CHANNEL;
 
 @Environment(EnvType.CLIENT)
 public final class ControllerClientNetworking {
@@ -42,8 +41,8 @@ public final class ControllerClientNetworking {
         handlePortal(PortalState.class, EntityPortalScreen::showPortal);
         handlePortal(Destinations.class, EntityPortalScreen::showDestinations);
         handlePortal(PortalPeers.class, EntityPortalScreen::showPeers);
-        CHANNEL.registerClientbound(PortalWait.class, (packet, access) -> PortalWaitEffect.show(packet.ticks()));
-        CHANNEL.registerClientbound(PortalTrip.class, (packet, access) -> PortalWaitEffect.arrive());
+        Packets.onClient(PortalWait.class, packet -> PortalWaitEffect.show(packet.ticks()));
+        Packets.onClient(PortalTrip.class, packet -> PortalWaitEffect.arrive());
         handlePortal(PortalMemberResult.class, EntityPortalScreen::showMemberResult);
     }
 
@@ -54,7 +53,7 @@ public final class ControllerClientNetworking {
     }
 
     private static <R extends Record> void handle(Class<R> type, BiConsumer<NetworkScreen<?>, R> handler) {
-        CHANNEL.registerClientbound(type, (packet, access) -> {
+        Packets.onClient(type, packet -> {
             if (Minecraft.getInstance().screen instanceof NetworkScreen<?> screen) handler.accept(screen, packet);
         });
     }

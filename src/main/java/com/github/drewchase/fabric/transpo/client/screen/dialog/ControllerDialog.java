@@ -2,14 +2,15 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -34,7 +35,7 @@ public abstract class ControllerDialog extends StackLayout {
         return (context, component) -> context.blit(texture, component.x(), component.y(), 0, 0, width, height, width, height);
     }
 
-    protected abstract void drawContent(OwoUIDrawContext context, int mouseX, int mouseY);
+    protected abstract void drawContent(Canvas context, int mouseX, int mouseY);
 
     protected boolean clicked(double mouseX, double mouseY) {
         return false;
@@ -72,7 +73,8 @@ public abstract class ControllerDialog extends StackLayout {
     }
 
     protected void focus(TextBoxComponent box) {
-        focusHandler().focus(box, FocusSource.MOUSE_CLICK);
+        UiRoot root = root();
+        if (root != null) root.focus(box);
     }
 
     protected static boolean isInside(double mouseX, double mouseY, int x, int y, int width, int height) {
@@ -80,18 +82,18 @@ public abstract class ControllerDialog extends StackLayout {
     }
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         surface.draw(context, this);
         Widgets.text(context, title, x + LEFT, y + 9, Widgets.TEXT);
         drawContent(context, mouseX - x, mouseY - y);
-        drawChildren(context, mouseX, mouseY, partialTicks, delta, children);
+        drawChildren(context, mouseX, mouseY);
     }
 
     @Override
-    public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-        super.drawTooltip(context, mouseX, mouseY, partialTicks, delta);
+    public void drawTooltip(Canvas context, int mouseX, int mouseY) {
+        super.drawTooltip(context, mouseX, mouseY);
         List<Component> lines = tooltipAt(mouseX - x, mouseY - y);
-        if (!lines.isEmpty()) context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+        if (!lines.isEmpty()) context.tooltip(Widgets.font(), lines, mouseX, mouseY);
     }
 
     @Override
@@ -100,7 +102,7 @@ public abstract class ControllerDialog extends StackLayout {
     }
 
     @Override
-    public boolean canFocus(FocusSource source) {
-        return source == FocusSource.MOUSE_CLICK;
+    public boolean canFocus() {
+        return true;
     }
 }

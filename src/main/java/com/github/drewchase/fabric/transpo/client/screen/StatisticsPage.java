@@ -1,12 +1,12 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
-import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import com.github.drewchase.fabric.transpo.network.NodePackets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +63,7 @@ final class StatisticsPage extends NetworkPage {
     }
 
     @Override
-    protected void drawPage(OwoUIDrawContext context, NetworkEntry network, int mouseX, int mouseY) {
+    protected void drawPage(Canvas context, NetworkEntry network, int mouseX, int mouseY) {
         if (shown == null) return;
         String[] keys = {"stat.average", "stat.peak", shown.stored() ? "stat.stored" : "stat.total"};
         long last = shown.stored() && !shown.values().isEmpty() ? shown.values().get(shown.values().size() - 1).longValue() : 0;

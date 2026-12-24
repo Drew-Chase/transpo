@@ -1,9 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
@@ -61,7 +61,7 @@ public final class ScrollBar {
         dragging = false;
     }
 
-    public void draw(GuiGraphics context, int x, int y) {
+    public void draw(Canvas context, int x, int y) {
         Widgets.drawStretched(context, max == 0 ? fullThumb : thumb, x, y + thumbY(), thumbHeight());
     }
 

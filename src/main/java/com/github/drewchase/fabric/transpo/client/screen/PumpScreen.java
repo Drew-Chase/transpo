@@ -4,29 +4,25 @@ import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity.Status;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Components;
+import com.github.drewchase.fabric.transpo.client.ui.Containers;
+import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
+import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
+import com.github.drewchase.fabric.transpo.client.ui.Insets;
+import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PumpState;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.base.BaseOwoHandledScreen;
-import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.LabelComponent;
-import io.wispforest.owo.ui.container.Containers;
-import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
-import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -38,7 +34,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Environment(EnvType.CLIENT)
-public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
+public class PumpScreen extends PanelScreen<PumpMenu> {
     private static final String KEY = "screen.transpo.pump.";
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
     private static final int PANEL_WIDTH = 196;
@@ -59,11 +55,6 @@ public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
     }
 
     @Override
-    protected @NotNull OwoUIAdapter<FlowLayout> createAdapter() {
-        return OwoUIAdapter.create(this, Containers::verticalFlow);
-    }
-
-    @Override
     protected void build(FlowLayout root) {
         PumpBlock pump = menu.pump();
         if (pump == null) return;
@@ -81,19 +72,16 @@ public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
 
         FlowLayout panel = Containers.verticalFlow(Sizing.fixed(PANEL_WIDTH), Sizing.content());
         panel.gap(6).surface(Surface.PANEL).padding(Insets.of(8));
-        panel.child(Components.label(title).color(Color.ofRgb(Widgets.TEXT)));
+        panel.child(Components.label(title).color(Widgets.TEXT));
         panel.child(body);
-        root.surface(Surface.VANILLA_TRANSLUCENT)
-                .horizontalAlignment(HorizontalAlignment.CENTER)
-                .verticalAlignment(VerticalAlignment.CENTER);
         root.child(panel);
     }
 
     private static FlowLayout row(String key, Component value) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fixed(INFO_WIDTH), Sizing.content());
         LabelComponent label = Components.label(Component.translatable(KEY + key));
-        label.color(Color.ofRgb(Widgets.MUTED)).horizontalSizing(Sizing.fixed(INFO_WIDTH - Widgets.font().width(value)));
-        row.child(label).child(Components.label(value).color(Color.ofRgb(Widgets.TEXT)));
+        label.color(Widgets.MUTED).horizontalSizing(Sizing.fixed(INFO_WIDTH - Widgets.font().width(value)));
+        row.child(label).child(Components.label(value).color(Widgets.TEXT));
         return row;
     }
 
@@ -108,11 +96,7 @@ public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
         energy.tooltip(List.of(Component.translatable(KEY + "energy"), Component.literal(EnergyTransferKind.energy(state.energy()) + " / " + EnergyTransferKind.energy(pump.energyCapacity())).withStyle(ChatFormatting.GRAY)));
         Status shown = Status.values()[state.status()];
         status.text(Component.translatable(KEY + "status." + shown.name().toLowerCase(Locale.ROOT)));
-        status.color(Color.ofRgb(STATUS_COLORS[shown.ordinal()]));
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        status.color(STATUS_COLORS[shown.ordinal()]);
     }
 
     /** A sunken gauge that fills upwards, with the pump's fluid or with energy. */
@@ -124,7 +108,7 @@ public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
         }
 
         @Override
-        public void draw(OwoUIDrawContext graphics, int mouseX, int mouseY, float partialTicks, float delta) {
+        public void draw(Canvas graphics, int mouseX, int mouseY) {
             graphics.fill(x, y, x + width, y + height, 0xFF373737);
             graphics.fill(x + 1, y + 1, x + width, y + height, 0xFFFFFFFF);
             graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF1E1E22);
@@ -142,14 +126,14 @@ public class PumpScreen extends BaseOwoHandledScreen<FlowLayout, PumpMenu> {
             }
         }
 
-        private void drawFluid(OwoUIDrawContext graphics, int left, int top, int right, int bottom) {
+        private void drawFluid(Canvas graphics, int left, int top, int right, int bottom) {
             TextureAtlasSprite sprite = fluid.isBlank() || top >= bottom ? null : FluidVariantRendering.getSprite(fluid);
             if (sprite == null) return;
             int color = FluidVariantRendering.getColor(fluid);
             graphics.enableScissor(left, top, right, bottom);
             for (int tileY = bottom - TILE; tileY > top - TILE; tileY -= TILE) {
                 for (int tileX = left; tileX < right; tileX += TILE) {
-                    graphics.blit(tileX, tileY, 0, TILE, TILE, sprite, (color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, 1F);
+                    graphics.sprite(sprite, tileX, tileY, TILE, TILE, color);
                 }
             }
             graphics.disableScissor();

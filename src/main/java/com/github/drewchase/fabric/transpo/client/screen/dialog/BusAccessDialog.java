@@ -3,12 +3,12 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.BusPackets.BusAccess;
 import com.github.drewchase.fabric.transpo.network.BusPackets.SetBusPublic;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -36,7 +36,7 @@ public final class BusAccessDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         BusAccess access = screen.access();
         context.fill(x + LEFT, y + TOGGLE_Y - 1, x + LEFT + 2 * STEP + 2, y + TOGGLE_Y + 17, 0xFF373737);
         context.fill(x + LEFT + 1, y + TOGGLE_Y, x + LEFT + 2 * STEP + 1, y + TOGGLE_Y + 16, Widgets.TRACK);
@@ -51,7 +51,7 @@ public final class BusAccessDialog extends ControllerDialog {
         }
     }
 
-    private void label(OwoUIDrawContext context, Component text, int offset, boolean active) {
+    private void label(Canvas context, Component text, int offset, boolean active) {
         context.drawCenteredString(Widgets.font(), text, x + LEFT + 1 + offset + STEP / 2, y + TOGGLE_Y + 4, active ? Widgets.WHITE : Widgets.INACTIVE);
     }
 

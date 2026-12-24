@@ -1,14 +1,14 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
-import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -61,7 +61,7 @@ final class GraphComponent extends BaseComponent {
     }
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         int bottom = y + height - AXIS_HEIGHT;
         Widgets.inset(context, x, y, width, height - AXIS_HEIGHT, BACKGROUND);
         for (int i = 1; i < 4; i++) context.fill(x + 1, y + (bottom - y) * i / 4, x + width - 1, y + (bottom - y) * i / 4 + 1, GRID);
@@ -107,12 +107,12 @@ final class GraphComponent extends BaseComponent {
     }
 
     @Override
-    public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void drawTooltip(Canvas context, int mouseX, int mouseY) {
         int point = hovered(mouseX - x, mouseY - y);
         if (point < 0 || graph.peak() <= 0) return;
         int seconds = (graph.values().size() - 1 - point) * graph.range().step() / 20;
         Component time = seconds == 0 ? NetworkText.of("graph.now") : NetworkText.of("ago", span(seconds));
-        context.renderComponentTooltip(Widgets.font(), List.of(Component.literal(value(graph, type, graph.values().get(point))), time.copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+        context.tooltip(Widgets.font(), List.of(Component.literal(value(graph, type, graph.values().get(point))), time.copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
     }
 
     private static String span(int seconds) {

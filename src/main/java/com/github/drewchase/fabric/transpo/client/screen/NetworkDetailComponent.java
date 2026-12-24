@@ -1,16 +1,15 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
-import com.mojang.blaze3d.vertex.PoseStack;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
@@ -112,14 +111,14 @@ public final class NetworkDetailComponent extends BaseComponent {
     }
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         Widgets.text(context, footer, x + 8, y + 195, footerColor);
         Widgets.textRight(context, lastTransfer, x + RIGHT, y + 195, Widgets.MUTED);
         if (network == null) drawNoSelection(context);
         else drawNetwork(context, network);
     }
 
-    private void drawNoSelection(OwoUIDrawContext context) {
+    private void drawNoSelection(Canvas context) {
         Font font = Widgets.font();
         for (int i = 0; i < noSelection.size(); i++) {
             FormattedCharSequence line = noSelection.get(i);
@@ -127,14 +126,9 @@ public final class NetworkDetailComponent extends BaseComponent {
         }
     }
 
-    private void drawNetwork(OwoUIDrawContext context, NetworkEntry network) {
+    private void drawNetwork(Canvas context, NetworkEntry network) {
         Widgets.draw(context, Widgets.DETAIL_SLOT, x + LEFT, y + 44);
-        PoseStack pose = context.pose();
-        pose.pushPose();
-        pose.translate(x + LEFT + 2, y + 46, 0);
-        pose.scale(2, 2, 1);
-        context.renderFakeItem(icon, 0, 0);
-        pose.popPose();
+        context.item(icon, x + LEFT + 2, y + 46, 2);
 
         Widgets.text(context, status, x + 246, y + 48, statusColor);
         if (!network.isPublic()) Widgets.draw(context, Widgets.LOCK_DETAIL, x + 246, y + 59);
@@ -150,7 +144,7 @@ public final class NetworkDetailComponent extends BaseComponent {
         if (battery != null) drawBattery(context, battery);
     }
 
-    private void drawBattery(OwoUIDrawContext context, NetworkRate battery) {
+    private void drawBattery(Canvas context, NetworkRate battery) {
         Widgets.energyBar(context, x + LEFT, y + BAR_Y, WIDTH, BAR_HEIGHT, battery.stored(), battery.capacity());
         context.drawString(Widgets.font(), stored, x + LEFT + (WIDTH - Widgets.font().width(stored)) / 2, y + BAR_Y + 2, 0xFFFFFF, true);
     }

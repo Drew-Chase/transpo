@@ -1,6 +1,11 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
@@ -8,12 +13,6 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.base.BaseComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.util.ScissorStack;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
@@ -263,14 +262,14 @@ public final class NetworkListComponent extends BaseComponent {
     }
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         hovered = rowAt(mouseX - x, mouseY - y);
         if (rows.isEmpty()) {
             context.drawCenteredString(Widgets.font(), noMatches, x + width / 2, y + 50, Widgets.LIGHT);
         }
         int left = x + CONTENT_X;
         int top = y + CONTENT_Y - scroll.offset();
-        ScissorStack.push(left - 1, y + TRACK_Y, contentWidth + 2, height - 4, context.pose());
+        context.scissor(left - 1, y + TRACK_Y, contentWidth + 2, height - 4);
         for (Row row : rows) {
             if (row.y + ROW_STEP < scroll.offset()) continue;
             if (row.y > scroll.offset() + contentHeight) break;
@@ -278,13 +277,13 @@ public final class NetworkListComponent extends BaseComponent {
             else if (row.peer != null) drawPeer(context, row, row.peer, left, top + row.y);
             else drawRow(context, row, left, top + row.y);
         }
-        ScissorStack.pop();
+        context.disableScissor();
         int trackX = x + width - 8;
         context.fill(trackX, y + TRACK_Y, trackX + TRACK_WIDTH, y + height - 2, Widgets.TRACK);
         scroll.draw(context, trackX, y + TRACK_Y);
     }
 
-    private void drawHeader(OwoUIDrawContext context, Row row, int x, int y) {
+    private void drawHeader(Canvas context, Row row, int x, int y) {
         Font font = Widgets.font();
         if (isOpen(row.group)) Widgets.draw(context, Widgets.CHEVRON_OPEN, x + 2, y + 4);
         else Widgets.draw(context, Widgets.CHEVRON_CLOSED, x + 3, y + 3);
@@ -295,7 +294,7 @@ public final class NetworkListComponent extends BaseComponent {
         if (row.linked) Widgets.draw(context, Widgets.dot(row.group instanceof TransferType type ? mode(type) : modes.values().stream().findFirst().orElse(ControllerMode.INPUT)), x + TITLE_X + row.titleWidth + 4, y + 4);
     }
 
-    private void drawPeer(OwoUIDrawContext context, Row row, PortalPeer peer, int x, int y) {
+    private void drawPeer(Canvas context, Row row, PortalPeer peer, int x, int y) {
         if (peer.picked()) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PICKED);
         else if (row == hovered) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PEER_HOVER);
         Widgets.swatch(context, peer.color(), x + 10, y + 2);
@@ -303,11 +302,11 @@ public final class NetworkListComponent extends BaseComponent {
         context.drawString(Widgets.font(), row.right, x + right - Widgets.font().width(row.right), y + 2, peer.open() ? Widgets.LIGHT : CLOSED, true);
     }
 
-    private void drawRow(OwoUIDrawContext context, Row row, int x, int y) {
+    private void drawRow(Canvas context, Row row, int x, int y) {
         if (row.network.id().equals(selected)) Widgets.draw(context, byType ? Widgets.WIDE_ROW_SELECTED : Widgets.ROW_SELECTED, x - 1, y - 1);
         else if (byType) Widgets.draw(context, row == hovered ? Widgets.WIDE_ROW_HOVER : Widgets.WIDE_ROW, x, y);
         else Widgets.draw(context, row == hovered ? Widgets.ROW_HOVER : Widgets.ROW, x, y);
-        context.renderFakeItem(row.icon, x + 3, y + 3);
+        context.item(row.icon, x + 3, y + 3);
         Widgets.text(context, row.title, x + TITLE_X, y + 3, Widgets.TEXT);
         Widgets.text(context, row.subtitle, x + TITLE_X, y + 12, Widgets.MUTED);
         if (!row.network.isPublic()) Widgets.draw(context, Widgets.LOCK, x + TITLE_X + row.titleWidth + 3, y + 4);
@@ -323,7 +322,7 @@ public final class NetworkListComponent extends BaseComponent {
     }
 
     @Override
-    public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void drawTooltip(Canvas context, int mouseX, int mouseY) {
         if (hovered == null || hovered.network == null) return;
         NetworkEntry network = hovered.network;
         List<Component> lines = new ArrayList<>();
@@ -335,7 +334,7 @@ public final class NetworkListComponent extends BaseComponent {
             lines.add(EntityPortalScreen.text("footer.cost", EnergyTransferKind.energy(hovered.peer.cost())).copy().withStyle(ChatFormatting.GRAY));
             if (!hovered.peer.open()) lines.add(EntityPortalScreen.text("status.closed").copy().withStyle(ChatFormatting.RED));
             lines.add(EntityPortalScreen.text(hovered.peer.picked() ? "peer.picked" : "peer.pick").copy().withStyle(ChatFormatting.YELLOW));
-            context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+            context.tooltip(Widgets.font(), lines, mouseX, mouseY);
             return;
         }
         lines.add(Component.literal(network.name()));
@@ -349,7 +348,7 @@ public final class NetworkListComponent extends BaseComponent {
             lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
         }
         for (Component prompt : prompts.apply(network)) lines.add(prompt.copy().withStyle(ChatFormatting.YELLOW));
-        context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+        context.tooltip(Widgets.font(), lines, mouseX, mouseY);
     }
 
     private @Nullable Row rowAt(double mouseX, double mouseY) {
@@ -406,8 +405,8 @@ public final class NetworkListComponent extends BaseComponent {
     }
 
     @Override
-    public boolean canFocus(FocusSource source) {
-        return source == FocusSource.MOUSE_CLICK;
+    public boolean canFocus() {
+        return true;
     }
 
     private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked, @Nullable PortalPeer peer) {

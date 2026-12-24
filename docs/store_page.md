@@ -65,7 +65,7 @@ Everything can be crafted in survival from vanilla items.
 - **Fabric API**
 - In multiplayer, install it on the server and on every client
 
-owo-lib, Cloth Config, and Team Reborn Energy are included.
+Team Reborn Energy is included.
 
 ## Compatibility
 

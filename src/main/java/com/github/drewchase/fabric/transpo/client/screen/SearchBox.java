@@ -1,11 +1,11 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.Positioning;
-import io.wispforest.owo.ui.core.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Positioning;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
@@ -19,12 +19,12 @@ public final class SearchBox extends TextBoxComponent {
         verticalSizing(Sizing.fixed(16));
         positioning(Positioning.absolute(x, y));
         setHint(Component.literal("  ").append(hint).withStyle(style -> style.withColor(HINT_COLOR)));
-        onChanged().subscribe(onSearch::accept);
+        onChanged(onSearch);
     }
 
     @Override
-    public void renderWidget(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.renderWidget(context, mouseX, mouseY, delta);
-        if (getValue().isEmpty() && !isFocused()) Widgets.draw(context, Widgets.SEARCH, getX() + 3, getY() + 4);
+    public void draw(Canvas context, int mouseX, int mouseY) {
+        super.draw(context, mouseX, mouseY);
+        if (getValue().isEmpty() && !isFocused()) Widgets.draw(context, Widgets.SEARCH, x + 3, y + 4);
     }
 }

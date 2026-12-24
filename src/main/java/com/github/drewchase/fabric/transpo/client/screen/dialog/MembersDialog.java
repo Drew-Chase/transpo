@@ -3,14 +3,14 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -47,7 +47,7 @@ public final class MembersDialog extends ControllerDialog {
         name.setHint(NetworkText.of("players.hint").copy().withStyle(style -> style.withColor(0x808080)));
         add = addButton(NetworkText.of("players.add"), 163, 26, 53, 18, this::submit);
         addButton(NetworkText.of("players.done"), 114, 158, 102, 20, actions::close);
-        name.onChanged().subscribe(value -> updateAdd());
+        name.onChanged(value -> updateAdd());
         updateAdd();
         scroll.content(0);
     }
@@ -98,7 +98,7 @@ public final class MembersDialog extends ControllerDialog {
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         Widgets.textRight(context, count, x + 216, y + 9, Widgets.MUTED);
         context.fill(x + LEFT, y + 20, x + 216, y + 21, 0xFF8B8B8B);
         context.fill(x + LEFT, y + 21, x + 216, y + 22, 0xFFFFFFFF);
@@ -119,7 +119,7 @@ public final class MembersDialog extends ControllerDialog {
         }
     }
 
-    private static void drawInset(OwoUIDrawContext context, int x, int y, int width, int height) {
+    private static void drawInset(Canvas context, int x, int y, int width, int height) {
         context.fill(x, y, x + width, y + height, 0xFFFFFFFF);
         context.fill(x, y, x + width - 1, y + height - 1, 0xFF373737);
         context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF8B8B8B);

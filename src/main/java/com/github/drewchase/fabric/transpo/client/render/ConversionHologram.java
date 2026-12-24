@@ -2,10 +2,11 @@ package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
-import com.github.drewchase.fabric.transpo.network.BusNetworking;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConversionPreview;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConvertBus;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PreviewConversion;
+import com.github.drewchase.fabric.transpo.network.Packets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -14,7 +15,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -65,7 +65,10 @@ public final class ConversionHologram {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(ConversionHologram::tick);
-        HudRenderCallback.EVENT.register(ConversionHologram::render);
+        HudRenderCallback.EVENT.register((graphics, delta) -> {
+            Canvas canvas = new Canvas(graphics);
+            canvas.inFront(200, () -> draw(canvas));
+        });
         UseBlockCallback.EVENT.register(ConversionHologram::use);
     }
 
@@ -105,7 +108,7 @@ public final class ConversionHologram {
             to = new ItemStack(block);
         }
         from = new ItemStack(client.level.getBlockState(target).getBlock());
-        if (age++ % REFRESH_TICKS == 0) BusNetworking.CHANNEL.clientHandle().send(new PreviewConversion(target));
+        if (age++ % REFRESH_TICKS == 0) Packets.sendToServer(new PreviewConversion(target));
     }
 
     private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
@@ -115,12 +118,12 @@ public final class ConversionHologram {
         if (!used) {
             used = true;
             player.swing(hand);
-            BusNetworking.CHANNEL.clientHandle().send(new ConvertBus(hit.getBlockPos(), hit.getBlockPos().equals(target) && option == 1));
+            Packets.sendToServer(new ConvertBus(hit.getBlockPos(), hit.getBlockPos().equals(target) && option == 1));
         }
         return InteractionResult.FAIL;
     }
 
-    private static void render(GuiGraphics graphics, float delta) {
+    private static void draw(Canvas graphics) {
         Minecraft client = Minecraft.getInstance();
         if (target == null || held == null || from.isEmpty() || client.player == null || client.options.hideGui || client.screen != null) return;
         if (!(from.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock bus)) return;
@@ -160,25 +163,23 @@ public final class ConversionHologram {
         int body = denied ? 12 : OPTIONS * ROW + 4 + (creative ? 0 : ROW) + (note ? 10 : 0) + 6 + 14;
         int height = PAD + HEADER + 5 + body + PAD - 2;
 
-        int screenWidth = graphics.guiWidth();
-        int screenHeight = graphics.guiHeight();
+        int screenWidth = graphics.width();
+        int screenHeight = graphics.height();
         int x = screenWidth / 2 + GAP;
         if (x + width > screenWidth - 4) x = Math.max(4, Math.min(screenWidth / 2 - GAP - width, screenWidth - width - 4));
         int y = Mth.clamp(screenHeight / 2 - height / 2, 4, Math.max(4, screenHeight - height - 4));
         int accent = 0xFF000000 | (held.tier().color().getColor() == null ? 0xFFFFFF : held.tier().color().getColor());
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 200);
         graphics.fill(x, y, x + width, y + height, BACKGROUND);
-        graphics.renderOutline(x - 1, y - 1, width + 2, height + 2, BORDER);
+        graphics.outline(x - 1, y - 1, width + 2, height + 2, BORDER);
         graphics.fill(x, y, x + width, y + 1, accent);
 
         int left = x + PAD;
         int right = x + width - PAD;
         int top = y + PAD;
-        graphics.renderItem(from, left, top + 1);
+        graphics.item(from, left, top + 1);
         graphics.drawString(font, "\u203A", left + 18, top + 5, DIM, false);
-        graphics.renderItem(to, left + 22, top + 1);
+        graphics.item(to, left + 22, top + 1);
         graphics.drawString(font, title, left + 44, top, TEXT, false);
         graphics.drawString(font, tiers, left + 44, top + 10, accent, false);
         top += HEADER + 2;
@@ -215,10 +216,9 @@ public final class ConversionHologram {
             hx = key(graphics, font, use, hx, top);
             graphics.drawString(font, apply, hx + 4, top + 2, DIM, false);
         }
-        graphics.pose().popPose();
     }
 
-    private static void row(GuiGraphics graphics, Font font, Component label, String value, int left, int right, int top, boolean selected) {
+    private static void row(Canvas graphics, Font font, Component label, String value, int left, int right, int top, boolean selected) {
         graphics.drawString(font, label, left + 4, top + 3, selected ? TEXT : DIM, false);
         graphics.drawString(font, value, right - 2 - font.width(value), top + 3, selected ? TEXT : DIM, false);
     }
@@ -227,7 +227,7 @@ public final class ConversionHologram {
         return font.width(text) + 6;
     }
 
-    private static int key(GuiGraphics graphics, Font font, Component text, int x, int y) {
+    private static int key(Canvas graphics, Font font, Component text, int x, int y) {
         int width = keyWidth(font, text);
         graphics.fill(x, y - 1, x + width, y + 11, KEY_EDGE);
         graphics.fill(x + 1, y, x + width - 1, y + 10, KEY_FILL);

@@ -1,6 +1,5 @@
 package com.github.drewchase.fabric.transpo.network;
 
-import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
@@ -26,14 +25,13 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestMemb
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UpdateNetwork;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.network.OwoNetChannel;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -56,7 +54,6 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public final class ControllerNetworking {
-    public static final OwoNetChannel CHANNEL = OwoNetChannel.create(Transpo.id("controller"));
 
     private static final int REFRESH_TICKS = 20;
     private static final int MAX_LISTED = 2048;
@@ -65,11 +62,11 @@ public final class ControllerNetworking {
     }
 
     public static void register() {
-        CHANNEL.registerClientboundDeferred(NetworkList.class);
-        CHANNEL.registerClientboundDeferred(NetworkRates.class);
-        CHANNEL.registerClientboundDeferred(NetworkCreated.class);
-        CHANNEL.registerClientboundDeferred(NetworkMembers.class);
-        CHANNEL.registerClientboundDeferred(MemberAdded.class);
+        Packets.toClient(NetworkList.class);
+        Packets.toClient(NetworkRates.class);
+        Packets.toClient(NetworkCreated.class);
+        Packets.toClient(NetworkMembers.class);
+        Packets.toClient(MemberAdded.class);
 
         handle(RequestList.class, (packet, viewer) -> {
             viewer.send(true);
@@ -104,8 +101,8 @@ public final class ControllerNetworking {
     }
 
     static <R extends Record> void handle(Class<R> type, BiConsumer<R, Viewer> handler) {
-        CHANNEL.registerServerbound(type, (packet, access) -> {
-            Viewer viewer = Viewer.of(access.player());
+        Packets.toServer(type, (packet, player) -> {
+            Viewer viewer = Viewer.of(player);
             if (viewer != null) handler.accept(packet, viewer);
         });
     }
@@ -120,7 +117,7 @@ public final class ControllerNetworking {
         // The portal a destination is made at becomes its exit.
         if (viewer.menu instanceof EntityPortalMenu menu && menu.controls(packet.type(), viewer.player) && menu.target() != null) menu.target().link(network, viewer.player);
         sync(viewer.player.server);
-        CHANNEL.serverHandle(viewer.player).send(new NetworkCreated(network.getId()));
+        Packets.send(viewer.player, new NetworkCreated(network.getId()));
     }
 
     private static void update(UpdateNetwork packet, Viewer viewer) {
@@ -156,7 +153,7 @@ public final class ControllerNetworking {
 
     private static void requestMembers(RequestMembers packet, Viewer viewer) {
         Network network = viewer.editable(packet.network());
-        if (network != null) CHANNEL.serverHandle(viewer.player).send(members(network));
+        if (network != null) Packets.send(viewer.player, members(network));
     }
 
     private static void addMember(AddMember packet, Viewer viewer) {
@@ -203,7 +200,7 @@ public final class ControllerNetworking {
     private static void syncMembers(MinecraftServer server, Network network) {
         NetworkMembers members = members(network);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.containerMenu instanceof NetworkControllerMenu && network.canEdit(player)) CHANNEL.serverHandle(player).send(members);
+            if (player.containerMenu instanceof NetworkControllerMenu && network.canEdit(player)) Packets.send(player, members);
         }
     }
 
@@ -254,19 +251,19 @@ public final class ControllerNetworking {
         }
 
         void memberResult(Network network, String name, MemberResult result) {
-            CHANNEL.serverHandle(player).send(new MemberAdded(network.getId(), name, result));
+            Packets.send(player, new MemberAdded(network.getId(), name, result));
         }
 
         void send(boolean force) {
             NetworkList list = list();
             if (force || !list.equals(menu.sentList)) {
                 menu.sentList = list;
-                CHANNEL.serverHandle(player).send(list);
+                Packets.send(player, list);
             }
             NetworkRates rates = rates(list);
             if (force || !rates.equals(menu.sentRates)) {
                 menu.sentRates = rates;
-                CHANNEL.serverHandle(player).send(rates);
+                Packets.send(player, rates);
             }
         }
 

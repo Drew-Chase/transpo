@@ -1,13 +1,14 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import io.wispforest.owo.ui.container.StackLayout;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -48,7 +49,7 @@ abstract class NetworkPage extends StackLayout {
     }
 
     /** Adds or removes a component. A page is changed before it is shown too, when its components have no parent yet. */
-    protected final void toggle(io.wispforest.owo.ui.core.Component component, boolean visible) {
+    protected final void toggle(BaseComponent component, boolean visible) {
         boolean present = children().contains(component);
         if (visible && !present) child(component);
         else if (!visible && present) removeChild(component);
@@ -58,10 +59,10 @@ abstract class NetworkPage extends StackLayout {
 
     protected abstract int titleWidth();
 
-    protected abstract void drawPage(OwoUIDrawContext context, NetworkEntry network, int mouseX, int mouseY);
+    protected abstract void drawPage(Canvas context, NetworkEntry network, int mouseX, int mouseY);
 
     @Override
-    public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+    public void draw(Canvas context, int mouseX, int mouseY) {
         surface.draw(context, this);
         Widgets.divider(context, x + LEFT, y + 22, panelWidth - 2 * LEFT);
         if (network == null) {
@@ -72,6 +73,6 @@ abstract class NetworkPage extends StackLayout {
         Widgets.swatch(context, network.color(), x + LEFT, y + 8);
         Widgets.text(context, Widgets.fit(network.name(), titleWidth()), x + LEFT + 12, y + 9, Widgets.TEXT);
         drawPage(context, network, mouseX - x, mouseY - y);
-        drawChildren(context, mouseX, mouseY, partialTicks, delta, children);
+        drawChildren(context, mouseX, mouseY);
     }
 }

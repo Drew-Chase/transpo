@@ -30,10 +30,10 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
-import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Graph;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Series;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalPower;
@@ -67,13 +67,13 @@ public final class PortalNetworking {
     }
 
     static void register() {
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalState.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(Destinations.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalMemberResult.class);
+        Packets.toClient(PortalState.class);
+        Packets.toClient(Destinations.class);
+        Packets.toClient(PortalMemberResult.class);
         handle(SetPortalColor.class, (packet, portal) -> portal.setColor(packet.color().orElse(null)));
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalPeers.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalWait.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalTrip.class);
+        Packets.toClient(PortalPeers.class);
+        Packets.toClient(PortalWait.class);
+        Packets.toClient(PortalTrip.class);
         handle(SetRouting.class, (packet, portal) -> portal.setRouting(packet.routing()));
         handle(SetPortalTimes.class, (packet, portal) -> portal.setTimes(packet.delay(), packet.cooldown()));
         ControllerNetworking.handle(RenamePortal.class, PortalNetworking::rename);
@@ -120,7 +120,7 @@ public final class PortalNetworking {
     private static void addMember(AddPortalMember packet, Viewer viewer) {
         String name = packet.name().trim();
         if (viewer.menu().lookingUpPlayer) {
-            ControllerNetworking.CHANNEL.serverHandle(viewer.player()).send(new PortalMemberResult(name, MemberResult.BUSY));
+            Packets.send(viewer.player(), new PortalMemberResult(name, MemberResult.BUSY));
             return;
         }
         viewer.menu().lookingUpPlayer = true;
@@ -129,7 +129,7 @@ public final class PortalNetworking {
             Viewer current = Viewer.of(viewer.player());
             if (current == null || current.menu() != viewer.menu()) return;
             MemberResult result = profile == null ? MemberResult.NOT_FOUND : addMember(current, profile);
-            ControllerNetworking.CHANNEL.serverHandle(viewer.player()).send(new PortalMemberResult(profile == null ? name : profile.getName(), result));
+            Packets.send(viewer.player(), new PortalMemberResult(profile == null ? name : profile.getName(), result));
         });
     }
 
@@ -147,13 +147,13 @@ public final class PortalNetworking {
         ServerPlayer player = viewer.player();
         PortalSystem system = PortalSystem.get(player.server);
         PortalState state = state(system, menu.portal(), player);
-        if (force || !state.equals(menu.sentState)) ControllerNetworking.CHANNEL.serverHandle(player).send(state);
+        if (force || !state.equals(menu.sentState)) Packets.send(player, state);
         menu.sentState = state;
         Destinations destinations = destinations(system, menu.portal(), viewer);
-        if (force || !destinations.equals(menu.sentDestinations)) ControllerNetworking.CHANNEL.serverHandle(player).send(destinations);
+        if (force || !destinations.equals(menu.sentDestinations)) Packets.send(player, destinations);
         menu.sentDestinations = destinations;
         PortalPeers peers = new PortalPeers(peers(system, menu.portal(), viewer));
-        if (force || !peers.equals(menu.sentPeers)) ControllerNetworking.CHANNEL.serverHandle(player).send(peers);
+        if (force || !peers.equals(menu.sentPeers)) Packets.send(player, peers);
         menu.sentPeers = peers;
     }
 

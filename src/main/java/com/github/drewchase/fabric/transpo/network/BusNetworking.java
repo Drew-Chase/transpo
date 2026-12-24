@@ -1,6 +1,5 @@
 package com.github.drewchase.fabric.transpo.network;
 
-import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusFilter;
@@ -15,7 +14,6 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMemb
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.mojang.authlib.GameProfile;
-import io.wispforest.owo.network.OwoNetChannel;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -36,7 +34,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 public final class BusNetworking {
-    public static final OwoNetChannel CHANNEL = OwoNetChannel.create(Transpo.id("bus"));
     public static final double REACH_SQUARED = 64;
 
     private static final int REFRESH_TICKS = 10;
@@ -46,10 +43,10 @@ public final class BusNetworking {
     }
 
     public static void register() {
-        CHANNEL.registerClientboundDeferred(BusState.class);
-        CHANNEL.registerClientboundDeferred(BusMemberResult.class);
-        CHANNEL.registerClientboundDeferred(ConversionPreview.class);
-        CHANNEL.registerClientboundDeferred(PumpState.class);
+        Packets.toClient(BusState.class);
+        Packets.toClient(BusMemberResult.class);
+        Packets.toClient(ConversionPreview.class);
+        Packets.toClient(PumpState.class);
 
         handle(RequestBusState.class, (packet, viewer) -> {
             viewer.menu.sentState = null;
@@ -59,8 +56,8 @@ public final class BusNetworking {
         handle(RemoveBusMember.class, (packet, viewer) -> viewer.system().editAccess(viewer.level, viewer.menu.pos(), viewer.player, access -> access.withoutMember(packet.player())));
         handle(AddBusMember.class, BusNetworking::addMember);
         handle(RemoveBusFilter.class, BusNetworking::removeFilter);
-        CHANNEL.registerServerbound(PreviewConversion.class, (packet, access) -> preview(access.player(), packet.pos()));
-        CHANNEL.registerServerbound(ConvertBus.class, (packet, access) -> convert(access.player(), packet.pos(), packet.wholeLine()));
+        Packets.toServer(PreviewConversion.class, (packet, player) -> preview(player, packet.pos()));
+        Packets.toServer(ConvertBus.class, (packet, player) -> convert(player, packet.pos(), packet.wholeLine()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % REFRESH_TICKS != 0) return;
@@ -72,8 +69,8 @@ public final class BusNetworking {
     }
 
     private static <R extends Record> void handle(Class<R> type, BiConsumer<R, Viewer> handler) {
-        CHANNEL.registerServerbound(type, (packet, access) -> {
-            Viewer viewer = Viewer.of(access.player());
+        Packets.toServer(type, (packet, player) -> {
+            Viewer viewer = Viewer.of(player);
             if (viewer == null || !viewer.system().canUse(viewer.level, viewer.menu.pos(), viewer.player)) return;
             handler.accept(packet, viewer);
             viewer.sync();
@@ -85,7 +82,7 @@ public final class BusNetworking {
         PlayerLookup.find(viewer.player.server, name, profile -> {
             Viewer current = Viewer.of(viewer.player);
             if (current == null || current.menu != viewer.menu) return;
-            CHANNEL.serverHandle(viewer.player).send(new BusMemberResult(profile == null ? name : profile.getName(), addMember(viewer, profile)));
+            Packets.send(viewer.player, new BusMemberResult(profile == null ? name : profile.getName(), addMember(viewer, profile)));
             viewer.sync();
         });
     }
@@ -119,7 +116,7 @@ public final class BusNetworking {
         if (block == null) return;
         BusSystem system = BusSystem.get(player.server);
         boolean allowed = system.canUse(player.serverLevel(), pos, player);
-        CHANNEL.serverHandle(player).send(new ConversionPreview(pos, block.tier().ordinal(), allowed ? system.convertible(player.serverLevel(), pos, block.tier()) : 0, allowed));
+        Packets.send(player, new ConversionPreview(pos, block.tier().ordinal(), allowed ? system.convertible(player.serverLevel(), pos, block.tier()) : 0, allowed));
     }
 
     private static void convert(ServerPlayer player, BlockPos pos, boolean wholeLine) {
@@ -174,7 +171,7 @@ public final class BusNetworking {
             BusState state = state();
             if (state.equals(menu.sentState)) return;
             menu.sentState = state;
-            CHANNEL.serverHandle(player).send(state);
+            Packets.send(player, state);
         }
 
         private BusState state() {

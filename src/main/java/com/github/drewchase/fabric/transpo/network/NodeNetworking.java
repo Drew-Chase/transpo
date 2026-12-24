@@ -11,12 +11,12 @@ import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
 import com.github.drewchase.fabric.transpo.network.NodePackets.RenameNode;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
-import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Graph;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Series;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -45,9 +45,9 @@ public final class NodeNetworking {
     }
 
     static void register() {
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(NodeList.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(NodeValues.class);
-        ControllerNetworking.CHANNEL.registerClientboundDeferred(NodeGraph.class);
+        Packets.toClient(NodeList.class);
+        Packets.toClient(NodeValues.class);
+        Packets.toClient(NodeGraph.class);
         ControllerNetworking.handle(Watch.class, NodeNetworking::watch);
         ControllerNetworking.handle(RenameNode.class, NodeNetworking::rename);
     }
@@ -84,7 +84,7 @@ public final class NodeNetworking {
         if (watch.list()) {
             List<Node> shown = nodes.subList(0, Math.min(nodes.size(), MAX_LISTED));
             NodeList list = new NodeList(network.getId(), shown.stream().map(node -> entry(node, network, viewer)).toList(), nodes.size() - shown.size());
-            if (force || !list.equals(menu.sentNodes)) ControllerNetworking.CHANNEL.serverHandle(viewer.player()).send(list);
+            if (force || !list.equals(menu.sentNodes)) Packets.send(viewer.player(), list);
             menu.sentNodes = list;
             BatteryIndex batteries = BatteryIndex.get(server);
             List<Float> rates = new ArrayList<>(shown.size());
@@ -93,7 +93,7 @@ public final class NodeNetworking {
                 rates.add((float) (history.rate(history.moved(network.getId(), node.port())) / unit));
                 stored.add(node.kind() == NodeKind.BATTERY ? batteries.energy(node.port().block()) : 0);
             }
-            ControllerNetworking.CHANNEL.serverHandle(viewer.player()).send(new NodeValues(network.getId(), rates, stored));
+            Packets.send(viewer.player(), new NodeValues(network.getId(), rates, stored));
         }
         Series series;
         if (watch.node() == NodePackets.WHOLE_NETWORK) {
@@ -102,7 +102,7 @@ public final class NodeNetworking {
             Port port = nodes.stream().filter(node -> node.id() == watch.node()).map(Node::port).findFirst().orElse(null);
             series = port == null ? null : history.moved(network.getId(), port);
         }
-        ControllerNetworking.CHANNEL.serverHandle(viewer.player()).send(graph(watch, network.getId(), history.graph(series, watch.range()), watch.stored() ? 1 : 20 / unit));
+        Packets.send(viewer.player(), graph(watch, network.getId(), history.graph(series, watch.range()), watch.stored() ? 1 : 20 / unit));
     }
 
     private static NodeGraph graph(Watch watch, UUID network, Graph graph, double scale) {

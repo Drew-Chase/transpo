@@ -13,8 +13,8 @@ runtime, see [Drawn by the game, not by these textures](#drawn-by-the-game-not-b
 
 ## Files
 
-All paths are under `src/main/resources/assets/transpo/textures/gui/`. In owo-ui XML, refer to
-them as `transpo:textures/gui/<file>`.
+All paths are under `src/main/resources/assets/transpo/textures/gui/`. In code, refer to
+them with `Transpo.id("textures/gui/<file>")`.
 
 | File | Screen | Size |
 |---|---|---|
@@ -30,8 +30,7 @@ them as `transpo:textures/gui/<file>`.
 | `dialog/allowed_entity_types.png` | Allowed Entity Types (portal) | 224 x 148 |
 | `widgets.png` | Sprite sheet shared by every screen (see [Sprites](#sprites-widgetspng)) | 256 x 303 |
 
-Each shell file is exactly the size of its screen, so on a shell `<texture>` the `region-width` /
-`region-height` and `texture-width` / `texture-height` are the same numbers.
+Each shell file is exactly the size of its screen.
 
 The three network controller shells are currently identical. They are separate files so each
 block can change on its own later.
@@ -41,75 +40,41 @@ slot insets, control tracks, and gauge troughs. Anything that changes with state
 active toggle segment, chips, gauge fills, selection frames) is a sprite in `widgets.png`,
 drawn on top.
 
-## Using a shell in owo-ui XML
+## Using a shell
 
-Checked against owo-lib 0.11.2 for 1.20:
-
-- `<texture>` takes `texture`, `u`, `v`, `region-width`, `region-height`, `texture-width`, and
-  `texture-height` as **attributes**.
-- Component properties such as `<sizing>`, `<positioning>`, and `<surface>` are **child
-  elements**.
-- `<positioning type="absolute">x,y</positioning>` places a child at a pixel offset inside its
-  parent.
-- `<sizing>` holds `<horizontal method="fixed">N</horizontal>` and
-  `<vertical method="fixed">N</vertical>` (methods: `fixed`, `content`, `fill`).
-
-Pattern: a fixed-size `stack-layout` with the shell texture as its first child, then every
-other component absolutely positioned on top using the coordinates in
+Screens are built in Java from the components in `client/ui`. A screen has a `StackLayout` of a fixed size with the shell texture as its
+first child, then every other component placed on top with `Positioning.absolute` and the coordinates in
 [Screen layouts](#screen-layouts).
 
-```xml
-<stack-layout id="panel">
-    <sizing>
-        <horizontal method="fixed">320</horizontal>
-        <vertical method="fixed">208</vertical>
-    </sizing>
-    <children>
-        <texture texture="transpo:textures/gui/item_network_controller.png"
-                 u="0" v="0" region-width="320" region-height="208"
-                 texture-width="320" texture-height="208"/>
-
-        <!-- sprite from the sheet: "Input" segment of the mode toggle, shown when Input is active -->
-        <texture id="mode-input-active" texture="transpo:textures/gui/widgets.png"
-                 u="0" v="218" region-width="52" region-height="16"
-                 texture-width="256" texture-height="303">
-            <positioning type="absolute">209,6</positioning>
-        </texture>
-
-        <label id="title">
-            <text>Item Network Controller</text>
-            <positioning type="absolute">8,9</positioning>
-        </label>
-    </children>
-</stack-layout>
+```java
+StackLayout panel = new StackLayout(Sizing.fixed(320), Sizing.fixed(208));
+panel.child(Components.texture(Transpo.id("textures/gui/item_network_controller.png"), 0, 0, 320, 208, 320, 208));
+panel.child(Components.label(title).color(Widgets.TEXT).positioning(Positioning.absolute(8, 9)));
 ```
 
-The `u`/`v` values come from the [Sprites](#sprites-widgetspng) table (`mode_input_active`).
-Center the panel by setting the root layout's alignment to center. Check the exact label color and shadow syntax against the owo-ui schema linked in the
-XML header; those were not verified here.
+Sprites from the sheet are constants in `Widgets`, drawn with `Widgets.draw`. Their `u` and `v` come from the
+[Sprites](#sprites-widgetspng) table.
 
 ## Drawn by the game, not by these textures
 
-These parts have no texture here because the game or owo already draws them exactly:
+These parts have no texture here because the game or `client/ui` already draws them exactly:
 
-- **Buttons** (`Link`, `Edit`, `+`, `Cancel`, the transfer order button frame): owo `button`.
+- **Buttons** (`Link`, `Edit`, `+`, `Cancel`, the transfer order button frame): `ButtonComponent`, with `button.png` (from owo-lib, see `LICENSE_owo-lib`).
   Put the order icon sprite on top of the button.
-- **Text boxes** (search fields, name field): owo `text-box`.
-- **Text:** owo `label`. All text uses the vanilla font.
-- **Item icons and spawn eggs:** owo `item`.
-- **Tooltips:** vanilla tooltips through owo's tooltip support.
-- **Player and pig faces** (portal Allowed filter): a `<texture>` pointing at the vanilla
+- **Text boxes** (search fields, name field): `TextBoxComponent`.
+- **Text:** `LabelComponent`. All text uses the vanilla font.
+- **Item icons and spawn eggs:** `ItemComponent`.
+- **Tooltips:** vanilla tooltips through `Canvas.tooltip`.
+- **Player and pig faces** (portal Allowed filter): a region of the vanilla
   entity textures, for example `minecraft:textures/entity/player/wide/steve.png` with
-  `u="8" v="8" region-width="8" region-height="8" texture-width="64" texture-height="64"`,
-  plus the hat layer at `u="40"`. Draw `face_dim` over the face when its segment is inactive.
-- **Fluid in gauges:** needs Java. Render the fluid's own sprite into the gauge trough with
-  Fabric's `FluidVariantRendering`, because owo cannot draw fluid textures from XML.
+  8 x 8 pixels at 8,8 of a 64 x 64 texture,
+  plus the hat layer at 40,8. Draw `face_dim` over the face when its segment is inactive.
+- **Fluid in gauges:** the fluid's own sprite, drawn with `Canvas.sprite`.
 - **Scrollbars:** the dialog shells include their scrollbar track. The screen shells (network
   controllers, Entity Portal, Universal Controller) do not, because their empty state has no
-  scrollbar. When a list has rows, draw the track as a filled owo `box` in #6E6E6E at the
+  scrollbar. When a list has rows, draw the track as a filled box in #6E6E6E at the
   position in the layout table, then the thumb on top. Draw the thumb with `scroll_thumb_6`
-  (lists) or `scroll_thumb_8` (dialog grids), stretching its middle rows, or use owo's scroll
-  container and accept its own thumb style.
+  (lists) or `scroll_thumb_8` (dialog grids), stretching its middle rows (`ScrollBar`).
 
 ## Screen layouts
 
@@ -128,7 +93,7 @@ of the component to place. "Right edge" means right-align text to that x.
 | Mode line arrow | 8,28 | 5 x 7 | `arrow_in_text` / `arrow_out_text` |
 | Mode line label | 17,28 | | mode text color |
 | Divider | 8,39 | 304 x 2 | in shell |
-| Search box | 8,44 | 162 x 18 | owo `text-box`; `search` icon at 12,49 when empty |
+| Search box | 8,44 | 162 x 18 | `SearchBox`; `search` icon at 12,49 when empty |
 | New network button (+) | 172,44 | 20 x 18 | |
 | Network list inset | 8,66 | 184 x 118 | in shell |
 | List content area | 11,69 | 170 x 112 | rows and group headers, see below |
@@ -164,7 +129,7 @@ of the component to place. "Right edge" means right-align text to that x.
 | Header linked dot | after name + 4, y 4 | 4 x 4 | only when collapsed and holding the linked network |
 | Network row | step 23 | 170 x 22 | `row_170` / `row_170_hover` |
 | Selected row | -1,-1 | 172 x 24 | `row_170_selected` |
-| Row icon | 3,3 | 16 x 16 | owo `item` |
+| Row icon | 3,3 | 16 x 16 | `ItemComponent` |
 | Row name | 22,3 | | #404040 |
 | Row lock | after name + 3, y 4 | 5 x 6 | `lock` |
 | Row subtitle | 22,12 | | #6B6B6B |
@@ -216,7 +181,7 @@ Rows, headers, and the detail column work as above, but everything below the All
 | Title label | 8,9 | | |
 | Channel count | right edge 332, y 9 | | #6B6B6B |
 | Divider | 8,22 | 324 x 2 | in shell |
-| Filter: All | 8,27 | 24 x 18 | owo `button`; selected: `chip_filter_selected_wide` at 7,26 |
+| Filter: All | 8,27 | 24 x 18 | `ButtonComponent`; selected: `chip_filter_selected_wide` at 7,26 |
 | Filter: Items, Fluids, Energy | 35,27 / 58,27 / 81,27 | 20 x 18 | item icon at +2,+1; selected: `chip_filter_selected` at x-1,y-1 |
 | Search box | 104,27 | 82 x 18 | |
 | + button | 188,27 | 20 x 18 | |
@@ -231,7 +196,7 @@ Rows, headers, and the detail column work as above, but everything below the All
 
 | Element | Offset | Size | Notes |
 |---|---|---|---|
-| Resource icon | 3,3 | 16 x 16 | owo `item` |
+| Resource icon | 3,3 | 16 x 16 | `ItemComponent` |
 | Channel label | 22,3 | | |
 | Rate | right edge 114, y 3 | | |
 | Network name | 22,12 | | mode text color, or "Not linked" in #6B6B6B |

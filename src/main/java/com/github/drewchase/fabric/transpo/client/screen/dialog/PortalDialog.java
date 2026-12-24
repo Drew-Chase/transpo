@@ -4,6 +4,11 @@ import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.NodesPage;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
+import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
+import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalAccess;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
@@ -12,15 +17,9 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.TextBoxComponent;
-import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import io.wispforest.owo.ui.core.Surface;
-import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -89,20 +88,20 @@ public final class PortalDialog extends ControllerDialog {
         }
     }
 
-    private void drawTime(OwoUIDrawContext context, String key, int seconds, int row) {
+    private void drawTime(Canvas context, String key, int seconds, int row) {
         Widgets.text(context, EntityPortalScreen.text(key), x + LEFT, y + row + 5, Widgets.MUTED);
         Component value = seconds == 0 ? EntityPortalScreen.text("time.none") : EntityPortalScreen.text("time.seconds", seconds);
         Widgets.text(context, value.getString(), x + VALUE_X + (VALUE_WIDTH - Widgets.font().width(value)) / 2, y + row + 5, Widgets.TEXT);
     }
 
     /** A sunken square in the color of a portal. */
-    public static void swatch(GuiGraphics context, DyeColor color, int x, int y, int size) {
+    public static void swatch(Canvas context, DyeColor color, int x, int y, int size) {
         float[] parts = color.getTextureDiffuseColors();
         Widgets.inset(context, x, y, size, size, 0xFF000000 | (int) (parts[0] * 255) << 16 | (int) (parts[1] * 255) << 8 | (int) (parts[2] * 255));
     }
 
     @Override
-    protected void drawContent(OwoUIDrawContext context, int mouseX, int mouseY) {
+    protected void drawContent(Canvas context, int mouseX, int mouseY) {
         PortalState state = screen.state();
         if (state == null) return;
         automatic.active(state.colorChosen());
@@ -121,7 +120,7 @@ public final class PortalDialog extends ControllerDialog {
         drawTime(context, "time.cooldown", state.cooldown(), COOLDOWN_Y);
     }
 
-    private void drawAccess(OwoUIDrawContext context, PortalAccess access) {
+    private void drawAccess(Canvas context, PortalAccess access) {
         context.fill(x + LEFT, y + TOGGLE_Y - 1, x + LEFT + 2 * STEP + 2, y + TOGGLE_Y + 17, 0xFF373737);
         context.fill(x + LEFT + 1, y + TOGGLE_Y, x + LEFT + 2 * STEP + 1, y + TOGGLE_Y + 16, Widgets.TRACK);
         Widgets.draw(context, Widgets.ACCESS_ACTIVE, x + LEFT + 1 + (access.isPublic() ? 0 : STEP), y + TOGGLE_Y);
@@ -136,7 +135,7 @@ public final class PortalDialog extends ControllerDialog {
         }
     }
 
-    private void label(OwoUIDrawContext context, Component text, int offset, boolean active) {
+    private void label(Canvas context, Component text, int offset, boolean active) {
         context.drawCenteredString(Widgets.font(), text, x + LEFT + 1 + offset + STEP / 2, y + TOGGLE_Y + 4, active ? Widgets.WHITE : Widgets.INACTIVE);
     }
 
