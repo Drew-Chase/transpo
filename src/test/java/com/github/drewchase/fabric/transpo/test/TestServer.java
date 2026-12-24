@@ -11,6 +11,7 @@ public class TestServer extends TestRig implements ModInitializer {
     private static final String MODE = System.getProperty("transpo.test", "");
     int t = -1;
     public void onInitialize() {
+        if (MODE.equals("client")) return;
         EnergyStorage.SIDED.registerForBlocks((l, p, s, be, d) -> CELLS.get(GlobalPos.of(l.dimension(), p)), Blocks.BARREL);
         ServerTickEvents.END_SERVER_TICK.register(sv -> {
             t++;

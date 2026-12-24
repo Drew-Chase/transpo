@@ -4,22 +4,22 @@
       "when": {
         "OR": [
           {
-            "north": "off|pull|push"
+            "north": "end"
           },
           {
-            "south": "off|pull|push"
+            "south": "end"
           },
           {
-            "east": "off|pull|push"
+            "east": "end"
           },
           {
-            "west": "off|pull|push"
+            "west": "end"
           },
           {
-            "up": "off|pull|push"
+            "up": "end"
           },
           {
-            "down": "off|pull|push"
+            "down": "end"
           },
           {
             "north": "pipe",
@@ -168,44 +168,10 @@
     },
     {
       "when": {
-        "north": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull"
-      }
-    },
-    {
-      "when": {
-        "north": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push"
-      }
-    },
-    {
-      "when": {
         "south": "pipe"
       },
       "apply": {
         "model": "transpo:block/energy_cable_tier_3_pipe",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "south": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "south": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push",
         "y": 180
       }
     },
@@ -220,46 +186,10 @@
     },
     {
       "when": {
-        "east": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "east": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push",
-        "y": 90
-      }
-    },
-    {
-      "when": {
         "west": "pipe"
       },
       "apply": {
         "model": "transpo:block/energy_cable_tier_3_pipe",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "west": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "west": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push",
         "y": 270
       }
     },
@@ -274,46 +204,10 @@
     },
     {
       "when": {
-        "up": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull",
-        "x": 270
-      }
-    },
-    {
-      "when": {
-        "up": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push",
-        "x": 270
-      }
-    },
-    {
-      "when": {
         "down": "pipe"
       },
       "apply": {
         "model": "transpo:block/energy_cable_tier_3_pipe",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "down": "pull"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_pull",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "down": "push"
-      },
-      "apply": {
-        "model": "transpo:block/energy_cable_tier_3_push",
         "x": 90
       }
     }

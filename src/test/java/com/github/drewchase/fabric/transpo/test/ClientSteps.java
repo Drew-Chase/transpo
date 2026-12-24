@@ -1,44 +1,210 @@
 package com.github.drewchase.fabric.transpo.test;
-import com.github.drewchase.fabric.transpo.*;
-import com.github.drewchase.fabric.transpo.block.*;
-import com.github.drewchase.fabric.transpo.block.entity.*;
-import com.github.drewchase.fabric.transpo.persistence.*;
-import com.github.drewchase.fabric.transpo.portal.*;
+
+import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.bus.FaceMode;
+import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
+import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
+import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.portal.PortalShape;
+import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import com.github.drewchase.fabric.transpo.transfer.*;
-import net.minecraft.client.*;
-import net.minecraft.core.*;
+import com.github.drewchase.fabric.transpo.transfer.Network;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.*;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-class ClientSteps extends TestClient {
-    static Portal a, b, low, flat; static Network hub, farm;
-    static Network add(Minecraft c, String n, Item i, DyeColor d, boolean pub) { var srv = c.getSingleplayerServer(); var x = Network.create(srv.getPlayerList().getPlayers().get(0), TransferType.ENTITY, n, i, d, pub); TranspoNetworks.get(srv).add(x); return x; }
-    static void open(Minecraft c, Portal p) { var srv = c.getSingleplayerServer(); srv.execute(() -> { var pl = srv.getPlayerList().getPlayers().get(0); var l = srv.overworld(); var q = p.shape().frame().get(4); pl.teleportTo(l, q.getX() + .5, -60, q.getZ() - 3, 0, 10); l.getBlockState(q).use(l, pl, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(q.getCenter(), Direction.UP, q, false)); }); }
-    static void click(Minecraft c, int w, int h, double x, double y) { var s = c.screen; double l = (s.width - w) / 2, t = (s.height - h) / 2; s.mouseClicked(l + x, t + y, 0); s.mouseReleased(l + x, t + y, 0); }
-    static void hover(Minecraft c, int w, int h, double x, double y) { try { double g = c.getWindow().getGuiScale(); double[] v = {((c.screen.width - w) / 2 + x) * g, ((c.screen.height - h) / 2 + y) * g}; String[] n = {"xpos", "ypos"}; for (int i = 0; i < 2; i++) { var f = MouseHandler.class.getDeclaredField(n[i]); f.setAccessible(true); f.setDouble(c.mouseHandler, v[i]); } } catch (Exception e) { throw new RuntimeException(e); } }
-    static Portal frame(ServerLevel l, BlockPos min, Axis axis, int w, int h, Block power) { var e = new PortalShape(axis, min, w, h, min, null, null); for (var p : e.frame()) l.setBlockAndUpdate(p, TranspoRegistries.ENTITY_PORTAL_FRAME.defaultBlockState()); l.setBlockAndUpdate(e.frame().get(3), power.defaultBlockState()); var k = e.frame().get(1); l.setBlockAndUpdate(k, TranspoRegistries.ENTITY_PORTAL_CONTROLLER.defaultBlockState()); return PortalIndex.get(l.getServer()).portal(ControllerIndex.key(l, k)); }
-    static void energy(ServerLevel l, Portal p, long e) { ((EntityPortalPowerModuleBlockEntity) l.getBlockEntity(p.shape().module())).energy().load(e); }
-    static void step(Minecraft c, int t) {
-        var M = TranspoRegistries.ENTITY_PORTAL_POWER_MODULE;
-        switch (t) {
-            case 25 -> { cmd(c, "tp @a 0 -52 -14 0 22"); var srv = c.getSingleplayerServer(); srv.execute(() -> { var pl = srv.getPlayerList().getPlayers().get(0); var l = srv.overworld(); var s = PortalSystem.get(srv);
-                for (int i = 0; i < 16; i++) { var p = frame(l, new BlockPos(-18 + 5 * (i % 8), -59 + 6 * (i / 8), 12), Axis.Z, 2, 3, M); p.setColor(DyeColor.byId(i)); s.changed(p); }
-                a = frame(l, new BlockPos(-10, -59, 2), Axis.Z, 2, 3, M); b = frame(l, new BlockPos(-3, -59, 2), Axis.Z, 2, 3, M); low = frame(l, new BlockPos(4, -59, 2), Axis.Z, 2, 3, M); flat = frame(l, new BlockPos(-3, -60, -6), Axis.Y, 4, 3, TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK);
-                energy(l, a, 42_100); energy(l, b, 76_000); energy(l, low, 600);
-                var bad = new PortalShape(Axis.Z, new BlockPos(11, -59, 2), 2, 3, a.controller().pos(), null, null); for (var p : bad.frame()) l.setBlockAndUpdate(p, TranspoRegistries.ENTITY_PORTAL_FRAME.defaultBlockState()); var nc = new PortalShape(Axis.Z, new BlockPos(-17, -59, 2), 2, 3, a.controller().pos(), null, null); var ne = nc.frame().subList(0, 10); for (var p : ne) l.setBlockAndUpdate(p, TranspoRegistries.ENTITY_PORTAL_FRAME.defaultBlockState()); l.setBlockAndUpdate(ne.get(3), M.defaultBlockState()); l.setBlockAndUpdate(ne.get(1), TranspoRegistries.ENTITY_PORTAL_CONTROLLER.defaultBlockState());
-                add(c, "Lime Meadow", Items.SLIME_BALL, DyeColor.LIME, true); add(c, "Gray Peak", Items.STONE, DyeColor.GRAY, true); hub = add(c, "Spawn Hub", Items.ENDER_PEARL, DyeColor.BLUE, true); add(c, "Guest Lobby", Items.NAME_TAG, DyeColor.BLUE, true); farm = add(c, "Mob Farm", Items.ROTTEN_FLESH, DyeColor.GREEN, false); });
-                srv.tell(new net.minecraft.server.TickTask(srv.getTickCount() + 5, () -> { var pl = srv.getPlayerList().getPlayers().get(0); var s = PortalSystem.get(srv); s.link(b, farm, pl); s.link(low, farm, pl); var far = PortalIndex.get(srv).all().stream().toList(); s.link(far.get(0), hub, pl); for (int i = 1; i < 6; i++) s.link(far.get(i), hub, pl); s.link(a, hub, pl); a.setLastTrip(new Portal.Trip("Steve", srv.overworld().getGameTime() - 240, false)); b.setLastTrip(new Portal.Trip("Zombie", srv.overworld().getGameTime() - 80, true)); b.setAllowed(Allowed.ENTITIES);
-                    var h = TransferHistory.get(srv); for (int i = 0; i < 1100; i++) { if (i % 37 == 0 || i % 53 == 0) { h.record(farm.getId(), 1); h.record(farm.getId(), PortalSystem.port(b), 1); } if (i % 90 == 0) { h.record(hub.getId(), 1); h.record(hub.getId(), PortalSystem.port(a), 1); } h.tick(srv); } })); }
-            case 70 -> { var srv = c.getSingleplayerServer(); srv.execute(() -> { var l = java.util.List.copyOf(PortalIndex.get(srv).all()); var x = NodeIndex.get(srv); String[] names = {"Home", "Iron Mine", "Nether Base", "Alex's Base", "Mob Farm"}; for (int k = 0; k < 5; k++) x.rename(l.get(k).controller(), names[k]); }); open(c, a); }
-            case 80 -> { c.player.closeContainer(); cmd(c, "gamemode creative @a"); cmd(c, "tp @a 44.5 -57.5 38.5 0 22"); }
-            case 110 -> { cmd(c, "fill 38 -60 45 50 -57 48 glass hollow"); cmd(c, "fill 39 -60 46 49 -58 47 water"); cmd(c, "fill 39 -57 46 49 -57 47 air"); cmd(c, "setblock 39 -59 46 transpo:item_transfer_bus_tier_1[waterlogged=true]"); cmd(c, "setblock 40 -59 46 transpo:item_transfer_bus_tier_1[waterlogged=true]"); cmd(c, "setblock 41 -59 46 transpo:item_transfer_bus_tier_1[waterlogged=true]"); cmd(c, "setblock 39 -58 46 transpo:item_transfer_bus_tier_1[waterlogged=true]"); cmd(c, "setblock 42 -59 46 transpo:fluid_transfer_bus_tier_2[waterlogged=true]"); cmd(c, "setblock 43 -59 46 transpo:fluid_transfer_bus_tier_2[waterlogged=true]"); cmd(c, "setblock 44 -59 46 transpo:fluid_transfer_bus_tier_2[waterlogged=true]"); cmd(c, "setblock 42 -58 46 transpo:fluid_transfer_bus_tier_2[waterlogged=true]"); cmd(c, "setblock 45 -59 46 transpo:energy_cable_tier_1[waterlogged=true]"); cmd(c, "setblock 46 -59 46 transpo:energy_cable_tier_1[waterlogged=true]"); cmd(c, "setblock 47 -59 46 transpo:energy_cable_tier_1[waterlogged=true]"); cmd(c, "setblock 45 -58 46 transpo:energy_cable_tier_1[waterlogged=true]"); cmd(c, "setblock 48 -59 46 transpo:energy_cable_tier_4[waterlogged=true]"); cmd(c, "setblock 49 -59 46 transpo:energy_cable_tier_4[waterlogged=true]"); cmd(c, "setblock 48 -58 46 transpo:energy_cable_tier_4[waterlogged=true]"); cmd(c, "setblock 39 -60 42 transpo:item_transfer_bus_tier_1[waterlogged=false]"); cmd(c, "setblock 40 -60 42 transpo:item_transfer_bus_tier_1[waterlogged=false]"); cmd(c, "setblock 41 -60 42 transpo:item_transfer_bus_tier_1[waterlogged=false]"); cmd(c, "setblock 39 -59 42 transpo:item_transfer_bus_tier_1[waterlogged=false]"); cmd(c, "setblock 42 -60 42 transpo:fluid_transfer_bus_tier_2[waterlogged=false]"); cmd(c, "setblock 43 -60 42 transpo:fluid_transfer_bus_tier_2[waterlogged=false]"); cmd(c, "setblock 44 -60 42 transpo:fluid_transfer_bus_tier_2[waterlogged=false]"); cmd(c, "setblock 42 -59 42 transpo:fluid_transfer_bus_tier_2[waterlogged=false]"); cmd(c, "setblock 45 -60 42 transpo:energy_cable_tier_1[waterlogged=false]"); cmd(c, "setblock 46 -60 42 transpo:energy_cable_tier_1[waterlogged=false]"); cmd(c, "setblock 47 -60 42 transpo:energy_cable_tier_1[waterlogged=false]"); cmd(c, "setblock 45 -59 42 transpo:energy_cable_tier_1[waterlogged=false]"); cmd(c, "setblock 48 -60 42 transpo:energy_cable_tier_4[waterlogged=false]"); cmd(c, "setblock 49 -60 42 transpo:energy_cable_tier_4[waterlogged=false]"); cmd(c, "setblock 48 -59 42 transpo:energy_cable_tier_4[waterlogged=false]"); cmd(c, "setblock 44 -59 42 water"); }
-            case 200 -> { cmd(c, "tp @a 44.5 -57.5 38.5 0 22"); }
-            case 210 -> shot(c, "a_water");
-            case 215 -> cmd(c, "gamemode spectator @a");
-            case 220 -> cmd(c, "tp @a 41.5 -60.2 43.9 20 15");
-            case 235 -> { shot(c, "b_close"); c.stop(); }
+import net.minecraft.world.level.block.Blocks;
+
+/** Opens every screen, tab and dialog, and takes a picture of each. */
+final class ClientSteps {
+    private static final BlockPos ITEM = new BlockPos(2, -60, 2);
+    private static final BlockPos UNIVERSAL = new BlockPos(0, -60, 3);
+    private static final BlockPos BATTERY = new BlockPos(-2, -60, 2);
+    private static final BlockPos BUS = new BlockPos(3, -60, 0);
+    private static final BlockPos CABLE = new BlockPos(3, -60, -2);
+    private static final BlockPos PUMP = new BlockPos(-3, -60, 0);
+    private static final BlockPos GENERATOR = new BlockPos(0, -60, -3);
+    private static final BlockPos PORTAL = new BlockPos(20, -59, 2);
+    private static final BlockPos OTHER_PORTAL = new BlockPos(26, -59, 2);
+
+    private ClientSteps() {
+    }
+
+    static void script(TestClient test) {
+        test.server(ClientSteps::build);
+        test.commands("tp @a 0.5 -60 0.5 0 10");
+        test.pause(60);
+        switch (System.getProperty("transpo.part", "")) {
+            case "items" -> items(test);
+            case "blocks" -> blocks(test);
+            case "portals" -> portals(test);
+            default -> {
+                items(test);
+                blocks(test);
+                portals(test);
+            }
         }
+    }
+
+    private static void items(TestClient test) {
+        // Item controller: empty, a new network, the list and every dialog.
+        int w = 320, h = 208;
+        test.use(ITEM).shot("item_empty");
+        test.click(w, h, 100, 160).shot("item_create");
+        test.escape().escape();
+        test.server(ClientSteps::networks);
+        test.use(ITEM).shot("item_list");
+        test.click(w, h, 60, 98).shot("item_selected");
+        test.click(w, h, 290, 174).shot("item_edit");
+        test.click(224, 184, 180, 141).shot("item_players");
+        test.escape().click(w, h, 290, 174).click(224, 184, 110, 168).shot("item_delete");
+        test.escape().click(w, h, 290, 174).click(224, 184, 207, 78).shot("item_icons");
+        test.escape();
+        test.type(w, h, 60, 52, "main").shot("item_search");
+        test.click(w, h, 100, -6).shot("item_nodes");
+        test.click(w, h, 160, -6).shot("item_statistics");
+        test.escape();
+
+        test.scale(4);
+        test.use(ITEM).shot("item_scale4");
+        test.escape();
+        test.scale(2);
+    }
+
+    private static void blocks(TestClient test) {
+        test.server(ClientSteps::networks);
+        test.use(UNIVERSAL).shot("universal");
+        test.click(340, 206, 60, 80).shot("universal_selected");
+        test.escape();
+        test.use(BATTERY).shot("battery");
+        test.escape();
+        test.hold("transpo:wireless_universal_controller").useItem().shot("wireless_universal");
+        test.escape();
+        test.hold("transpo:wireless_item_controller").useItem().shot("wireless_item");
+        test.escape();
+        test.hold("transpo:filter_mesh").useItem().shot("filter");
+        test.escape();
+        test.hold("air");
+
+        test.use(BUS).shot("bus");
+        test.click(236, 239, 199, 17).shot("bus_access");
+        test.escape().escape();
+        test.use(CABLE).shot("cable");
+        test.escape();
+        test.use(PUMP).shot("pump");
+        test.escape();
+        test.use(GENERATOR).shot("void_generator");
+        test.escape();
+
+        test.commands("tp @a 1 -57 -9 -15 28");
+        test.pause(40);
+        test.shot("world_blocks");
+        test.commands("tp @a -16.5 -60 -6 0 0");
+        test.pause(40);
+        test.shot("world_buses");
+        test.commands("tp @a -14 -60 1.5 150 -10");
+        test.pause(20);
+        test.shot("world_buses_back");
+    }
+
+    private static void portals(TestClient test) {
+        test.server(ClientSteps::networks);
+        test.commands("tp @a 21 -60 0.5 0 10");
+        test.pause(20);
+        BlockPos controller = shape(PORTAL).frame().get(1);
+        test.use(controller).shot("portal");
+        test.click(320, 234, 157, 13).shot("portal_settings");
+        test.escape().click(320, 234, 276, 53).shot("portal_types");
+        test.escape().click(320, 234, 134, 13).shot("portal_picking");
+        test.click(320, 234, 100, -6).shot("portal_nodes");
+        test.escape();
+
+        test.commands("tp @a 23 -58 -5 0 10");
+        test.pause(40);
+        test.shot("world_portals");
+    }
+
+    private static PortalShape shape(BlockPos min) {
+        return new PortalShape(Axis.Z, min, 2, 3, min, null, null);
+    }
+
+    private static void build(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        level.setBlockAndUpdate(ITEM, TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(UNIVERSAL, TranspoRegistries.UNIVERSAL_CONTROLLER.defaultBlockState());
+        level.setBlockAndUpdate(BATTERY, TranspoRegistries.NETWORK_BATTERIES.get(1).defaultBlockState());
+        level.setBlockAndUpdate(BUS.east(), Blocks.CHEST.defaultBlockState());
+        place(level, BUS, TranspoRegistries.ITEM_TRANSFER_BUSES.get(1));
+        place(level, BUS.above(), TranspoRegistries.ITEM_TRANSFER_BUSES.get(2));
+        level.setBlockAndUpdate(CABLE.east(), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK.defaultBlockState());
+        place(level, CABLE, TranspoRegistries.ENERGY_CABLES.get(0));
+        level.setBlockAndUpdate(PUMP, TranspoRegistries.PUMPS.get(2).defaultBlockState());
+        level.setBlockAndUpdate(GENERATOR, TranspoRegistries.VOID_GENERATOR.defaultBlockState());
+        for (int i = 0; i < 4; i++) {
+            BlockPos tank = new BlockPos(-6 + 2 * i, -60, 8);
+            place(level, tank, TranspoRegistries.TANKS.get(i));
+            place(level, tank.above(), TranspoRegistries.TANKS.get(i));
+        }
+        // Buses with all six sides in use, next to storages that hide little.
+        FaceMode[] modes = {FaceMode.PULL, FaceMode.PUSH, FaceMode.PUSH, FaceMode.PULL, FaceMode.PUSH, FaceMode.PULL};
+        for (int i = 0; i < 3; i++) {
+            BlockPos bus = new BlockPos(-20 + 3 * i, -58, -2);
+            place(level, bus, TranspoRegistries.ITEM_TRANSFER_BUSES.get(i));
+            for (Direction side : Direction.values()) {
+                level.setBlockAndUpdate(bus.relative(side), Blocks.BREWING_STAND.defaultBlockState());
+                BusSystem.get(server).setMode(level, bus, side, modes[side.ordinal()]);
+            }
+        }
+        portal(level, PORTAL, DyeColor.CYAN, 42_100);
+        portal(level, OTHER_PORTAL, DyeColor.RED, 76_000);
+        PortalSystem.get(server);
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, Block block) {
+        level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(block.defaultBlockState(), level, pos));
+    }
+
+    private static void portal(ServerLevel level, BlockPos min, DyeColor color, long energy) {
+        var frame = shape(min).frame();
+        for (BlockPos pos : frame) level.setBlockAndUpdate(pos, TranspoRegistries.ENTITY_PORTAL_FRAME.defaultBlockState());
+        level.setBlockAndUpdate(frame.get(3), TranspoRegistries.ENTITY_PORTAL_POWER_MODULE.defaultBlockState());
+        level.setBlockAndUpdate(frame.get(1), TranspoRegistries.ENTITY_PORTAL_CONTROLLER.defaultBlockState());
+        ((EntityPortalPowerModuleBlockEntity) level.getBlockEntity(frame.get(3))).energy().load(energy);
+        var portal = PortalIndex.get(level.getServer()).portal(GlobalPos.of(level.dimension(), frame.get(1)));
+        PortalSystem.get(level.getServer()).form(level, portal);
+        portal.setColor(color);
+        PortalSystem.get(level.getServer()).changed(portal);
+    }
+
+    private static void networks(MinecraftServer server) {
+        add(server, TransferType.ITEM, "Main Storage", Items.CHEST, DyeColor.BLUE, true);
+        add(server, TransferType.ITEM, "Main Smelter", Items.BLAST_FURNACE, DyeColor.ORANGE, false);
+        add(server, TransferType.ITEM, "Farm", Items.WHEAT, DyeColor.GREEN, true);
+        add(server, TransferType.FLUID, "Water", Items.WATER_BUCKET, DyeColor.CYAN, true);
+        add(server, TransferType.ENERGY, "Base Power", Items.REDSTONE, DyeColor.RED, true);
+        Network hub = add(server, TransferType.ENTITY, "Spawn Hub", Items.ENDER_PEARL, DyeColor.PURPLE, true);
+        var player = server.getPlayerList().getPlayers().get(0);
+        var level = server.overworld();
+        var portals = PortalSystem.get(server);
+        int number = 0;
+        for (BlockPos min : new BlockPos[]{OTHER_PORTAL, PORTAL}) {
+            GlobalPos controller = GlobalPos.of(level.dimension(), shape(min).frame().get(1));
+            portals.link(PortalIndex.get(server).portal(controller), hub, player);
+            NodeIndex.get(server).rename(controller, number++ == 0 ? "Iron Mine" : "Home");
+        }
+    }
+
+    private static Network add(MinecraftServer server, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {
+        Network network = Network.create(server.getPlayerList().getPlayers().get(0), type, name, icon, color, isPublic);
+        TranspoNetworks.get(server).add(network);
+        return network;
     }
 }

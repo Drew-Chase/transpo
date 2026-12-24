@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
@@ -129,7 +130,7 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
         int mask = 0;
         for (Direction direction : DIRECTIONS) {
             BusLink link = state.getValue(side(direction));
-            if (link != BusLink.NONE && link != BusLink.OFF) mask |= 1 << direction.ordinal();
+            if (link == BusLink.PIPE || link == BusLink.END && end(level, pos, direction) != FaceMode.IGNORE) mask |= 1 << direction.ordinal();
         }
         return shapes[mask];
     }
@@ -148,7 +149,7 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
         BlockState state = defaultBlockState().setValue(WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
         for (Direction direction : DIRECTIONS) {
             BlockPos neighbor = pos.relative(direction);
-            state = state.setValue(side(direction), link(level, pos, neighbor, level.getBlockState(neighbor), direction));
+            state = state.setValue(side(direction), link(level, neighbor, level.getBlockState(neighbor), direction));
         }
         return state;
     }
@@ -163,25 +164,41 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
     @SuppressWarnings("deprecation")
     public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return state.setValue(side(direction), link(level, pos, neighborPos, neighborState, direction));
+        BusLink link = link(level, neighborPos, neighborState, direction);
+        // A changed state is handled in onPlace. Here only the mode may have changed.
+        if (link == BusLink.END && state.getValue(side(direction)) == link && level instanceof ServerLevel server) showEnd(server, pos, neighborState, direction);
+        return state.setValue(side(direction), link);
     }
 
     /** Visual connection only: the bus graph decides what actually links. */
-    private BusLink link(LevelAccessor level, BlockPos pos, BlockPos neighborPos, BlockState neighbor, Direction direction) {
+    private BusLink link(LevelAccessor level, BlockPos neighborPos, BlockState neighbor, Direction direction) {
         if (neighbor.getBlock() instanceof TransferBusBlock bus) return bus.kind == kind ? BusLink.PIPE : BusLink.NONE;
-        if (neighbor.getBlock() instanceof NetworkPort port) {
-            ControllerMode mode = port.mode(neighbor, kind.type());
-            if (mode == null) return BusLink.NONE;
-            return mode == ControllerMode.INPUT ? BusLink.PUSH : BusLink.PULL;
-        }
+        if (neighbor.getBlock() instanceof NetworkPort port) return port.mode(neighbor, kind.type()) == null ? BusLink.NONE : BusLink.END;
         if (!neighbor.hasBlockEntity() || !(level instanceof Level world) || !kind.exposes(world, neighborPos, direction.getOpposite())) return BusLink.NONE;
-        // A new side starts off; the server state, which knows the mode, replaces the client's prediction.
-        if (!(level instanceof ServerLevel server)) return BusLink.OFF;
-        return switch (BusSystem.get(server.getServer()).mode(server, pos, direction)) {
-            case PULL -> BusLink.PULL;
-            case PUSH -> BusLink.PUSH;
-            case IGNORE -> BusLink.OFF;
-        };
+        return BusLink.END;
+    }
+
+    /** What an end side should show. Controllers show the way cargo flows: Input takes from the line, Output feeds it. */
+    private FaceMode endMode(ServerLevel level, BlockPos pos, BlockState neighbor, Direction direction) {
+        if (neighbor.getBlock() instanceof NetworkPort port) {
+            return port.mode(neighbor, kind.type()) == ControllerMode.INPUT ? FaceMode.PUSH : FaceMode.PULL;
+        }
+        return BusSystem.get(level.getServer()).mode(level, pos, direction);
+    }
+
+    /** What an end side shows. An unknown position counts as pulled, so collision boxes include the arm. */
+    public static FaceMode end(BlockGetter level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus ? bus.end(direction) : FaceMode.PULL;
+    }
+
+    private void showEnds(ServerLevel level, BlockPos pos, BlockState state) {
+        for (Direction direction : DIRECTIONS) {
+            if (state.getValue(side(direction)) == BusLink.END) showEnd(level, pos, level.getBlockState(pos.relative(direction)), direction);
+        }
+    }
+
+    private void showEnd(ServerLevel level, BlockPos pos, BlockState neighbor, Direction direction) {
+        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus) bus.setEnd(direction, endMode(level, pos, neighbor, direction));
     }
 
     /** Whether any side touches something the bus screen can configure: a storage of this kind or a matching controller. */
@@ -250,9 +267,11 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
         if (!level.isLoaded(pos)) return;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof TransferBusBlock bus)) return;
-        BlockPos neighbor = pos.relative(direction);
-        BlockState updated = state.setValue(side(direction), bus.link(level, pos, neighbor, level.getBlockState(neighbor), direction));
+        BlockPos neighborPos = pos.relative(direction);
+        BlockState neighbor = level.getBlockState(neighborPos);
+        BlockState updated = state.setValue(side(direction), bus.link(level, neighborPos, neighbor, direction));
         if (updated != state) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+        else if (updated.getValue(side(direction)) == BusLink.END) bus.showEnd(level, pos, neighbor, direction);
     }
 
     @Override
@@ -277,6 +296,8 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        // Plain pipes need none. The engine adds one itself if such a bus ever holds cargo.
+        for (Direction direction : DIRECTIONS) if (state.getValue(side(direction)) == BusLink.END) return new TransferBusBlockEntity(pos, state);
         return null;
     }
 
@@ -317,7 +338,9 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
     @SuppressWarnings("deprecation")
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!oldState.is(this) && level instanceof ServerLevel serverLevel) BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (!oldState.is(this)) BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
+        showEnds(serverLevel, pos, state);
     }
 
     @Override

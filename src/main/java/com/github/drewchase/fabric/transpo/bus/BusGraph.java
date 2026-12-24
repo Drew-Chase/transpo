@@ -50,6 +50,8 @@ public final class BusGraph extends SavedData {
     private final Long2ObjectOpenHashMap<BusFilter> filters = new Long2ObjectOpenHashMap<>();
     private Consumer<Line> listener = line -> {
     };
+    /** Buses from before version 2, whose block states named each side's mode. Their looks are set again once loaded. */
+    private final LongOpenHashSet outdated = new LongOpenHashSet();
     private int nextLine = 1;
     private int revision;
 
@@ -167,6 +169,11 @@ public final class BusGraph extends SavedData {
 
     public int revision() {
         return revision;
+    }
+
+    /** Buses that still show the look of an older mod version. */
+    LongOpenHashSet outdated() {
+        return outdated;
     }
 
     public long[] positions() {
@@ -413,7 +420,8 @@ public final class BusGraph extends SavedData {
         tag.put("filters", filterList);
         ListTag types = new ListTag();
         for (TransferType type : TransferType.values()) types.add(StringTag.valueOf(type.id()));
-        tag.putInt("DataVersion", 1);
+        tag.putInt("DataVersion", 2);
+        if (!outdated.isEmpty()) tag.putLongArray("outdated", outdated.toLongArray());
         tag.put("types", types);
         tag.putLongArray("positions", positions);
         tag.putIntArray("nodes", data);
@@ -446,6 +454,7 @@ public final class BusGraph extends SavedData {
             graph.lineIds.put(positions[i], ids[i]);
             graph.lines.computeIfAbsent(ids[i], Line::new).add(positions[i], node);
         }
+        for (long pos : tag.getInt("DataVersion") < 2 ? positions : tag.getLongArray("outdated")) graph.outdated.add(pos);
         graph.nextLine = Math.max(1, tag.getInt("nextLine"));
         graph.revision = tag.getInt("revision");
         return graph;

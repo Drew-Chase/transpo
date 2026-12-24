@@ -19,10 +19,22 @@ repositories {
 loom {
 	runConfigs.configureEach {
 		// Stonecutter gives each version its own folder, but dev worlds stay in one place.
-		runDir = rootProject.file("run").relativeTo(projectDir).path
+		if (!name.startsWith("testClient")) runDir = rootProject.file("run").relativeTo(projectDir).path
 		isIdeConfigGenerated = true
 	}
+	mods {
+		register("transpo") { sourceSet(sourceSets.main.get()) }
+		register("transpo_test") { sourceSet(sourceSets.test.get()) }
+	}
 	runs {
+		// Open every screen in a world of their own and take pictures. Three runs, so they can go at the same time.
+		for (part in listOf("Items", "Blocks", "Portals")) register("testClient$part") {
+			client()
+			source(sourceSets.test.get())
+			vmArgs("-Dtranspo.test=client", "-Dtranspo.part=${part.lowercase()}", "-Xmx${providers.gradleProperty("testMemory").getOrElse("4G")}")
+			runDir = rootProject.file(".gradle/test-clients/${sc.current.project}/$part").relativeTo(projectDir).path
+			programArgs("--username", "dev", "--width", "1920", "--height", "1080")
+		}
 		named("client") {
 			programArgs("--username", "dev")
 			// Pass -PquickPlayWorld=<save name> to boot straight into a singleplayer world in run/saves/.
@@ -41,9 +53,9 @@ dependencies {
 	include("maven.modrinth:owo-lib:${dep("owo")}")
 	include("teamreborn:energy:${dep("energy")}")
 
-	// Companions for development runs. The mod does not need them.
+	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
 	modLocalRuntime("blue.endless:jankson:1.2.2")
-	for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
+	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))
 		modLocalRuntime("maven.modrinth:$name:${dep(name)}")
 }
 

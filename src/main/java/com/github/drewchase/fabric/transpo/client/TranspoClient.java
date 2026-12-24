@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
 import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
 import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
 import com.github.drewchase.fabric.transpo.client.render.PumpAreaRenderer;
+import com.github.drewchase.fabric.transpo.client.render.BusEndRenderer;
 import com.github.drewchase.fabric.transpo.client.render.TankRenderer;
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
@@ -48,6 +49,7 @@ public class TranspoClient implements ClientModInitializer {
         PumpAreaRenderer.register();
         PortalWaitEffect.register();
         BlockEntityRenderers.register(TranspoRegistries.TANK_BLOCK_ENTITY, TankRenderer::new);
+        BlockEntityRenderers.register(TranspoRegistries.TRANSFER_BUS_BLOCK_ENTITY, BusEndRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), TranspoRegistries.TANKS.toArray(Block[]::new));
         BlockRenderLayerMap.INSTANCE.putBlock(TranspoRegistries.ENTITY_PORTAL, RenderType.translucent());
         ColorProviderRegistry.BLOCK.register((state, level, pos, tintIndex) -> EntityPortalBlock.tint(state), TranspoRegistries.ENTITY_PORTAL);

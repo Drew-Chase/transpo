@@ -38,15 +38,15 @@ Current state (update this as features land):
 - `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits the access of the network of its own type;
   otherwise each bus has an `Access` in `BusGraph`, edited for the whole line. Placing, breaking, and changing buses are
   all checked on the server.
-- Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or a pull or
-  push end at a storage or matching controller), set in `updateShape`. Storage ends follow the side's mode in
-  `BusGraph`, so `BusSystem.setMode` calls `TransferBusBlock.refresh`; an off side draws nothing, but it still keeps the hub showing
-  (no straight run), which marks the bus as configurable. A bus
-  joined only to two buses on one axis draws a straight tube instead of its hub; the blockstates decide that from the six sides. The sides are visual only;
-  `BusGraph` decides links. The hub grows per tier (`HUB`), and the blockstates are multipart (hub or `_straight`, plus
-  rotated `_pipe`, `_pull` and `_push` models). The bus screen opens only next to a storage or matching controller.
-- Buses are waterloggable, which also keeps water and lava from washing them away. Each extra block state property multiplies
-  their 31,250 states per block, so add none that the sides already imply.
+- Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or an end at a storage or matching
+  controller), set in `updateShape`. What an end shows (pull, push or off) is in `TransferBusBlockEntity`, which every bus with an end has:
+  `BusSystem.setMode` calls `TransferBusBlock.refresh`, and `client/render/BusEndRenderer` draws the `_pull` and `_push` models. An off end
+  draws nothing, but it still keeps the hub showing (no straight run), which marks the bus as configurable. A bus joined only to two buses
+  on one axis draws a straight tube instead of its hub; the blockstates decide that from the six sides. All of this is visual only;
+  `BusGraph` decides links and modes. The hub grows per tier (`HUB`), and the blockstates are multipart (hub or `_straight`, plus rotated
+  `_pipe` models). The bus screen opens only next to a storage or matching controller.
+- Buses are waterloggable, which also keeps water and lava from washing them away. Never add side values or properties
+  without counting: with the end modes in the state, 31,250 states per block needed more than 4 GB on the client. Now there are 1,458.
 - Tanks of the same tier join (`PipeBlock.PROPERTY_BY_DIRECTION` on `TankBlock`): the multipart blockstate draws frame
   and glass only on the group's outline, and `TankRenderer` hides faces shared with a joined tank. `TankGroup` is the
   storage `FluidStorage.SIDED` and buckets see: it fills the lowest layer with room (evenly across it) and drains the
@@ -61,7 +61,7 @@ Current state (update this as features land):
   Fabric droplets (`FluidConstants.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
   display. Entities have no kind: portals move them (below).
 - Energy (Team Reborn Energy, `EnergyStorage.SIDED`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
-  to destination in one transaction, so cables hold nothing and never get a block entity. Instant kinds poll every tick,
+  to destination in one transaction, so cables hold nothing. Instant kinds poll every tick,
   back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
   Rates read as E/t (`TransferKind.unit`). Filter meshes do not attach to cables (`filterable()`).
 - Placing a cable sets its sides from what its neighbors support: give-only is pulled, take-only is pushed, and both
@@ -290,7 +290,8 @@ When reasoning about a change or answering a question about impact, work through
 - `just test` runs the server checks in `src/test`: it installs a real server in `.gradle/test-servers` (`buildSrc`, `ServerTest`), adds the built
   jar and the tests as a second mod, plays every check, then restarts the world and compares it. Logs are next to that server. It needs
   `eula=true` in `run/eula.txt` or `-Peula=true`.
-- `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `TestClient` and `ClientSteps` take screenshots.
+- `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `TestClient` and `ClientSteps` open every screen and take
+  screenshots: `runTestClientItems`, `runTestClientBlocks` and `runTestClientPortals`, in `.gradle/test-clients`.
 - Test code runs with production names, so never look up a Minecraft method by its name.
 - Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports in `run/crash-reports/`, and dev saves in `run/saves/`.
 - The Gradle configuration cache is on. Keep build script changes configuration-cache safe.

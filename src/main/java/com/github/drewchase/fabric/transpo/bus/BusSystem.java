@@ -461,6 +461,21 @@ public final class BusSystem {
         auditController();
         auditBattery();
         for (ServerLevel level : server.getAllLevels()) audits.computeIfAbsent(level.dimension(), key -> new Audit()).advance(this, level);
+        if (now % 20 == 0) for (ServerLevel level : server.getAllLevels()) showOutdated(level);
+    }
+
+    /** Sets the sides of buses from an older mod version again, once their chunks are loaded. */
+    private void showOutdated(ServerLevel level) {
+        BusGraph graph = graph(level);
+        if (graph.outdated().isEmpty()) return;
+        boolean changed = graph.outdated().removeIf((long key) -> {
+            BlockPos pos = BlockPos.of(key);
+            if (!loaded(level, pos)) return false;
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof TransferBusBlock) level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_CLIENTS);
+            return true;
+        });
+        if (changed) graph.setDirty();
     }
 
     private void auditController() {

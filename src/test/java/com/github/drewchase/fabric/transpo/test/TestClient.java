@@ -1,34 +1,196 @@
 package com.github.drewchase.fabric.transpo.test;
-import com.github.drewchase.fabric.transpo.*;
-import com.github.drewchase.fabric.transpo.persistence.*;
-import com.github.drewchase.fabric.transpo.transfer.*;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.*;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.function.Consumer;
+
+/**
+ * Creates a flat world, plays the steps of {@link ClientSteps} and closes the game. Everything that depends on the
+ * Minecraft version is in this class. Does nothing without -Dtranspo.test=client.
+ */
 public class TestClient implements ClientModInitializer {
-    int t = -1; boolean made;
-    static void cmd(Minecraft c, String... all) { var srv = c.getSingleplayerServer(); for (String s : all) srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), s)); }
-    static void shot(Minecraft c, String n) { Screenshot.grab(c.gameDirectory, n + ".png", c.getMainRenderTarget(), m -> {}); }
-    static void use(Minecraft c) { if (c.hitResult instanceof net.minecraft.world.phys.BlockHitResult h) c.gameMode.useItemOn(c.player, InteractionHand.MAIN_HAND, h); }
-    static void scale(Minecraft c, int s) { c.options.guiScale().set(s); c.resizeDisplay(); }
-    static void net(Minecraft c, String n, Item i, DyeColor d) { var srv = c.getSingleplayerServer(); srv.execute(() -> TranspoNetworks.get(srv).add(Network.create(srv.getPlayerList().getPlayers().get(0), TransferType.ENERGY, n, i, d, true))); }
+    private static final int SETTLE = 12;
+
+    private final Queue<Step> steps = new ArrayDeque<>();
+    private Minecraft client;
+    private boolean created;
+    private int wait = 40;
+    private int shots;
+    private int missing;
+
+    @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(c -> {
-            if (!made && c.getOverlay() == null && c.screen instanceof TitleScreen) { made = true;
-                c.createWorldOpenFlows().createFreshLevel("shot" + System.currentTimeMillis(), new LevelSettings("shot", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(1, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
-                return; }
-            if (c.player == null || c.level == null) return;
-            t++;
-            if (t == 20) { cmd(c, "gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "time set noon", "gamerule doDaylightCycle false", "gamerule doMobSpawning false"); c.player.getAbilities().flying = true; c.player.onUpdateAbilities(); }
-            ClientSteps.step(c, t);
+        if (!System.getProperty("transpo.test", "").equals("client")) return;
+        commands("gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "time set noon", "gamerule doDaylightCycle false",
+                "gamerule doMobSpawning false", "gamerule doWeatherCycle false");
+        client = Minecraft.getInstance();
+        ClientSteps.script(this);
+        ClientTickEvents.END_CLIENT_TICK.register(ignored -> tick());
+    }
+
+    private void tick() {
+        if (!created && client.getOverlay() == null && client.screen instanceof TitleScreen) {
+            created = true;
+            createWorld();
+        }
+        if (client.player == null || client.level == null || wait-- > 0) return;
+        Step step = steps.poll();
+        if (step == null) {
+            System.out.println("RIG DONE passed=" + shots + " failed=" + missing);
+            client.stop();
+            return;
+        }
+        wait = step.ticks();
+        try {
+            step.action().run();
+        } catch (RuntimeException e) {
+            fail("step", e);
+        }
+    }
+
+    private void fail(String name, Object detail) {
+        missing++;
+        System.out.println("RIG FAIL " + name + "  " + detail);
+        if (detail instanceof Throwable error) error.printStackTrace();
+    }
+
+    private void createWorld() {
+        LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        client.createWorldOpenFlows().createFreshLevel("test" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+    }
+
+    private TestClient then(int wait, Runnable action) {
+        steps.add(new Step(wait, action));
+        return this;
+    }
+
+    void pause(int ticks) {
+        then(ticks, () -> {
         });
+    }
+
+    void server(Consumer<MinecraftServer> action) {
+        then(SETTLE, () -> client.getSingleplayerServer().execute(() -> {
+            try {
+                action.accept(client.getSingleplayerServer());
+            } catch (RuntimeException e) {
+                fail("server step", e);
+            }
+        }));
+    }
+
+    void commands(String... commands) {
+        server(server -> {
+            for (String command : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+        });
+    }
+
+    TestClient hold(String item) {
+        commands("item replace entity @a weapon.mainhand with " + item);
+        return this;
+    }
+
+    /** Right-clicks a block with whatever is held. The next picture fails if that opens no screen. */
+    TestClient use(BlockPos pos) {
+        return thenHide(() -> client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+    }
+
+    /** A screen puts the cursor in the middle, so it moves away again before the picture. */
+    private TestClient thenHide(Runnable action) {
+        then(3, action);
+        moveMouse(1, 1);
+        pause(SETTLE);
+        return this;
+    }
+
+    TestClient useItem() {
+        return thenHide(() -> client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND));
+    }
+
+    /** Clicks at a point of a centered panel with this size. */
+    TestClient click(int width, int height, double x, double y) {
+        return then(SETTLE, () -> clickNow(width, height, x, y));
+    }
+
+    private void clickNow(int width, int height, double x, double y) {
+        double left = (client.screen.width - width) / 2 + x;
+        double top = (client.screen.height - height) / 2 + y;
+        client.screen.mouseClicked(left, top, 0);
+        client.screen.mouseReleased(left, top, 0);
+    }
+
+    TestClient type(int width, int height, double x, double y, String text) {
+        return then(SETTLE, () -> {
+            clickNow(width, height, x, y);
+            for (char character : text.toCharArray()) client.screen.charTyped(character, 0);
+        });
+    }
+
+    TestClient escape() {
+        return then(SETTLE, () -> {
+            if (client.screen != null) client.screen.keyPressed(256, 0, 0);
+        });
+    }
+
+    void scale(int scale) {
+        then(SETTLE, () -> {
+            client.options.guiScale().set(scale);
+            client.resizeDisplay();
+        });
+    }
+
+    /** Takes a picture. Its name says whether a screen must be open: pictures of the world start with "world". */
+    TestClient shot(String name) {
+        return then(4, () -> {
+            boolean world = name.startsWith("world");
+            if (world == (client.screen != null)) fail(name, "screen " + client.screen);
+            else shots++;
+            Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), message -> {
+            });
+        });
+    }
+
+    /** Moves the real cursor out of the way, so nothing is hovered by accident. */
+    private void moveMouse(double x, double y) {
+        then(0, () -> {
+            double[] position = {x, y};
+            int next = 0;
+            try {
+                for (Field field : MouseHandler.class.getDeclaredFields()) {
+                    if (field.getType() != double.class || Modifier.isStatic(field.getModifiers()) || next == 2) continue;
+                    field.setAccessible(true);
+                    field.setDouble(client.mouseHandler, position[next++]);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private record Step(int ticks, Runnable action) {
     }
 }
