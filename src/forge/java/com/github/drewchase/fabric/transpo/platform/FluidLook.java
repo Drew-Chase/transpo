@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.platform;
 
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidTraits;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -9,7 +10,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
 /** How a fluid is drawn in tanks and gauges. */
@@ -31,6 +31,6 @@ public final class FluidLook {
     }
 
     private static FluidStack stack(FluidKey fluid) {
-        return new FluidStack(fluid.getFluid(), FluidType.BUCKET_VOLUME, fluid.data());
+        return FluidTraits.bucket(fluid);
     }
 }

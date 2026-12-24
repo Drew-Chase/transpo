@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
@@ -9,10 +10,9 @@ import com.github.drewchase.fabric.transpo.storage.Energy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class EntityPortalPowerModuleBlockEntity extends BlockEntity {
+public class EntityPortalPowerModuleBlockEntity extends ModBlockEntity {
     private final PortalEnergy energy = new PortalEnergy(() -> level == null ? 0 : level.getGameTime(), this::setChanged);
 
     public EntityPortalPowerModuleBlockEntity(BlockPos pos, BlockState state) {

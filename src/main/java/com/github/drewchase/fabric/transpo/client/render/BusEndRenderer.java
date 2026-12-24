@@ -23,8 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -70,14 +68,11 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
             if (mode == FaceMode.IGNORE || state.getValue(TransferBusBlock.side(direction)) != BusLink.END) continue;
             if (consumer == null) consumer = buffers.getBuffer(RenderType.solid());
             Quad[][][] shape = shapes.computeIfAbsent(state.getBlock(), BusEndRenderer::load);
-            Matrix4f matrix = pose.last().pose();
-            Matrix3f normal = pose.last().normal();
             for (Quad quad : shape[mode == FaceMode.PULL ? 0 : 1][direction.ordinal()]) {
-                float shade = bus.getLevel().getShade(quad.face, true);
+                int color = Math.round(bus.getLevel().getShade(quad.face, true) * 255) * 0x010101;
                 for (int i = 0; i < 4; i++) {
                     float[] corner = quad.corners[i];
-                    consumer.vertex(matrix, corner[0], corner[1], corner[2]).color(shade, shade, shade, 1).uv(corner[3], corner[4]).uv2(light)
-                            .normal(normal, quad.face.getStepX(), quad.face.getStepY(), quad.face.getStepZ()).endVertex();
+                    Vertices.block(consumer, pose.last(), corner[0], corner[1], corner[2], color, corner[3], corner[4], overlay, light, quad.face.getStepX(), quad.face.getStepY(), quad.face.getStepZ());
                 }
             }
         }
@@ -110,13 +105,13 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
                 JsonObject face = entry.getValue().getAsJsonObject();
                 float[] uv = numbers(face, "uv");
                 String texture = model.getAsJsonObject("textures").get(face.get("texture").getAsString().substring(1)).getAsString();
-                TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(new ResourceLocation(texture));
+                TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.tryParse(texture));
                 float[][] corners = new float[4][];
                 for (int i = 0; i < 4; i++) {
                     int[] corner = CORNERS[side.ordinal()][i];
                     float[] point = turn(ends[corner[0]][0] / 16 - 0.5F, ends[corner[1]][1] / 16 - 0.5F, ends[corner[2]][2] / 16 - 0.5F, direction);
                     corners[i] = new float[]{point[0] + 0.5F, point[1] + 0.5F, point[2] + 0.5F,
-                            sprite.getU(uv[i < 2 ? 0 : 2]), sprite.getV(uv[i == 0 || i == 3 ? 1 : 3])};
+                            Vertices.u(sprite, uv[i < 2 ? 0 : 2] / 16), Vertices.v(sprite, uv[i == 0 || i == 3 ? 1 : 3] / 16)};
                 }
                 float[] normal = turn(side.getStepX(), side.getStepY(), side.getStepZ(), direction);
                 quads.add(new Quad(Direction.getNearest(normal[0], normal[1], normal[2]), corners));

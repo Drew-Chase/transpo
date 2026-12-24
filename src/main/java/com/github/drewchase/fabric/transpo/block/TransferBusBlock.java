@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
@@ -62,7 +63,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterloggedBlock {
+public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWaterloggedBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
 
     private static final Map<TransferKind<?>, TransferBusBlock[]> BLOCKS = new HashMap<>();

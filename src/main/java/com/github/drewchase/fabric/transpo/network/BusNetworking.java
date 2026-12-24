@@ -146,7 +146,7 @@ public final class BusNetworking {
 
     private static void refund(ServerPlayer player, Block block, int count) {
         while (count > 0) {
-            ItemStack stack = new ItemStack(block, Math.min(count, block.asItem().getMaxStackSize()));
+            ItemStack stack = new ItemStack(block, Math.min(count, new ItemStack(block.asItem()).getMaxStackSize()));
             count -= stack.getCount();
             player.getInventory().placeItemBackInInventory(stack);
         }

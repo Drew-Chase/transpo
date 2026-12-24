@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
@@ -34,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** Destroys items for energy. Every item is worth the same, so only the number of items counts. */
-public class VoidGeneratorBlock extends Block implements EntityBlock {
+public class VoidGeneratorBlock extends ModBlock implements EntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final long ENERGY_PER_ITEM = 1;
     public static final long CAPACITY = 10_000;
@@ -74,7 +76,7 @@ public class VoidGeneratorBlock extends Block implements EntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.rate", ENERGY_PER_ITEM).withStyle(ChatFormatting.GRAY));
-        var tag = BlockItem.getBlockEntityData(stack);
+        var tag = StackData.block(stack);
         if (tag != null && tag.getLong("Energy") > 0) tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(tag.getLong("Energy")), EnergyTransferKind.energy(CAPACITY)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }

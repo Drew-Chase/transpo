@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+import com.github.drewchase.fabric.transpo.compat.ItemData;
+import net.minecraft.nbt.CompoundTag;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -28,12 +30,18 @@ final class HandlerFluids extends SnapshotParticipant<HandlerFluids.Promises> im
         return (int) Math.min(amount / UNIT, Integer.MAX_VALUE);
     }
 
+    @SuppressWarnings("deprecation")
     static FluidStack stack(FluidKey fluid, int amount) {
-        return new FluidStack(fluid.getFluid(), amount, fluid.data() == null ? null : fluid.data().copy());
+        //? if neoforge && >=1.20.5 {
+        /*return new FluidStack(fluid.getFluid().builtInRegistryHolder(), amount, ItemData.raw(fluid.data()));
+        *///?} else {
+        CompoundTag data = ItemData.raw(fluid.data());
+        return new FluidStack(fluid.getFluid(), amount, data == null ? null : data.copy());
+        //?}
     }
 
     static FluidKey key(FluidStack stack) {
-        return stack.isEmpty() ? FluidKey.BLANK : FluidKey.of(stack.getFluid(), stack.getTag() == null ? null : stack.getTag().copy());
+        return stack.isEmpty() ? FluidKey.BLANK : FluidKey.of(stack.getFluid(), ItemData.of(stack./*? if neoforge && >=1.20.5 {*//*getComponentsPatch*//*?} else {*/getTag/*?}*/()));
     }
 
     @Override

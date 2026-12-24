@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
@@ -11,11 +12,10 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-public class TankBlockEntity extends BlockEntity {
+public class TankBlockEntity extends ModBlockEntity {
     private static final int SYNC_DELAY = 4;
 
     private final SimpleFluidStorage storage = new SimpleFluidStorage() {
@@ -108,7 +108,8 @@ public class TankBlockEntity extends BlockEntity {
     @Override
     public @NotNull CompoundTag getUpdateTag() {
         // An empty update tag is never sent, so an emptied tank says so explicitly; load reads it as blank.
-        CompoundTag tag = saveWithoutMetadata();
+        CompoundTag tag = new CompoundTag();
+        storage.save(tag);
         if (!tag.contains("Fluid")) tag.put("Fluid", new CompoundTag());
         return tag;
     }

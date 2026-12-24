@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
@@ -14,7 +15,7 @@ import java.util.List;
 @ClientOnly
 public class VoidGeneratorScreen extends SlotScreen<VoidGeneratorMenu> {
     private static final String KEY = "screen.transpo.void_generator.";
-    private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/container/dispenser.png");
+    private static final ResourceLocation BACKGROUND = Transpo.vanilla("textures/gui/container/dispenser.png");
     private static final int GAUGE_X = 8;
     private static final int GAUGE_Y = 18;
     private static final int GAUGE_WIDTH = 14;

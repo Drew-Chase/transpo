@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
@@ -10,6 +11,7 @@ import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.Energy;
 import com.github.drewchase.fabric.transpo.storage.FluidContainers;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
@@ -51,7 +53,7 @@ import org.jetbrains.annotations.Nullable;
 import java.text.DecimalFormat;
 import java.util.List;
 
-public class PumpBlock extends Block implements EntityBlock {
+public class PumpBlock extends ModBlock implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final long ENERGY_PER_BUCKET = 100;
     private static final int ENERGY_TICKS = 80;
@@ -169,6 +171,13 @@ public class PumpBlock extends Block implements EntityBlock {
         if (FluidContainers.isHeld(player, hand)) FluidContainers.use(pump.storage(null), player, hand);
         else Menus.open(player, new MenuFactory(server, pos, getName()));
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
+        super.onPlace(state, level, pos, oldState, moved);
+        if (oldState.is(this) && oldState != state) BlockStorages.changed(level, pos);
     }
 
     @Override

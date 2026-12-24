@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
@@ -22,7 +24,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
@@ -42,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** Adds storage to an energy network. It exposes no energy storage of its own, so cables and machines ignore it. */
-public class NetworkBatteryBlock extends Block implements EntityBlock {
+public class NetworkBatteryBlock extends ModBlock implements EntityBlock {
     public static final TransferType TYPE = TransferType.ENERGY;
     private static final List<TransferType> TYPES = List.of(TYPE);
     public static final int MAX_CHARGE = 4;
@@ -99,7 +100,7 @@ public class NetworkBatteryBlock extends Block implements EntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel server) NodeIndex.place(server, pos, stack);
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         if (tag == null || !(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery)) return;
         BatteryIndex.get(server.getServer()).fill(ControllerIndex.key(server, pos), tag.getLong("Energy"));
         Network network = tag.hasUUID("NetworkId") ? TranspoNetworks.get(server.getServer()).network(tag.getUUID("NetworkId")) : null;
@@ -117,7 +118,7 @@ public class NetworkBatteryBlock extends Block implements EntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         long energy = tag == null ? 0 : tag.getLong("Energy");
         String network = tag == null ? "" : tag.getString("network");
         tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(energy), Component.literal(EnergyTransferKind.energy(capacity())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));

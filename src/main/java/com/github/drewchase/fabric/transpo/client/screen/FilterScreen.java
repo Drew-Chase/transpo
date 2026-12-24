@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Components;
@@ -14,7 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 @ClientOnly
 public class FilterScreen extends SlotScreen<FilterMenu> {
-    private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/container/generic_54.png");
+    private static final ResourceLocation BACKGROUND = Transpo.vanilla("textures/gui/container/generic_54.png");
     private static final int TOP = 71;
     private static final int BOTTOM = 96;
 

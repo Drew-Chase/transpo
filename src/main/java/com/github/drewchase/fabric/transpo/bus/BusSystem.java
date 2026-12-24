@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
@@ -49,7 +50,7 @@ import java.util.function.UnaryOperator;
 public final class BusSystem {
     private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE, EnergyTransferKind.INSTANCE);
     private static final Direction[] DIRECTIONS = Direction.values();
-    private static final long TICK_BUDGET_NANOS = 10_000_000;
+    private static long tickBudgetNanos = 10_000_000;
     private static final int AUDITS_PER_TICK = 32;
     private static final int MAX_CONVERSIONS = 4096;
 
@@ -74,7 +75,7 @@ public final class BusSystem {
         this.batteries = BatteryIndex.get(server);
         DimensionDataStorage storage = server.overworld().getDataStorage();
         for (ServerLevel level : server.getAllLevels()) loadGraph(level);
-        router = storage.computeIfAbsent(tag -> {
+        router = ModSavedData.of(storage, tag -> {
             BusRouter loaded = createRouter(networks);
             loaded.load(tag);
             return loaded;
@@ -157,7 +158,7 @@ public final class BusSystem {
     }
 
     private void loadGraph(ServerLevel level) {
-        BusGraph graph = level.getDataStorage().computeIfAbsent(BusGraph::load, BusGraph::new, "transpo_buses");
+        BusGraph graph = ModSavedData.of(level.getDataStorage(), BusGraph::load, BusGraph::new, "transpo_buses");
         graph.setListener(line -> router.invalidate(line));
         graphs.put(level.dimension(), graph);
         for (Port controller : controllers.ports()) {
@@ -446,7 +447,7 @@ public final class BusSystem {
 
     private void tick() {
         long now = server.overworld().getGameTime();
-        long deadline = System.nanoTime() + TICK_BUDGET_NANOS;
+        long deadline = System.nanoTime() + tickBudgetNanos;
         int waiting = engines.size();
         for (TransferEngine<?> engine : engines.values()) {
             long start = System.nanoTime();

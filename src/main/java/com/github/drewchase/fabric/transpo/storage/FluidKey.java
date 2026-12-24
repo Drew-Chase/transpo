@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+import com.github.drewchase.fabric.transpo.compat.ItemData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -14,15 +15,14 @@ public final class FluidKey {
     public static final FluidKey BLANK = new FluidKey(Fluids.EMPTY, null);
 
     private final Fluid fluid;
-    private final @Nullable CompoundTag data;
+    private final @Nullable ItemData data;
 
-    private FluidKey(Fluid fluid, @Nullable CompoundTag data) {
+    private FluidKey(Fluid fluid, @Nullable ItemData data) {
         this.fluid = fluid;
         this.data = data;
     }
 
-    /** The data must not change afterwards. */
-    static FluidKey of(Fluid fluid, @Nullable CompoundTag data) {
+    static FluidKey of(Fluid fluid, @Nullable ItemData data) {
         return fluid == Fluids.EMPTY ? BLANK : new FluidKey(fluid, data);
     }
 
@@ -34,7 +34,7 @@ public final class FluidKey {
         return fluid;
     }
 
-    public @Nullable CompoundTag data() {
+    public @Nullable ItemData data() {
         return data;
     }
 
@@ -45,14 +45,14 @@ public final class FluidKey {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putString("fluid", BuiltInRegistries.FLUID.getKey(fluid).toString());
-        if (data != null) tag.put("tag", data.copy());
+        if (data != null) data.save(tag);
         return tag;
     }
 
     /** Blank if the fluid no longer exists. */
     public static FluidKey load(CompoundTag tag) {
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("fluid"));
-        return id == null ? BLANK : of(BuiltInRegistries.FLUID.get(id), tag.contains("tag") ? tag.getCompound("tag").copy() : null);
+        return id == null ? BLANK : of(BuiltInRegistries.FLUID.get(id), ItemData.load(tag));
     }
 
     @Override

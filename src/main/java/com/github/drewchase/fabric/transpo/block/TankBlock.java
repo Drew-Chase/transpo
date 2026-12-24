@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankGroup;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
@@ -18,7 +20,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
@@ -39,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TankBlock extends Block implements EntityBlock {
+public class TankBlock extends ModBlock implements EntityBlock {
     private static final long[] CAPACITY = {32, 512, 8192, 1_048_576};
 
     private final BusTier tier;
@@ -143,7 +144,7 @@ public class TankBlock extends Block implements EntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        CompoundTag data = BlockItem.getBlockEntityData(stack);
+        CompoundTag data = StackData.block(stack);
         SimpleFluidStorage.Content content = SimpleFluidStorage.read(data == null ? new CompoundTag() : data);
         tooltip.add(describe(content.fluid(), content.amount(), capacity()).copy().withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.tank.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));

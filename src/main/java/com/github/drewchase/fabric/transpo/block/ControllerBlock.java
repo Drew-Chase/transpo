@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
@@ -19,10 +21,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** What every network controller shares. {@link ControllerIndex} owns the links; the block state holds the modes. */
-public abstract class ControllerBlock extends Block implements EntityBlock, NetworkPort {
+public abstract class ControllerBlock extends ModBlock implements EntityBlock, NetworkPort {
     private final List<TransferType> types;
 
     protected ControllerBlock(Properties properties, List<TransferType> types) {
@@ -62,7 +62,7 @@ public abstract class ControllerBlock extends Block implements EntityBlock, Netw
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel serverLevel) NodeIndex.place(serverLevel, pos, stack);
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         if (tag == null || !(level instanceof ServerLevel serverLevel) || !(placer instanceof Player player)) return;
         for (TransferType type : types) {
             CompoundTag channel = NetworkControllerBlockEntity.channel(tag, types, type);

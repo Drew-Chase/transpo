@@ -1,9 +1,14 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+//? if >=1.20.5 {
+/*import net.minecraft.util.StringUtil;
+*///?} else
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -15,10 +20,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -28,7 +31,7 @@ import java.util.Map;
  * The names of nodes, which are the blocks linked to a network. A name belongs to the block, so it goes when the block
  * does, and unloaded nodes have theirs too.
  */
-public class NodeIndex extends SavedData {
+public class NodeIndex extends ModSavedData {
     private static final String TAG = "NodeName";
 
     private final Map<GlobalPos, String> names = new HashMap<>();
@@ -37,7 +40,7 @@ public class NodeIndex extends SavedData {
     private int nextId = 1;
 
     public static NodeIndex get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(NodeIndex::load, NodeIndex::new, "transpo_nodes");
+        return ModSavedData.of(server.overworld().getDataStorage(), NodeIndex::load, NodeIndex::new, "transpo_nodes");
     }
 
     /** Empty for a node without a name. */
@@ -46,7 +49,7 @@ public class NodeIndex extends SavedData {
     }
 
     public void rename(GlobalPos pos, String name) {
-        String cleaned = SharedConstants.filterText(name).strip();
+        String cleaned = /*? if >=1.20.5 {*//*StringUtil*//*?} else {*/SharedConstants/*?}*/.filterText(name).strip();
         if (cleaned.length() > Network.MAX_NAME_LENGTH) cleaned = cleaned.substring(0, Network.MAX_NAME_LENGTH).strip();
         if (cleaned.isEmpty()) names.remove(pos);
         else names.put(pos, cleaned);
@@ -62,8 +65,8 @@ public class NodeIndex extends SavedData {
 
     /** Names a block that was just placed after its item: the name from an anvil, or the one it had before. */
     public static void place(ServerLevel level, BlockPos pos, ItemStack stack) {
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
-        String name = stack.hasCustomHoverName() ? stack.getHoverName().getString() : tag == null ? "" : tag.getString(TAG);
+        CompoundTag tag = StackData.block(stack);
+        String name = StackData.named(stack) ? stack.getHoverName().getString() : tag == null ? "" : tag.getString(TAG);
         if (!name.isEmpty()) get(level.getServer()).rename(ControllerIndex.key(level, pos), name);
     }
 

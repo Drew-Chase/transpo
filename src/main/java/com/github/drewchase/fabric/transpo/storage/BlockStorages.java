@@ -20,6 +20,11 @@ public final class BlockStorages {
     private BlockStorages() {
     }
 
+    /** Call this when a block shows its storages on other sides than before. */
+    public static void changed(Level level, BlockPos pos) {
+        StorageLookups.changed(level, pos);
+    }
+
     public interface Lookup<S> {
         @Nullable S find(Level level, BlockPos pos, @Nullable Direction side);
 

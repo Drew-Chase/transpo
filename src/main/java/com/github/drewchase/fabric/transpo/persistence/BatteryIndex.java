@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
@@ -14,7 +15,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * so moving energy costs the same with one battery or a thousand, and works while their chunks are unloaded. A battery
  * that leaves the pool takes a share that matches its part of the capacity.
  */
-public class BatteryIndex extends SavedData {
+public class BatteryIndex extends ModSavedData {
     private static final long[] CAPACITY = {1_000_000, 16_000_000, 128_000_000, 1_000_000_000};
 
     private final Map<GlobalPos, Battery> batteries = new HashMap<>();
@@ -42,7 +42,7 @@ public class BatteryIndex extends SavedData {
     };
 
     public static BatteryIndex get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(BatteryIndex::load, BatteryIndex::new, "transpo_batteries");
+        return ModSavedData.of(server.overworld().getDataStorage(), BatteryIndex::load, BatteryIndex::new, "transpo_batteries");
     }
 
     public static long capacity(BusTier tier) {

@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.20.3) {
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,3 +35,4 @@ final class ItemLookup extends HandlerLookup<Storage<ItemKey>, IItemHandler> {
         return new SidedInvWrapper(holder.getContainer(state, level, pos), side);
     }
 }
+//?}

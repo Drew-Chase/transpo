@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Dyes;
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
@@ -16,6 +18,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+//? if >=1.20.2 {
+/*import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.LevelReader;
+import org.jetbrains.annotations.Nullable;
+*///?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,7 +38,7 @@ import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 /** The surface inside a finished frame. It exists only while the frame does. */
-public class EntityPortalBlock extends Block implements LiquidBlockContainer {
+public class EntityPortalBlock extends ModBlock implements LiquidBlockContainer {
     /** The axis entities cross. */
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
@@ -54,9 +61,9 @@ public class EntityPortalBlock extends Block implements LiquidBlockContainer {
 
     /** The color of the surface and its particles. Dyes are too dark for something that glows. */
     public static int tint(BlockState state) {
-        float[] dye = state.getValue(COLOR).getTextureDiffuseColors();
+        int dye = Dyes.color(state.getValue(COLOR));
         int color = 0;
-        for (float part : dye) color = color << 8 | Math.round((0.18F + 0.82F * part) * 255);
+        for (int shift = 16; shift >= 0; shift -= 8) color = color << 8 | Math.round((0.18F + 0.82F * (dye >> shift & 0xFF) / 255F) * 255);
         return color;
     }
 
@@ -101,7 +108,10 @@ public class EntityPortalBlock extends Block implements LiquidBlockContainer {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    //? if >=1.20.2 {
+    /*public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    *///?} else
+    public @NotNull ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return ItemStack.EMPTY;
     }
 
@@ -113,6 +123,9 @@ public class EntityPortalBlock extends Block implements LiquidBlockContainer {
 
     /** Refusing liquids as a container is what keeps them from flowing through. */
     @Override
+    //? if >=1.20.2 {
+    /*public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    *///?} else
     public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
         return false;
     }

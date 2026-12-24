@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -18,7 +19,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,14 +31,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-public class ControllerIndex extends SavedData {
+public class ControllerIndex extends ModSavedData {
     private final Map<Port, ControllerLink> links = new HashMap<>();
     private final Map<UUID, Set<Port>> byNetwork = new HashMap<>();
     private BiConsumer<Port, UUID> listener = (pos, network) -> {
     };
 
     public static ControllerIndex get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(tag -> load(server, tag), ControllerIndex::new, "transpo_controllers");
+        return ModSavedData.of(server.overworld().getDataStorage(), tag -> load(server, tag), ControllerIndex::new, "transpo_controllers");
     }
 
     public static GlobalPos key(ServerLevel level, BlockPos pos) {

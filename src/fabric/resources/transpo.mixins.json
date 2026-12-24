@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.github.drewchase.fabric.transpo.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [],
+  "mixins": [${mixins}],
   "client": [
     "DevWindowTitleMixin",
     "MouseHandlerMixin"

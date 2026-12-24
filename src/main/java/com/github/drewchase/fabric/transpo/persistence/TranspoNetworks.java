@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -7,7 +8,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,11 +17,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class TranspoNetworks extends SavedData {
+public class TranspoNetworks extends ModSavedData {
     private final Map<UUID, Network> networks = new HashMap<>();
 
     public static TranspoNetworks get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TranspoNetworks::load, TranspoNetworks::new, "transpo_networks");
+        return ModSavedData.of(server.overworld().getDataStorage(), TranspoNetworks::load, TranspoNetworks::new, "transpo_networks");
     }
 
     public @Nullable Network network(UUID id) {

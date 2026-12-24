@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+//? if neoforge && >=1.20.5 {
+/*import net.neoforged.neoforge.event.tick.ServerTickEvent;
+*///?} else
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -42,9 +45,13 @@ public final class Events {
 
     /** After everything else in the tick. */
     public static void serverTick(Consumer<MinecraftServer> listener) {
+        //? if neoforge && >=1.20.5 {
+        /*on(ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
+        *///?} else {
         on(TickEvent.ServerTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) listener.accept(event.getServer());
         });
+        //?}
     }
 
     public static void levelLoaded(Consumer<ServerLevel> listener) {
@@ -85,6 +92,6 @@ public final class Events {
 
     /** Whether every mod lets a player break a block that is about to be removed by other means. */
     public static boolean mayBreak(ServerLevel level, Player player, BlockPos pos, BlockState state) {
-        return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player));
+        return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))/*? if neoforge {*//*.isCanceled()*//*?}*/;
     }
 }

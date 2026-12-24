@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
@@ -14,12 +15,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** The block's view of its entry in {@link PortalIndex}, which owns the settings. */
-public class EntityPortalControllerBlockEntity extends BlockEntity implements NetworkLinked {
+public class EntityPortalControllerBlockEntity extends ModBlockEntity implements NetworkLinked {
     private @Nullable CompoundTag removed;
 
     public EntityPortalControllerBlockEntity(BlockPos pos, BlockState state) {

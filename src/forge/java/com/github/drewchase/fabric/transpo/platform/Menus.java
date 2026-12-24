@@ -8,6 +8,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.common.util.FakePlayer;
+//? if !neoforge
 import net.minecraftforge.network.NetworkHooks;
 
 import java.util.function.BiFunction;
@@ -27,6 +28,11 @@ public final class Menus {
 
     /** Does nothing on a client, which hears from the server. */
     public static void open(Player player, DataMenuProvider provider) {
-        if (player instanceof ServerPlayer server && !(player instanceof FakePlayer)) NetworkHooks.openScreen(server, provider, provider::write);
+        if (player instanceof ServerPlayer server && !(player instanceof FakePlayer)) {
+            //? if neoforge {
+            /*server.openMenu(provider, provider::write);
+            *///?} else
+            NetworkHooks.openScreen(server, provider, provider::write);
+        }
     }
 }

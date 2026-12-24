@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
@@ -18,13 +19,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BucketPickup;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 
-public class PumpBlockEntity extends BlockEntity {
+public class PumpBlockEntity extends ModBlockEntity {
     private static final int IDLE_TICKS = 40;
     private static final Direction[] DIRECTIONS = Direction.values();
 
@@ -148,6 +148,9 @@ public class PumpBlockEntity extends BlockEntity {
                     cursor--;
                     return;
                 }
+                //? if >=1.20.2 {
+                /*if (pickup.pickupBlock(null, level, cursorPos, state).isEmpty()) continue;
+                *///?} else
                 if (pickup.pickupBlock(level, cursorPos, state).isEmpty()) continue;
                 transaction.commit();
             }

@@ -41,6 +41,8 @@ public abstract class SlotScreen<M extends AbstractContainerMenu> extends Abstra
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // Newer versions do this themselves.
+        //? if <1.20.2
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, delta);
         renderTooltip(graphics, mouseX, mouseY);

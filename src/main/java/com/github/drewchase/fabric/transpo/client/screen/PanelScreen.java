@@ -35,7 +35,10 @@ public abstract class PanelScreen<M extends AbstractContainerMenu> extends Abstr
         super.init();
         if (ui == null) {
             ui = new UiRoot(width, height);
-            ui.content().surface(Surface.VANILLA_TRANSLUCENT).alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
+            // Newer versions dim the world themselves.
+            //? if <1.20.2
+            ui.content().surface(Surface.VANILLA_TRANSLUCENT);
+            ui.content().alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
             build(ui.content());
         }
         ui.resize(width, height);
@@ -98,7 +101,12 @@ public abstract class PanelScreen<M extends AbstractContainerMenu> extends Abstr
     }
 
     @Override
+    //? if >=1.20.2 {
+    /*public boolean mouseScrolled(double mouseX, double mouseY, double sideways, double amount) {
+        return dialogs.mouseScrolled(mouseX, mouseY, amount) || ui.mouseScrolled(mouseX, mouseY, amount) || super.mouseScrolled(mouseX, mouseY, sideways, amount);
+    *///?} else {
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         return dialogs.mouseScrolled(mouseX, mouseY, amount) || ui.mouseScrolled(mouseX, mouseY, amount) || super.mouseScrolled(mouseX, mouseY, amount);
+    //?}
     }
 }

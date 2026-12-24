@@ -184,7 +184,7 @@ public final class ConversionHologram {
             Widgets.draw(graphics, Widgets.LOCK, left, top + 1);
             graphics.drawString(font, deniedText, left + 9, top, DENIED, false);
         } else {
-            cursor = Mth.lerp(Math.min(1F, client.getDeltaFrameTime() * 0.6F), cursor, option * ROW);
+            cursor = Mth.lerp(Math.min(1F, Vertices.frameTime(client) * 0.6F), cursor, option * ROW);
             int selected = top + Math.round(cursor);
             graphics.fill(left - 2, selected, right + 2, selected + ROW, SELECTED);
             graphics.fill(left - 2, selected, left - 1, selected + ROW, accent);

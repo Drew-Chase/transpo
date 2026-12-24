@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -16,14 +17,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
 /** The block's view of its entry in {@link BatteryIndex}, which owns the energy and the link. */
-public class NetworkBatteryBlockEntity extends BlockEntity implements NetworkLinked {
+public class NetworkBatteryBlockEntity extends ModBlockEntity implements NetworkLinked {
     private static final int REFRESH_TICKS = 20;
 
     private @Nullable CompoundTag removed;

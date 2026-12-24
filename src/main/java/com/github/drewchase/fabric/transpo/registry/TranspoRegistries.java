@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.registry;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockItem;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
@@ -52,7 +53,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -199,7 +199,7 @@ public final class TranspoRegistries {
 
     private static Block registerBlock(String path, Block block) {
         register(BuiltInRegistries.BLOCK, path, block);
-        register(BuiltInRegistries.ITEM, path, new BlockItem(block, new Item.Properties()));
+        register(BuiltInRegistries.ITEM, path, new ModBlockItem(block, new Item.Properties()));
         return block;
     }
 

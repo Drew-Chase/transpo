@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.SavedItems;
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -22,7 +24,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +33,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-public final class BusGraph extends SavedData {
+public final class BusGraph extends ModSavedData {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final int FACES = 0xFFF;
     private static final int TIER_SHIFT = 12;
@@ -412,7 +413,7 @@ public final class BusGraph extends SavedData {
         filters.forEach((pos, filter) -> {
             CompoundTag entry = new CompoundTag();
             entry.putLong("pos", pos);
-            entry.put("mesh", filter.mesh().save(new CompoundTag()));
+            entry.put("mesh", SavedItems.save(filter.mesh()));
             filterList.add(entry);
         });
         tag.put("access", accessList);
@@ -442,7 +443,7 @@ public final class BusGraph extends SavedData {
         for (Tag element : tag.getList("access", Tag.TAG_COMPOUND)) table.add(Access.load((CompoundTag) element));
         for (Tag element : tag.getList("filters", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
-            ItemStack mesh = ItemStack.of(entry.getCompound("mesh"));
+            ItemStack mesh = SavedItems.load(entry.getCompound("mesh"));
             if (!mesh.isEmpty()) graph.filters.put(entry.getLong("pos"), new BusFilter(mesh));
         }
         for (int i = 0; i < positions.length; i++) {

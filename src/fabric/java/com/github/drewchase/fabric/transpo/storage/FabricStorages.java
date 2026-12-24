@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+import com.github.drewchase.fabric.transpo.compat.ItemData;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
@@ -41,12 +42,12 @@ final class FabricStorages {
 
         @Override
         public ItemVariant variant(ItemKey key) {
-            return ItemVariant.of(key.getItem(), key.data());
+            return ItemVariant.of(key.getItem(), ItemData.raw(key.data()));
         }
 
         @Override
         public ItemKey key(ItemVariant variant) {
-            return ItemKey.of(variant.getItem(), variant.getNbt());
+            return ItemKey.of(variant.getItem(), ItemData.of(variant./*? if >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
         }
 
         /** Fills up existing stacks first, as a hopper does. */
@@ -69,12 +70,12 @@ final class FabricStorages {
 
         @Override
         public FluidVariant variant(FluidKey key) {
-            return FluidVariant.of(key.getFluid(), key.data());
+            return FluidVariant.of(key.getFluid(), ItemData.raw(key.data()));
         }
 
         @Override
         public FluidKey key(FluidVariant variant) {
-            return FluidKey.of(variant.getFluid(), variant.getNbt());
+            return FluidKey.of(variant.getFluid(), ItemData.of(variant./*? if >=1.20.5 {*//*getComponents*//*?} else {*/getNbt/*?}*/()));
         }
     }
 

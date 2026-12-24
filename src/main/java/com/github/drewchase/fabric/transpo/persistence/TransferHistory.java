@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
@@ -11,7 +12,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +24,7 @@ import java.util.UUID;
  * What every network and node moved over time, and what the batteries of a network held. Time counts ticks this server
  * ran, so a restart leaves no gap. The short ranges are only in memory; the long ones are saved.
  */
-public class TransferHistory extends SavedData {
+public class TransferHistory extends ModSavedData {
     /** How many points a graph has at most. */
     public static final int POINTS = 60;
     private static final int SECOND = 20;
@@ -35,7 +35,7 @@ public class TransferHistory extends SavedData {
     private long time;
 
     public static TransferHistory get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TransferHistory::load, TransferHistory::new, "transpo_history");
+        return ModSavedData.of(server.overworld().getDataStorage(), TransferHistory::load, TransferHistory::new, "transpo_history");
     }
 
     public void record(UUID network, long amount) {

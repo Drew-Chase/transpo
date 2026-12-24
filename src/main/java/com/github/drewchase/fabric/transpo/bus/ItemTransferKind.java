@@ -51,7 +51,7 @@ public final class ItemTransferKind implements TransferKind<ItemKey> {
 
     @Override
     public void drop(ServerLevel level, BlockPos pos, ItemKey resource, long amount) {
-        int stackSize = resource.getItem().getMaxStackSize();
+        int stackSize = resource.toStack(1).getMaxStackSize();
         while (amount > 0) {
             int count = (int) Math.min(stackSize, amount);
             level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, resource.toStack(count)));

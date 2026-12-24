@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.ControllerBlock;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -23,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +36,7 @@ import java.util.Map;
  * A controller's orders and the item it shows. A controller of one type keeps its data at the top of its tag, as it always
  * has; one of several types keeps a tag per type in {@code Channels}.
  */
-public class NetworkControllerBlockEntity extends BlockEntity implements NetworkLinked {
+public class NetworkControllerBlockEntity extends ModBlockEntity implements NetworkLinked {
     private static final int DISPLAY_INTERVAL = 20;
 
     private final Map<TransferType, TransferOrder> orders = new EnumMap<>(TransferType.class);

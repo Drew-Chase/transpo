@@ -5,6 +5,8 @@ import com.github.drewchase.fabric.transpo.platform.ClientEvents;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+//? if >=1.21
+/*import com.mojang.blaze3d.vertex.MeshData;*/
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -104,7 +106,7 @@ public final class PumpAreaRenderer {
                 previewPos = state.canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
             }
         }
-        update(level, looked, client.getDeltaFrameTime() / OPEN_TICKS);
+        update(level, looked, Vertices.frameTime(client) / OPEN_TICKS);
         if (OPEN.isEmpty() && preview == null) return;
 
         Direction previewFacing = preview == null ? null : Direction.orderedByNearest(client.player)[0];
@@ -122,8 +124,12 @@ public final class PumpAreaRenderer {
             boolean hidden = pass == 0;
             float alpha = hidden ? HIDDEN_ALPHA : 1F;
             RenderSystem.depthFunc(hidden ? GL11.GL_GREATER : GL11.GL_LEQUAL);
+            //? if >=1.21 {
+            /*BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            *///?} else {
             BufferBuilder buffer = Tesselator.getInstance().getBuilder();
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            //?}
             for (Map.Entry<BlockPos, Float> entry : OPEN.entrySet()) {
                 BlockState state = level.getBlockState(entry.getKey());
                 if (!(state.getBlock() instanceof PumpBlock pump)) continue;
@@ -132,6 +138,10 @@ public final class PumpAreaRenderer {
                 draw(buffer, pose, camera, pump, entry.getKey(), state.getValue(PumpBlock.FACING), open, alpha * open, time, delta);
             }
             if (preview != null) draw(buffer, pose, camera, preview, previewPos, previewFacing, 1F, alpha * PREVIEW_ALPHA, time, delta);
+            //? if >=1.21 {
+            /*MeshData mesh = buffer.build();
+            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            *///?} else
             BufferUploader.drawWithShader(buffer.end());
         }
         RenderSystem.polygonOffset(0F, 0F);
@@ -276,6 +286,6 @@ public final class PumpAreaRenderer {
         POINT[axis] = (float) at;
         POINT[(axis + 1) % 3] = (float) u;
         POINT[(axis + 2) % 3] = (float) v;
-        buffer.vertex(pose, POINT[0], POINT[1], POINT[2]).color(red, green, blue, alpha).endVertex();
+        Vertices.color(buffer, pose, POINT[0], POINT[1], POINT[2], red, green, blue, alpha);
     }
 }

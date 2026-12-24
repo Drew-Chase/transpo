@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.compat.ModItem;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -8,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** Shows, edits and deletes networks from anywhere. It links nothing, because it is no block. */
-public class WirelessControllerItem extends Item {
+public class WirelessControllerItem extends ModItem {
     private final List<TransferType> types;
 
     public WirelessControllerItem(Properties properties, List<TransferType> types) {

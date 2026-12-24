@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.Cargo;
@@ -16,13 +17,12 @@ import org.jetbrains.annotations.NotNull;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class TransferBusBlockEntity extends BlockEntity {
+public class TransferBusBlockEntity extends ModBlockEntity {
     private final TransferKind<?> kind;
     private final List<Cargo<?>> held = new ArrayList<>();
     private final ListTag unreadable = new ListTag();

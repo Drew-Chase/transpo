@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.platform;
 
+import com.github.drewchase.fabric.transpo.compat.ItemData;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -15,11 +16,11 @@ public final class FluidLook {
     }
 
     public static @Nullable TextureAtlasSprite sprite(FluidKey fluid) {
-        return FluidVariantRendering.getSprite(FluidVariant.of(fluid.getFluid(), fluid.data()));
+        return FluidVariantRendering.getSprite(FluidVariant.of(fluid.getFluid(), ItemData.raw(fluid.data())));
     }
 
     /** ARGB. Water takes the color of the biome at the position, if there is one. */
     public static int color(FluidKey fluid, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos) {
-        return FluidVariantRendering.getColor(FluidVariant.of(fluid.getFluid(), fluid.data()), level, pos);
+        return FluidVariantRendering.getColor(FluidVariant.of(fluid.getFluid(), ItemData.raw(fluid.data())), level, pos);
     }
 }

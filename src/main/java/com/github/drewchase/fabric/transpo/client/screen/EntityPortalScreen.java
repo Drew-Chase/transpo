@@ -64,8 +64,8 @@ import java.util.stream.Collectors;
 @ClientOnly
 public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     private static final ResourceLocation BACKGROUND = Transpo.id("textures/gui/entity_portal.png");
-    private static final ResourceLocation PLAYER_FACE = new ResourceLocation("textures/entity/player/wide/steve.png");
-    private static final ResourceLocation PIG_FACE = new ResourceLocation("textures/entity/pig/pig.png");
+    private static final ResourceLocation PLAYER_FACE = Transpo.vanilla("textures/entity/player/wide/steve.png");
+    private static final ResourceLocation PIG_FACE = Transpo.vanilla("textures/entity/pig/pig.png");
     private static final UUID MEMBERS = new UUID(0, 1);
     private static final int WIDTH = 320;
     private static final int HEIGHT = 234;

@@ -1,0 +1,21 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "transpo"
+version = "${version}"
+displayName = "Transpo"
+authors = "Drew Chase"
+logoFile = "assets/transpo/icon.png"
+description = "A universal remote transfer mod that moves items, energy, fluids, players, and entities over long distances and between dimensions."
+
+[[mixins]]
+config = "transpo.mixins.json"
+
+[[dependencies.transpo]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "BOTH"

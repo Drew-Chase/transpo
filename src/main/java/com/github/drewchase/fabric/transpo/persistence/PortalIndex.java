@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.platform.Travel;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalShape;
@@ -17,7 +18,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +34,7 @@ import java.util.UUID;
  * Every portal controller, the blocks each finished portal is made of, and where travelers came from. Travel reads only this,
  * so it works while the other end is unloaded.
  */
-public class PortalIndex extends SavedData {
+public class PortalIndex extends ModSavedData {
     /** Players always find their way back. Of everything else, only the latest ones do. */
     public static final int MAX_ENTITY_RETURNS = 4096;
 
@@ -44,7 +44,7 @@ public class PortalIndex extends SavedData {
     private final Map<Visit, GlobalPos> entityReturns = new LinkedHashMap<>();
 
     public static PortalIndex get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(PortalIndex::load, PortalIndex::new, "transpo_portals");
+        return ModSavedData.of(server.overworld().getDataStorage(), PortalIndex::load, PortalIndex::new, "transpo_portals");
     }
 
     public Collection<Portal> all() {

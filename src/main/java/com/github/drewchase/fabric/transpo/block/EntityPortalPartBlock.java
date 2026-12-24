@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 
 /** A block of a portal's frame. Used on its own for the plain ones. */
-public class EntityPortalPartBlock extends Block {
+public class EntityPortalPartBlock extends ModBlock {
     public EntityPortalPartBlock(Properties properties) {
         super(properties);
         BlockState state = stateDefinition.any();

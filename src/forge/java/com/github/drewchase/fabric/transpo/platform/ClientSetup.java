@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+//? if neoforge && >=1.20.5
+/*import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;*/
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -27,6 +29,8 @@ import java.util.function.ToIntFunction;
 @ClientOnly
 public final class ClientSetup {
     private static final List<Runnable> SETUP = new ArrayList<>();
+    //? if neoforge && >=1.20.5
+    /*private static final List<Consumer<RegisterMenuScreensEvent>> SCREENS = new ArrayList<>();*/
     private static final List<Consumer<EntityRenderersEvent.RegisterRenderers>> RENDERERS = new ArrayList<>();
     private static final List<Consumer<RegisterColorHandlersEvent.Block>> TINTS = new ArrayList<>();
 
@@ -35,11 +39,16 @@ public final class ClientSetup {
 
     static void listen(IEventBus bus) {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> SETUP.forEach(Runnable::run)));
+        //? if neoforge && >=1.20.5
+        /*bus.addListener((RegisterMenuScreensEvent event) -> SCREENS.forEach(screen -> screen.accept(event)));*/
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> RENDERERS.forEach(renderer -> renderer.accept(event)));
         bus.addListener((RegisterColorHandlersEvent.Block event) -> TINTS.forEach(tint -> tint.accept(event)));
     }
 
     public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(MenuType<M> type, MenuScreens.ScreenConstructor<M, S> screen) {
+        //? if neoforge && >=1.20.5 {
+        /*SCREENS.add(event -> event.register(type, screen));
+        *///?} else
         SETUP.add(() -> MenuScreens.register(type, screen));
     }
 

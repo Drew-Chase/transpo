@@ -1,5 +1,8 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
+import com.github.drewchase.fabric.transpo.compat.SavedItems;
+import com.github.drewchase.fabric.transpo.compat.ModItem;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusFilter;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
@@ -16,7 +19,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -39,7 +41,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class FilterMeshItem extends Item {
+public class FilterMeshItem extends ModItem {
     private static final int LISTED = 8;
 
     public FilterMeshItem(Properties properties) {
@@ -90,30 +92,27 @@ public class FilterMeshItem extends Item {
     }
 
     public static boolean allows(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
-        return tag == null || !tag.getBoolean("Block");
+        return !StackData.custom(stack).getBoolean("Block");
     }
 
     public static List<Item> items(ItemStack stack) {
         List<Item> items = new ArrayList<>();
-        CompoundTag tag = stack.getTag();
-        if (tag == null) return items;
-        for (Tag element : tag.getList("Items", Tag.TAG_STRING)) {
-            ResourceLocation id = ResourceLocation.tryParse(element.getAsString());
-            Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
+        for (Tag element : StackData.custom(stack).getList("Items", Tag.TAG_STRING)) {
+            Item item = SavedItems.item(element.getAsString());
             if (item != Items.AIR) items.add(item);
         }
         return items;
     }
 
     public static void write(ItemStack stack, boolean allow, Collection<Item> items) {
-        stack.removeTagKey("Block");
-        stack.removeTagKey("Items");
-        if (!allow) stack.getOrCreateTag().putBoolean("Block", true);
-        if (items.isEmpty()) return;
+        CompoundTag tag = StackData.custom(stack);
+        tag.remove("Block");
+        tag.remove("Items");
+        if (!allow) tag.putBoolean("Block", true);
         ListTag list = new ListTag();
         for (Item item : items) list.add(StringTag.valueOf(BuiltInRegistries.ITEM.getKey(item).toString()));
-        stack.getOrCreateTag().put("Items", list);
+        if (!list.isEmpty()) tag.put("Items", list);
+        StackData.setCustom(stack, tag);
     }
 
     @Override

@@ -167,7 +167,11 @@ public final class PortalTravel {
         for (Entity member : party) {
             // The game says no for everything mounted. They get off before they are moved, so it does not count here.
             boolean mounted = member.isPassenger() || member.isVehicle();
-            if (!mounted && !member.canChangeDimensions() || member.getType().is(BLOCKED) || !from.admits(member)) return Route.no(Result.NOT_ALLOWED);
+            //? if >=1.21 {
+            /*boolean stays = !member.canChangeDimensions(level, level);
+            *///?} else
+            boolean stays = !member.canChangeDimensions();
+            if (!mounted && stays || member.getType().is(BLOCKED) || !from.admits(member)) return Route.no(Result.NOT_ALLOWED);
         }
         ControllerLink link = system.link(from);
         if (link == null) return Route.no(Result.NOT_LINKED);

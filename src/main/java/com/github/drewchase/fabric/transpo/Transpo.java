@@ -16,7 +16,19 @@ public final class Transpo {
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(MOD_ID, path);
+        return id(MOD_ID, path);
+    }
+
+    /** An ID of Minecraft itself. */
+    public static ResourceLocation vanilla(String path) {
+        return id("minecraft", path);
+    }
+
+    private static ResourceLocation id(String namespace, String path) {
+        //? if >=1.21 {
+        /*return ResourceLocation.fromNamespaceAndPath(namespace, path);
+        *///?} else
+        return new ResourceLocation(namespace, path);
     }
     public static void debug(String msg, Object... args)
     {

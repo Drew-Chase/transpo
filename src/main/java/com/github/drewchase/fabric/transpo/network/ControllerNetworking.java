@@ -33,6 +33,9 @@ import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+//? if >=1.20.5 {
+/*import net.minecraft.util.StringUtil;
+*///?} else
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -211,7 +214,7 @@ public final class ControllerNetworking {
     }
 
     private static @Nullable String cleanName(String name) {
-        String cleaned = SharedConstants.filterText(name).strip();
+        String cleaned = /*? if >=1.20.5 {*//*StringUtil*//*?} else {*/SharedConstants/*?}*/.filterText(name).strip();
         if (cleaned.length() > Network.MAX_NAME_LENGTH) cleaned = cleaned.substring(0, Network.MAX_NAME_LENGTH).strip();
         return cleaned.isEmpty() ? null : cleaned;
     }

@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
+import com.github.drewchase.fabric.transpo.compat.Dyes;
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.NodesPage;
@@ -95,8 +96,7 @@ public final class PortalDialog extends ControllerDialog {
 
     /** A sunken square in the color of a portal. */
     public static void swatch(Canvas context, DyeColor color, int x, int y, int size) {
-        float[] parts = color.getTextureDiffuseColors();
-        Widgets.inset(context, x, y, size, size, 0xFF000000 | (int) (parts[0] * 255) << 16 | (int) (parts[1] * 255) << 8 | (int) (parts[2] * 255));
+        Widgets.inset(context, x, y, size, size, 0xFF000000 | Dyes.color(color));
     }
 
     @Override

@@ -17,8 +17,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 @ClientOnly
 public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
@@ -48,7 +46,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
         float top = gas ? hi : lo + height;
         int brightness = FluidTraits.glows(fluid) ? LightTexture.FULL_BRIGHT : light;
         VertexConsumer consumer = buffers.getBuffer(Sheets.translucentCullBlockSheet());
-        Quad quad = new Quad(consumer, pose.last().pose(), pose.last().normal(), sprite, color, brightness, overlay, x0, x1, z0, z1);
+        Quad quad = new Quad(consumer, pose.last(), sprite, color, brightness, overlay, x0, x1, z0, z1);
         if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
         if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);
         for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -71,7 +69,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
         return !(other.getBlockState().getBlock() instanceof TankBlock block) || fill(other, block) >= fill;
     }
 
-    private record Quad(VertexConsumer consumer, Matrix4f matrix, Matrix3f normal, TextureAtlasSprite sprite, int color, int light, int overlay,
+    private record Quad(VertexConsumer consumer, PoseStack.Pose pose, TextureAtlasSprite sprite, int color, int light, int overlay,
                         float x0, float x1, float z0, float z1) {
         void top(float y) {
             vertex(x0, y, z0, x0, z0, 0, 1, 0);
@@ -119,13 +117,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
         }
 
         private void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
-            consumer.vertex(matrix, x, y, z)
-                    .color(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF, 0xFF)
-                    .uv(sprite.getU(u * 16), sprite.getV(v * 16))
-                    .overlayCoords(overlay)
-                    .uv2(light)
-                    .normal(normal, nx, ny, nz)
-                    .endVertex();
+            Vertices.block(consumer, pose, x, y, z, color & 0xFFFFFF, Vertices.u(sprite, u), Vertices.v(sprite, v), overlay, light, nx, ny, nz);
         }
     }
 }

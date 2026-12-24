@@ -20,6 +20,9 @@ final class PlayerLookup {
         GameProfileCache profiles = server.getProfileCache();
         if (online != null) result.accept(online.getGameProfile());
         else if (profiles == null || !NAME.matcher(name).matches()) result.accept(null);
+        //? if >=1.20.2 {
+        /*else profiles.getAsync(name).thenAccept(profile -> server.execute(() -> result.accept(profile.orElse(null))));
+        *///?} else
         else profiles.getAsync(name, profile -> server.execute(() -> result.accept(profile == null ? null : profile.orElse(null))));
     }
 }

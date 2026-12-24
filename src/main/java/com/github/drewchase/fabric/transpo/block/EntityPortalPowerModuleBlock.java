@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
@@ -10,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
@@ -44,7 +44,7 @@ public class EntityPortalPowerModuleBlock extends EntityPortalPartBlock implemen
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         long energy = tag == null ? 0 : tag.getLong("Energy");
         tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(energy), EnergyTransferKind.energy(PortalEnergy.CAPACITY)).withStyle(ChatFormatting.GRAY));
     }

@@ -1,17 +1,59 @@
 package com.github.drewchase.fabric.transpo.platform;
 
-import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.network.Packets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
+//? if >=1.20.5 {
+/*import com.github.drewchase.fabric.transpo.compat.Payload;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+*///?} else {
+import com.github.drewchase.fabric.transpo.Transpo;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
+//?}
 
 /** Carries the bytes of {@link Packets} over the network of the loader, and hands them over on the game thread. */
+//? if >=1.20.5 {
+/*public final class PacketTransport {
+    private PacketTransport() {
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.playC2S().register(Payload.TYPE, Payload.CODEC);
+        PayloadTypeRegistry.playS2C().register(Payload.TYPE, Payload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> {
+            if (!context.player().hasDisconnected()) Packets.received(payload.data(), context.player());
+        });
+    }
+
+    public static void toPlayer(ServerPlayer player, byte[] data) {
+        if (ServerPlayNetworking.canSend(player, Payload.TYPE)) ServerPlayNetworking.send(player, new Payload(data));
+    }
+
+    public static void toServer(byte[] data) {
+        Client.send(data);
+    }
+
+    /^* In a class of its own, because a dedicated server has none of these classes. *^/
+    @Environment(EnvType.CLIENT)
+    public static final class Client {
+        private Client() {
+        }
+
+        public static void register() {
+            ClientPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> Packets.receivedOnClient(payload.data()));
+        }
+
+        private static void send(byte[] data) {
+            ClientPlayNetworking.send(new Payload(data));
+        }
+    }
+}
+*///?} else {
 public final class PacketTransport {
     private static final ResourceLocation CHANNEL = Transpo.id("main");
 
@@ -59,3 +101,4 @@ public final class PacketTransport {
         }
     }
 }
+//?}

@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.storage;
+//? if !(neoforge && >=1.20.3) {
 
 import com.github.drewchase.fabric.transpo.Transpo;
 import net.minecraft.core.BlockPos;
@@ -17,33 +18,26 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** One of Forge's capabilities, with its handlers turned into our storages and back. */
-class HandlerLookup<S, H> implements BlockStorages.Lookup<S> {
+class HandlerLookup<S, H> extends WrappingLookup<S, H> {
     private static final int SIDES = Direction.values().length + 1;
 
     private final ResourceLocation id;
     private final Capability<H> capability;
-    private final Function<H, S> wrap;
     private final Function<Supplier<@Nullable S>, H> expose;
     private final List<Source<S>> sources = new ArrayList<>();
-    /** Sides of a block often share a handler. They must share its wrapper too, which knows what was promised already. */
-    private final Map<H, WeakReference<S>> wrappers = Collections.synchronizedMap(new WeakHashMap<>());
 
     HandlerLookup(String name, Capability<H> capability, Function<H, S> wrap, Function<Supplier<@Nullable S>, H> expose) {
+        super(wrap);
         id = Transpo.id(name);
         this.capability = capability;
-        this.wrap = wrap;
         this.expose = expose;
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, this::attach);
     }
@@ -122,16 +116,6 @@ class HandlerLookup<S, H> implements BlockStorages.Lookup<S> {
         return storage(blockEntity == null ? withoutBlockEntity(level, pos, side) : blockEntity.getCapability(capability, side).orElse(null));
     }
 
-    @SuppressWarnings("unchecked")
-    private @Nullable S storage(@Nullable H handler) {
-        if (handler == null) return null;
-        if (handler instanceof Exposed<?> ours) return (S) ours.storage();
-        WeakReference<S> known = wrappers.get(handler);
-        S storage = known == null ? null : known.get();
-        if (storage == null) wrappers.put(handler, new WeakReference<>(storage = wrap.apply(handler)));
-        return storage;
-    }
-
     @Override
     public BlockStorages.Cache<S> cache(ServerLevel level, BlockPos pos) {
         return new Cached(level, pos.immutable());
@@ -172,3 +156,4 @@ class HandlerLookup<S, H> implements BlockStorages.Lookup<S> {
         }
     }
 }
+//?}

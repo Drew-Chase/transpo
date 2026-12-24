@@ -42,11 +42,11 @@ public class TextBoxComponent extends BaseComponent {
 
     public void text(String text) {
         box.setValue(text);
-        box.moveCursorToStart();
+        box.moveCursorToStart(/*? if >=1.20.2 {*//*false*//*?}*/);
     }
 
     public void moveCursorToEnd() {
-        box.moveCursorToEnd();
+        box.moveCursorToEnd(/*? if >=1.20.2 {*//*false*//*?}*/);
     }
 
     public String getValue() {
@@ -68,6 +68,7 @@ public class TextBoxComponent extends BaseComponent {
     @Override
     public void draw(Canvas canvas, int mouseX, int mouseY) {
         // The blinking cursor counts ticks.
+        //? if <1.20.2
         for (long now = Util.getMillis(); now - lastTick >= 50; lastTick += 50) box.tick();
         box.render(canvas.graphics(), mouseX, mouseY, 0);
     }

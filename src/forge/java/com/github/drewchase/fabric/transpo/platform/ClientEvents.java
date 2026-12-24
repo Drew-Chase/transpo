@@ -8,6 +8,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+//? if neoforge && >=1.20.5 {
+/*import net.neoforged.neoforge.client.event.ClientTickEvent;
+*///?} else
 import net.minecraftforge.event.TickEvent;
 
 import java.util.function.Consumer;
@@ -21,9 +24,13 @@ public final class ClientEvents {
 
     /** At the end of the tick, also without a world. */
     public static void tick(Consumer<Minecraft> listener) {
+        //? if neoforge && >=1.20.5 {
+        /*Events.on(ClientTickEvent.Post.class, event -> listener.accept(Minecraft.getInstance()));
+        *///?} else {
         Events.on(TickEvent.ClientTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) listener.accept(Minecraft.getInstance());
         });
+        //?}
     }
 
     public static void hud(Consumer<Canvas> listener) {
@@ -33,7 +40,7 @@ public final class ClientEvents {
     /** After water and other translucent blocks. */
     public static void afterTranslucent(WorldRenderListener listener) {
         Events.on(RenderLevelStageEvent.class, event -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick());
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick()/*? if >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
         });
     }
 
@@ -51,7 +58,7 @@ public final class ClientEvents {
     /** The scroll wheel, before it changes the selected slot. Return true to keep the slot. */
     public static void scroll(DoublePredicate listener) {
         Events.on(InputEvent.MouseScrollingEvent.class, event -> {
-            if (listener.test(event.getScrollDelta())) event.setCanceled(true);
+            if (listener.test(event./*? if >=1.20.2 {*//*getScrollDeltaY*//*?} else {*/getScrollDelta/*?}*/())) event.setCanceled(true);
         });
     }
 }

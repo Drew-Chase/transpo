@@ -53,7 +53,7 @@ public final class NetworkText {
     }
 
     static String world(String dimension) {
-        ResourceLocation id = new ResourceLocation(dimension);
+        ResourceLocation id = ResourceLocation.tryParse(dimension);
         String key = id.toLanguageKey("dimension");
         return Language.getInstance().has(key) ? Language.getInstance().getOrDefault(key) : titleCase(id.getPath());
     }

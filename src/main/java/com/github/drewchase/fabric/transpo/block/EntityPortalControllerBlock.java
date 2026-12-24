@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
@@ -18,7 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
@@ -55,7 +55,7 @@ public class EntityPortalControllerBlock extends EntityPortalPartBlock implement
         if (!(placer instanceof Player player)) return;
         PortalSystem system = PortalSystem.get(server.getServer());
         Portal portal = PortalIndex.get(server.getServer()).place(ControllerIndex.key(server, pos));
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         if (tag != null) {
             portal.loadSettings(tag.getCompound("Portal"));
             Network network = tag.hasUUID("NetworkId") ? TranspoNetworks.get(server.getServer()).network(tag.getUUID("NetworkId")) : null;
@@ -75,7 +75,7 @@ public class EntityPortalControllerBlock extends EntityPortalPartBlock implement
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        CompoundTag tag = BlockItem.getBlockEntityData(stack);
+        CompoundTag tag = StackData.block(stack);
         String name = tag == null ? "" : NodeIndex.nameOf(tag);
         if (!name.isEmpty()) tooltip.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.name", Component.literal(name).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
         if (tag != null && tag.contains("network")) tooltip.add(Component.translatable(tag.getBoolean("Exit") ? "block.transpo.entity_portal_controller.tooltip.exit" : "block.transpo.entity_portal_controller.tooltip.entrance", Component.literal(tag.getString("network")).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
