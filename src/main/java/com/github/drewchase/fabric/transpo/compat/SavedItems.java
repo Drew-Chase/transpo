@@ -40,7 +40,7 @@ public final class SavedItems {
     }
 
     private static int current() {
-        return SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+        return SharedConstants.getCurrentVersion()./*? if >=1.21.6 {*//*dataVersion().version*//*?} else {*/getDataVersion().getVersion/*?}*/();
     }
 
     public static void stamp(CompoundTag tag) {

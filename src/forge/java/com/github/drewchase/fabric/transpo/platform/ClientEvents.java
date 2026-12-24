@@ -45,6 +45,8 @@ public final class ClientEvents {
     public static void tick(Consumer<Minecraft> listener) {
         //? if neoforge && >=1.20.5 {
         /*Events.on(ClientTickEvent.Post.class, event -> listener.accept(Minecraft.getInstance()));
+        *///?} elif forge && >=1.21.6 {
+        /*Events.on(TickEvent.ClientTickEvent.Post.class, event -> listener.accept(Minecraft.getInstance()));
         *///?} else {
         Events.on(TickEvent.ClientTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) listener.accept(Minecraft.getInstance());
@@ -70,6 +72,8 @@ public final class ClientEvents {
     public static void afterTranslucent(WorldRenderListener listener) {
         //? if forge && >=1.21.2 {
         /*WORLD.add(listener);
+        *///?} elif neoforge && >=1.21.6 {
+        /*Events.on(RenderLevelStageEvent.AfterTranslucentBlocks.class, event -> listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick().getGameTimeDeltaPartialTick(true)));
         *///?} else {
         Events.on(RenderLevelStageEvent.class, event -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack()/*? if !(forge && >=1.20.5) {*/.last().pose()/*?}*/, event.getCamera().getPosition(), event.getPartialTick()/*? if neoforge && >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
@@ -79,19 +83,17 @@ public final class ClientEvents {
 
     /** A click on a block. Anything but {@link InteractionResult#PASS} stops it, and the server does not hear of it. */
     public static void useBlock(BlockUseListener listener) {
-        Events.on(InputEvent.InteractionKeyMappingTriggered.class, event -> {
+        Events.cancel(InputEvent.InteractionKeyMappingTriggered.class, event -> {
             Minecraft client = Minecraft.getInstance();
-            if (!event.isUseItem() || client.player == null || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
-            if (listener.use(client.player, client.player.level(), event.getHand(), hit) == InteractionResult.PASS) return;
+            if (!event.isUseItem() || client.player == null || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return false;
+            if (listener.use(client.player, client.player.level(), event.getHand(), hit) == InteractionResult.PASS) return false;
             event.setSwingHand(false);
-            event.setCanceled(true);
+            return true;
         });
     }
 
     /** The scroll wheel, before it changes the selected slot. Return true to keep the slot. */
     public static void scroll(DoublePredicate listener) {
-        Events.on(InputEvent.MouseScrollingEvent.class, event -> {
-            if (listener.test(event./*? if >=1.20.2 {*//*? if forge {*//*getDeltaY*//*?} else {*//*getScrollDeltaY*//*?}*//*?} else {*/getScrollDelta/*?}*/())) event.setCanceled(true);
-        });
+        Events.cancel(InputEvent.MouseScrollingEvent.class, event -> listener.test(event./*? if >=1.20.2 {*//*? if forge {*//*getDeltaY*//*?} else {*//*getScrollDeltaY*//*?}*//*?} else {*/getScrollDelta/*?}*/()));
     }
 }

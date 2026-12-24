@@ -5,7 +5,6 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -14,10 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-//? if >=1.19 {
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
-//?} else
-/*import net.minecraftforge.client.event.ColorHandlerEvent;*/
 //? if neoforge && >=1.20.5
 /*import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;*/
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -43,10 +39,12 @@ public final class ClientSetup {
 
     static void listen(IEventBus bus) {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> SETUP.forEach(Runnable::run)));
+        //? if neoforge && >=1.21.7
+        /*bus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent event) -> event.register(com.github.drewchase.fabric.transpo.compat.Payload.TYPE, PacketTransport::received));*/
         //? if neoforge && >=1.20.5
         /*bus.addListener((RegisterMenuScreensEvent event) -> SCREENS.forEach(screen -> screen.accept(event)));*/
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> RENDERERS.forEach(renderer -> renderer.accept(event)));
-        bus.addListener((/*? if >=1.19 {*/RegisterColorHandlersEvent/*?} else {*//*ColorHandlerEvent*//*?}*/.Block event) -> TINTS.forEach(tint -> tint.accept(event.getBlockColors())));
+        bus.addListener((RegisterColorHandlersEvent.Block event) -> TINTS.forEach(tint -> tint.accept(event.getBlockColors())));
     }
 
     public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(MenuType<M> type, MenuScreens.ScreenConstructor<M, S> screen) {
@@ -63,7 +61,7 @@ public final class ClientSetup {
     @SuppressWarnings("removal")
     public static void translucent(Collection<Block> blocks) {
         SETUP.add(() -> {
-            for (Block block : blocks) ItemBlockRenderTypes.setRenderLayer(block, RenderType.translucent());
+            for (Block block : blocks) ItemBlockRenderTypes.setRenderLayer(block, /*? if >=1.21.6 {*//*net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT*//*?} else {*/net.minecraft.client.renderer.RenderType.translucent()/*?}*/);
         });
     }
 

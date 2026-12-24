@@ -68,6 +68,24 @@ stonecutter parameters {
 		replace("\\.getList\\((\"[^\"]*\"), (Tag\\.\\w+|\\d+)\\)" to ".getListOrEmpty(\$1/*\$2*/)", "\\.getListOrEmpty\\((\"[^\"]*\")/\\*(Tag\\.\\w+|\\d+)\\*/\\)" to ".getList(\$1, \$2)")
 		replace("\\.putUUID\\((\"[^\"]*\"), " to ".store(\$1, $uuid, ", "\\.store\\((\"[^\"]*\"), net\\.minecraft\\.core\\.UUIDUtil\\.CODEC, " to ".putUUID(\$1, ")
 	}
+	replacements.string(current.parsed >= "1.21.6") {
+		replace("player.serverLevel()", "player.level(/*server*/)")
+		replace("graphics.blit(RenderType::guiTextured,", "graphics.blit(RenderPipelines.GUI_TEXTURED,")
+		replace("graphics.blitSprite(RenderType::guiTextured,", "graphics.blitSprite(RenderPipelines.GUI_TEXTURED,")
+	}
+	replacements.regex(current.parsed >= "1.21.6") {
+		replace("\\bplayer(\\(\\))?\\.server\\b(?!\\()" to "player\$1.level().getServer()", "\\bplayer(\\(\\))?\\.level\\(\\)\\.getServer\\(\\)" to "player\$1.server")
+	}
+	// Forge gives every event a bus of its own since 1.21.6.
+	replacements.regex(loader == "forge" && current.parsed >= "1.21.6") {
+		replace("\\b(on|cancel)\\(([\\w.]+)\\.class, event" to "\$1(\$2.BUS, event", "\\b(on|cancel)\\(([\\w.]+)\\.BUS, event" to "\$1(\$2.class, event")
+		replace("\\bbus\\.addListener\\(\\(([\\w.]+) event\\)" to "\$1.getBus(bus).addListener((\$1 event)", "\\b[\\w.]+\\.getBus\\(bus\\)\\.addListener\\(\\(([\\w.]+) event\\)" to "bus.addListener((\$1 event)")
+	}
+	if (loader == "forge") replacements.string(current.parsed >= "1.21.6") {
+		replace("net.minecraftforge.eventbus.api.IEventBus", "net.minecraftforge.eventbus.api.bus.BusGroup")
+		replace("IEventBus bus", "BusGroup bus")
+		replace(".getModEventBus()", ".getModBusGroup()")
+	}
 	replacements.string((loader == "forge" && current.parsed < "1.19.2") || loader == "neoforge") {
 		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
 	}
@@ -81,6 +99,7 @@ stonecutter parameters {
 			replace("EntityJoinLevelEvent", "EntityJoinWorldEvent")
 			replace("NetworkHooks.openScreen", "NetworkHooks.openGui")
 			replace("InputEvent.InteractionKeyMappingTriggered", "InputEvent.ClickInputEvent")
+			replace("RegisterColorHandlersEvent", "ColorHandlerEvent")
 			replace("InputEvent.MouseScrollingEvent", "InputEvent.MouseScrollEvent")
 		}
 	}

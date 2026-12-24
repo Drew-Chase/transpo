@@ -1,11 +1,16 @@
 package com.github.drewchase.fabric.transpo.platform;
 
+//? if >=1.21.6 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+*///?} else {
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.RenderType;
+//?}
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 //? if >=1.19.2
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -37,7 +42,7 @@ public final class ClientSetup {
     }
 
     public static void translucent(Collection<Block> blocks) {
-        for (Block block : blocks) BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.translucent());
+        for (Block block : blocks) BlockRenderLayerMap./*? if >=1.21.6 {*//*putBlock(block, ChunkSectionLayer.TRANSLUCENT)*//*?} else {*/INSTANCE.putBlock(block, RenderType.translucent())/*?}*/;
     }
 
     /** Colors the tinted faces of a block's model. */

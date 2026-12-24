@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 *///?} elif neoforge && >=1.20.4 {
 /*import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.compat.Payload;
@@ -39,10 +40,12 @@ import java.util.function.Supplier;
     }
 
     static void listen(IEventBus bus) {
-        bus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playBidirectional(Payload.TYPE, Payload.CODEC, (payload, context) -> {
-            if (!(context.player() instanceof ServerPlayer player)) Packets.receivedOnClient(payload.data());
-            else if (!player.hasDisconnected()) Packets.received(payload.data(), player);
-        }));
+        bus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playBidirectional(Payload.TYPE, Payload.CODEC, PacketTransport::received));
+    }
+
+    static void received(Payload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) Packets.receivedOnClient(payload.data());
+        else if (!player.hasDisconnected()) Packets.received(payload.data(), player);
     }
 
     public static void register() {
@@ -53,7 +56,7 @@ import java.util.function.Supplier;
     }
 
     public static void toServer(byte[] data) {
-        PacketDistributor.sendToServer(new Payload(data));
+        /^? if >=1.21.7 {^//^net.neoforged.neoforge.client.network.ClientPacketDistributor^//^?} else {^/PacketDistributor/^?}^/.sendToServer(new Payload(data));
     }
 
     @ClientOnly

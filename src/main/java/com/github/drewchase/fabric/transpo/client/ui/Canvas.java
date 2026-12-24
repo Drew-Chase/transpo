@@ -3,7 +3,9 @@ package com.github.drewchase.fabric.transpo.client.ui;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-//? if >=1.21.2
+//? if >=1.21.6 {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?} elif >=1.21.2
 /*import net.minecraft.client.renderer.RenderType;*/
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -113,23 +115,36 @@ public final class Canvas {
 
     /** An item at another size than 16 pixels. */
     public void item(ItemStack stack, int x, int y, float scale) {
+        //? if >=1.21.6 {
+        /*graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        graphics.renderFakeItem(stack, 0, 0);
+        graphics.pose().popMatrix();
+        *///?} else {
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0);
         graphics.pose().scale(scale, scale, 1);
         graphics.renderFakeItem(stack, 0, 0);
         graphics.pose().popPose();
+        //?}
     }
 
     public void tooltip(Font font, List<Component> lines, int mouseX, int mouseY) {
-        graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        graphics./*? if >=1.21.6 {*//*setComponentTooltipForNextFrame*//*?} else {*/renderComponentTooltip/*?}*/(font, lines, mouseX, mouseY);
     }
 
-    /** Draws something in front of everything drawn before, items included. */
+    /** Draws something in front of everything drawn before, items included. Nothing may follow that belongs behind it. */
     public void inFront(int depth, Runnable drawing) {
+        //? if >=1.21.6 {
+        /*graphics.nextStratum();
+        drawing.run();
+        *///?} else {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, depth);
         drawing.run();
         graphics.pose().popPose();
+        //?}
     }
 
     /** The same with a size instead of the far corner. */

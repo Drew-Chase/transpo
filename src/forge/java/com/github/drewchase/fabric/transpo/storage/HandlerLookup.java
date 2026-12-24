@@ -39,6 +39,9 @@ class HandlerLookup<S, H> extends WrappingLookup<S, H> {
         id = Transpo.id(name);
         this.capability = capability;
         this.expose = expose;
+        //? if >=1.21.6 {
+        /*AttachCapabilitiesEvent.BlockEntities.BUS.addListener(this::attach);
+        *///?} else
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, this::attach);
     }
 

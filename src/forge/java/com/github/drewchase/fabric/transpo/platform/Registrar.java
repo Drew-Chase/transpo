@@ -89,7 +89,7 @@ public final class Registrar {
 
     static void listen(IEventBus bus) {
         //? if >=1.19 {
-        bus.addListener(Registrar::fill);
+        bus.addListener((RegisterEvent event) -> fill(event));
         //?} else {
         /*fill(bus, Block.class, BuiltInRegistries.BLOCK);
         fill(bus, Item.class, BuiltInRegistries.ITEM);

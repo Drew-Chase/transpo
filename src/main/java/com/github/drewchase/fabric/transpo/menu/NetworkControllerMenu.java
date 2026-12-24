@@ -12,7 +12,7 @@ import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -132,7 +132,7 @@ public class NetworkControllerMenu extends AbstractContainerMenu {
         TransferOrder order = TransferOrder.fromOrdinal(id % BUTTONS - MODES);
         if (mode != null) {
             target.setMode(type, mode);
-            if (player instanceof ServerPlayer serverPlayer) ControllerNetworking.sync(serverPlayer.server);
+            if (player.level() instanceof ServerLevel level) ControllerNetworking.sync(level.getServer());
         } else if (order != null) {
             target.setOrder(type, order);
         }

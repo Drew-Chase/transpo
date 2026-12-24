@@ -20,20 +20,46 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+//? if forge && >=1.21.6 {
+/*import net.minecraftforge.eventbus.api.bus.CancellableEventBus;
+import net.minecraftforge.eventbus.api.bus.EventBus;
+import net.minecraftforge.eventbus.api.event.characteristic.Cancellable;
+import net.minecraftforge.eventbus.internal.Event;
+*///?} else {
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
+//?}
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** The events of the loader that the mod listens to on a server. The client ones are in {@link ClientEvents}. */
 public final class Events {
     private Events() {
     }
 
+    //? if forge && >=1.21.6 {
+    /*static <E extends Event> void on(EventBus<E> bus, Consumer<E> listener) {
+        bus.addListener(listener);
+    }
+
+    /^* Listens to an event and cancels it if the listener returns true. ^/
+    static <E extends Event & Cancellable> void cancel(CancellableEventBus<E> bus, Predicate<E> listener) {
+        bus.addListener(listener);
+    }
+    *///?} else {
     static <E extends Event> void on(Class<E> type, Consumer<E> listener) {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, type, listener);
     }
+
+    /** Listens to an event and cancels it if the listener returns true. */
+    static <E extends Event/*? if neoforge {*//* & net.neoforged.bus.api.ICancellableEvent*//*?}*/> void cancel(Class<E> type, Predicate<E> listener) {
+        on(type, event -> {
+            if (listener.test(event)) event.setCanceled(true);
+        });
+    }
+    //?}
 
     public static void serverStarted(Consumer<MinecraftServer> listener) {
         on(ServerStartedEvent.class, event -> listener.accept(event.getServer()));
@@ -47,6 +73,8 @@ public final class Events {
     public static void serverTick(Consumer<MinecraftServer> listener) {
         //? if neoforge && >=1.20.5 {
         /*on(ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
+        *///?} elif forge && >=1.21.6 {
+        /*on(TickEvent.ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
         *///?} else {
         on(TickEvent.ServerTickEvent.class, event -> {
             if (event.phase == TickEvent.Phase.END) listener.accept(/*? if >=1.19 {*/event.getServer()/*?} else {*//*net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()*//*?}*/);
@@ -67,18 +95,16 @@ public final class Events {
     }
 
     public static void beforeBlockBreak(BlockBreakListener listener) {
-        on(BlockEvent.BreakEvent.class, event -> {
-            if (event.getLevel() instanceof ServerLevel level && !listener.allows(level, event.getPlayer(), event.getPos(), event.getState())) event.setCanceled(true);
-        });
+        cancel(BlockEvent.BreakEvent.class, event -> event.getLevel() instanceof ServerLevel level && !listener.allows(level, event.getPlayer(), event.getPos(), event.getState()));
     }
 
     /** Runs on both sides. */
     public static void useBlock(BlockUseListener listener) {
-        on(PlayerInteractEvent.RightClickBlock.class, event -> {
+        cancel(PlayerInteractEvent.RightClickBlock.class, event -> {
             InteractionResult result = listener.use(event./*? if >=1.19 {*/getEntity/*?} else {*//*getPlayer*//*?}*/(), event.getLevel(), event.getHand(), event.getHitVec());
-            if (result == InteractionResult.PASS) return;
+            if (result == InteractionResult.PASS) return false;
             event.setCancellationResult(result);
-            event.setCanceled(true);
+            return true;
         });
     }
 
@@ -92,6 +118,10 @@ public final class Events {
 
     /** Whether every mod lets a player break a block that is about to be removed by other means. */
     public static boolean mayBreak(ServerLevel level, Player player, BlockPos pos, BlockState state) {
+        //? if forge && >=1.21.6 {
+        /*return !BlockEvent.BreakEvent.BUS.post(new BlockEvent.BreakEvent(level, pos, state, player, net.minecraftforge.common.util.Result.DEFAULT));
+        *///?} else {
         return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))/*? if neoforge {*//*.isCanceled()*//*?}*/;
+        //?}
     }
 }
