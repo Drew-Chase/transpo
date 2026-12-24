@@ -88,11 +88,11 @@ public class TestClient  {
     }
 
     private void createWorld() {
-        LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), /*? if >=1.19.3 {*/WorldDataConfiguration/*?} else {*//*DataPackConfig*//*?}*/.DEFAULT);
+        LevelSettings settings = new LevelSettings("test", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(/*? if >=1.21.2 {*//*WorldDataConfiguration.DEFAULT.enabledFeatures()*//*?}*/), /*? if >=1.19.3 {*/WorldDataConfiguration/*?} else {*//*DataPackConfig*//*?}*/.DEFAULT);
         String name = "test" + System.currentTimeMillis();
         //? if >=1.19.3 {
         client.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()/*? if >=1.20.3 {*//*, null*//*?}*/);
+                access -> access./*? if >=1.21.2 {*//*lookupOrThrow*//*?} else {*/registryOrThrow/*?}*/(Registries.WORLD_PRESET)./*? if >=1.21.2 {*//*getOrThrow*//*?} else {*/getHolderOrThrow/*?}*/(WorldPresets.FLAT).value().createWorldDimensions()/*? if >=1.20.3 {*//*, null*//*?}*/);
         //?} elif >=1.19 {
         /*RegistryAccess.Frozen access = RegistryAccess.builtinCopy().freeze();
         client.createWorldOpenFlows().createFreshLevel(name, settings, access, access.registryOrThrow(Registry.WORLD_PRESET_REGISTRY).getHolderOrThrow(WorldPresets.FLAT).value().createWorldGenSettings(1, false, false));

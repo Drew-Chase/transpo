@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
 import com.github.drewchase.fabric.transpo.compat.ItemData;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.mojang.authlib.GameProfile;
@@ -134,7 +136,7 @@ final class Game {
         }
 
         @Override
-        public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        public boolean isInvulnerableTo(/^? if >=1.21.2 {^//^ServerLevel level, ^//^?}^/net.minecraft.world.damagesource.DamageSource source) {
             return true;
         }
     }
@@ -164,16 +166,42 @@ final class Game {
     }
 
     static ShapedRecipe recipe(MinecraftServer server, String id) {
-        return (ShapedRecipe) server.getRecipeManager().byKey(id(id))/*? if >=1.20.2 {*//*.map(RecipeHolder::value)*//*?}*/.orElse(null);
+        return (ShapedRecipe) server.getRecipeManager().byKey(/*? if >=1.21.2 {*//*net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id(id))*//*?} else {*/id(id)/*?}*/)/*? if >=1.20.2 {*//*.map(RecipeHolder::value)*//*?}*/.orElse(null);
     }
 
     static List<CraftingRecipe> matching(ServerLevel level, CraftingContainer grid) {
-        //? if >=1.21 {
+        //? if >=1.21.2 {
+        /*return level.getServer().getRecipeManager().getRecipes().stream().map(RecipeHolder::value).filter(recipe -> recipe instanceof CraftingRecipe crafting && crafting.matches(grid.asCraftInput(), level)).map(recipe -> (CraftingRecipe) recipe).toList();
+        *///?} elif >=1.21 {
         /*return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid.asCraftInput(), level).stream().map(RecipeHolder::value).toList();
         *///?} elif >=1.20.2 {
         /*return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level).stream().map(RecipeHolder::value).toList();
         *///?} else
         return level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level);
+    }
+
+    /** What fits in each place of a recipe, in order. Empty for a place that stays empty. */
+    static List<List<ItemStack>> ingredients(ShapedRecipe recipe) {
+        //? if >=1.21.2 {
+        /*return recipe.getIngredients().stream().map(place -> place.map(ingredient -> ingredient.items()/^? if >=1.21.4 {^//^.toList()^//^?}^/.stream().map(ItemStack::new).toList()).orElse(List.of())).toList();
+        *///?} else
+        return recipe.getIngredients().stream().map(ingredient -> List.of(ingredient.getItems())).toList();
+    }
+
+    static <E extends Entity> E create(EntityType<E> type, ServerLevel level) {
+        return type.create(level/*? if >=1.21.2 {*//*, net.minecraft.world.entity.EntitySpawnReason.COMMAND*//*?}*/);
+    }
+
+    static void teleport(ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
+        player.teleportTo(level, x, y, z, /*? if >=1.21.2 {*//*java.util.Set.of(), *//*?}*/yaw, 0/*? if >=1.21.2 {*//*, false*//*?}*/);
+    }
+
+    /** What the player holds after using an item in the air. */
+    static ItemStack useItem(ItemStack stack, ServerLevel level, Player player) {
+        //? if >=1.21.2 {
+        /*return stack.use(level, player, InteractionHand.MAIN_HAND) instanceof net.minecraft.world.InteractionResult.Success success && success.heldItemTransformedTo() != null ? success.heldItemTransformedTo() : player.getMainHandItem();
+        *///?} else
+        return stack.use(level, player, InteractionHand.MAIN_HAND).getObject();
     }
 
     static boolean matches(CraftingRecipe recipe, CraftingContainer grid, ServerLevel level) {
@@ -186,7 +214,10 @@ final class Game {
 
     /** The recipe as a client receives it. */
     static ShapedRecipe sent(ShapedRecipe recipe, MinecraftServer server) {
-        //? if >=1.20.5 {
+        //? if forge && >=1.21.2 {
+        /*// This Forge cannot write empty places, and Minecraft no longer sends recipes.
+        return recipe;
+        *///?} elif >=1.20.5 {
         /*RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
         Recipe.STREAM_CODEC.encode(buffer, recipe);
         return (ShapedRecipe) Recipe.STREAM_CODEC.decode(buffer);
