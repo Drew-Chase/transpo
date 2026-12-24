@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.BusLink;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
@@ -20,7 +21,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -105,7 +105,7 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
                 JsonObject face = entry.getValue().getAsJsonObject();
                 float[] uv = numbers(face, "uv");
                 String texture = model.getAsJsonObject("textures").get(face.get("texture").getAsString().substring(1)).getAsString();
-                TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.tryParse(texture));
+                TextureAtlasSprite sprite = Vertices.sprite(ResourceLocation.tryParse(texture));
                 float[][] corners = new float[4][];
                 for (int i = 0; i < 4; i++) {
                     int[] corner = CORNERS[side.ordinal()][i];
@@ -114,7 +114,7 @@ public class BusEndRenderer implements BlockEntityRenderer<TransferBusBlockEntit
                             Vertices.u(sprite, uv[i < 2 ? 0 : 2] / 16), Vertices.v(sprite, uv[i == 0 || i == 3 ? 1 : 3] / 16)};
                 }
                 float[] normal = turn(side.getStepX(), side.getStepY(), side.getStepZ(), direction);
-                quads.add(new Quad(Direction.getNearest(normal[0], normal[1], normal[2]), corners));
+                quads.add(new Quad(Vanilla.nearest(normal[0], normal[1], normal[2]), corners));
             }
         }
         return quads.toArray(Quad[]::new);

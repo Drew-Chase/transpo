@@ -104,13 +104,16 @@ public class EntityPortalBlock extends ModBlock implements LiquidBlockContainer 
         if (random.nextInt(SOUND_CHANCE) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.3F, random.nextFloat() * 0.4F + 1, false);
         if (random.nextInt(PARTICLE_CHANCE) != 0) return;
         int tint = tint(state);
+        //? if >=1.21.2 {
+        /*int color = tint;
+        *///?} else
         Vector3f color = new Vector3f((tint >> 16 & 0xFF) / 255F, (tint >> 8 & 0xFF) / 255F, (tint & 0xFF) / 255F);
         level.addParticle(new DustParticleOptions(color, 0.7F), pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(), 0, 0, 0);
     }
 
     @Override
     //? if >=1.20.3 {
-    /*public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    /*public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state/^? if >=1.21.4 {^//^, boolean data^//^?}^/) {
     *///?} else
     public @NotNull ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return ItemStack.EMPTY;

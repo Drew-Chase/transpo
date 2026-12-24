@@ -1,0 +1,19 @@
+package com.github.drewchase.fabric.transpo.mixin;
+//? if forge && >=1.21.2 {
+
+/*import com.github.drewchase.fabric.transpo.platform.ClientEvents;
+import net.minecraft.client.renderer.LevelRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/^* Forge has no event for drawing into the world in 1.21.3, 1.21.5 and 1.21.6, and a different one in the versions between. ^/
+@Mixin(LevelRenderer.class)
+public class LevelMixin {
+    @Inject(method = "renderLevel", at = @At("TAIL"))
+    private void transpo$drawInWorld(CallbackInfo info) {
+        ClientEvents.drawInWorld();
+    }
+}
+*///?}

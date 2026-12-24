@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
@@ -78,15 +79,15 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock {
     @Override
     @SuppressWarnings("unchecked")
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != TranspoRegistries.NETWORK_BATTERY_BLOCK_ENTITY) return null;
+        if (level.isClientSide() || type != TranspoRegistries.NETWORK_BATTERY_BLOCK_ENTITY) return null;
         return (BlockEntityTicker<T>) (BlockEntityTicker<NetworkBatteryBlockEntity>) NetworkBatteryBlockEntity::tick;
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery) Menus.open(player, NetworkMenuFactory.block(battery, TYPES, capacity(), getName()));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery) Menus.open(player, NetworkMenuFactory.block(battery, TYPES, capacity(), getName()));
+        return Vanilla.success(level.isClientSide());
     }
 
     @Override

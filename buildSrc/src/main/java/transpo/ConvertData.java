@@ -77,9 +77,24 @@ public abstract class ConvertData extends DefaultTask {
 	}
 
 	private void recipe(Map<String, Object> recipe) {
+		if (since("1.21.2")) ingredients(recipe);
 		if (!since("1.20.5") || !(recipe.get("result") instanceof Map<?, ?>)) return;
 		Map<String, Object> result = map(recipe.get("result"));
 		result.put("id", result.remove("item"));
+	}
+
+	/** Ingredients became plain text in 1.21.2: an item, or a tag after a #. */
+	private static void ingredients(Map<String, Object> recipe) {
+		if (recipe.get("key") instanceof Map<?, ?>) map(recipe.get("key")).replaceAll((key, value) -> ingredient(value));
+		if (recipe.get("ingredient") != null) recipe.put("ingredient", ingredient(recipe.get("ingredient")));
+		if (recipe.get("ingredients") instanceof List<?> list) recipe.put("ingredients", list.stream().map(ConvertData::ingredient).toList());
+	}
+
+	private static Object ingredient(Object value) {
+		if (value instanceof List<?> list) return list.stream().map(ConvertData::ingredient).toList();
+		if (!(value instanceof Map<?, ?>)) return value;
+		Object tag = map(value).get("tag");
+		return tag == null ? map(value).get("item") : "#" + tag;
 	}
 
 	/** What a block keeps is part of the data that {@code ModBlockEntity} gives to its item since 1.20.5. */

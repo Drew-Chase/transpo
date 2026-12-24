@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.ModItem;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.platform.Menus;
@@ -7,6 +8,9 @@ import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+//? if >=1.21.2 {
+/*import net.minecraft.world.InteractionResult;
+*///?} else
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,10 +31,10 @@ public class WirelessControllerItem extends ModItem {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public @NotNull /*? if >=1.21.2 {*//*InteractionResult*//*?} else {*/InteractionResultHolder<ItemStack>/*?}*/ use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide) Menus.open(player, new NetworkMenuFactory(null, types, 0, stack.getHoverName(), user -> user.isAlive() && user.getItemInHand(hand).is(this)));
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        if (!level.isClientSide()) Menus.open(player, new NetworkMenuFactory(null, types, 0, stack.getHoverName(), user -> user.isAlive() && user.getItemInHand(hand).is(this)));
+        return Vanilla.used(stack, level.isClientSide());
     }
 
     @Override

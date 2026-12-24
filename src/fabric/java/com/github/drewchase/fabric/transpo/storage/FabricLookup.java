@@ -27,7 +27,7 @@ record FabricLookup<S, F>(BlockApiLookup<F, @Nullable Direction> lookup, Functio
     @Override
     public @Nullable S find(Level level, BlockPos pos, @Nullable Direction side) {
         //? if <1.19
-        /*if (level.isClientSide) return wrapped(findOnClient(level, pos, side));*/
+        /*if (level.isClientSide()) return wrapped(findOnClient(level, pos, side));*/
         return wrapped(lookup.find(level, pos, side));
     }
     //? if <1.19 {

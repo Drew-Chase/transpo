@@ -112,6 +112,9 @@ public final class PumpAreaRenderer {
         Direction previewFacing = preview == null ? null : Direction.orderedByNearest(client.player)[0];
         long time = level.getGameTime();
 
+        //? if >=1.21.2 {
+        /*RenderSystem.setShader(net.minecraft.client.renderer.CoreShaders.POSITION_COLOR);
+        *///?} else
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

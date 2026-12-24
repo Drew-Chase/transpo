@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
@@ -54,8 +55,8 @@ public abstract class ControllerBlock extends ModBlock implements EntityBlock, N
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) Menus.open(player, NetworkMenuFactory.block(controller, types, 0, getName()));
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) Menus.open(player, NetworkMenuFactory.block(controller, types, 0, getName()));
+        return Vanilla.success(level.isClientSide());
     }
 
     @Override

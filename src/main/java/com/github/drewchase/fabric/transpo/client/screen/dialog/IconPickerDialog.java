@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
@@ -50,7 +51,7 @@ public final class IconPickerDialog extends ControllerDialog {
         this.screen = screen;
         this.onPick = onPick;
         for (Item item : BuiltInRegistries.ITEM) {
-            if (item != Items.AIR) entries.add(new Entry(item, item.getDescription().getString().toLowerCase(Locale.ROOT)));
+            if (item != Items.AIR) entries.add(new Entry(item, Vanilla.name(item).getString().toLowerCase(Locale.ROOT)));
         }
         search = new SearchBox(LEFT, 26, 208, NetworkText.of("picker.search"), this::filter);
         child(search);
@@ -77,7 +78,7 @@ public final class IconPickerDialog extends ControllerDialog {
 
     private void select(Item item) {
         selected = item;
-        confirm.setMessage(Component.literal(Widgets.fit(NetworkText.of("picker.use", item.getDescription()).getString(), 94)));
+        confirm.setMessage(Component.literal(Widgets.fit(NetworkText.of("picker.use", Vanilla.name(item)).getString(), 94)));
     }
 
     private void updateVisible() {
@@ -126,7 +127,7 @@ public final class IconPickerDialog extends ControllerDialog {
         Item item = visible[cell].getItem();
         String namespace = BuiltInRegistries.ITEM.getKey(item).getNamespace();
         String mod = Mods.name(namespace);
-        return List.of(item.getDescription(), Component.literal(mod).withStyle(ChatFormatting.BLUE));
+        return List.of(Vanilla.name(item), Component.literal(mod).withStyle(ChatFormatting.BLUE));
     }
 
     @Override

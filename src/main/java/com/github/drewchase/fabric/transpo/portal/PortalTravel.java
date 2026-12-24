@@ -169,7 +169,7 @@ public final class PortalTravel {
             // The game says no for everything mounted. They get off before they are moved, so it does not count here.
             boolean mounted = member.isPassenger() || member.isVehicle();
             //? if >=1.21 {
-            /*boolean stays = !member.canChangeDimensions(level, level);
+            /*boolean stays = !member./^? if >=1.21.2 {^//^canTeleport^//^?} else {^/canChangeDimensions/^?}^/(level, level);
             *///?} else
             boolean stays = !member.canChangeDimensions();
             if (!mounted && stays || member.getType().is(BLOCKED) || !from.admits(member)) return Route.no(Result.NOT_ALLOWED);
@@ -331,7 +331,7 @@ public final class PortalTravel {
             int chosen = side;
             Vec3 pos = inside;
             for (int candidate : new int[]{side, -side}) {
-                Vec3 front = inside.add(Vec3.atLowerCornerOf(Direction.fromAxisAndDirection(to.axis(), direction(candidate)).getNormal()).scale(0.55 + width / 2));
+                Vec3 front = inside.add(Vec3.atLowerCornerOf(Direction.fromAxisAndDirection(to.axis(), direction(candidate))./*? if >=1.21.2 {*//*getUnitVec3i*//*?} else {*/getNormal/*?}*/()).scale(0.55 + width / 2));
                 if (!fits(level, front, width, height) || !hasFloor(level, front, width)) continue;
                 chosen = candidate;
                 pos = front;

@@ -33,6 +33,9 @@ public final class Registrar {
 
     public static <T extends BlockEntity> BlockEntityType<T> blockEntity(String path, BiFunction<BlockPos, BlockState, T> create, Block... blocks) {
         //? if >=1.19.2 {
+        //? if >=1.21.2 {
+        /*return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.<T>create(create::apply, blocks).build());
+        *///?} else
         return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, BlockEntityType.Builder.of(create::apply, blocks).build(null));
         //?} else
         /*return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(create::apply, blocks).build());*/

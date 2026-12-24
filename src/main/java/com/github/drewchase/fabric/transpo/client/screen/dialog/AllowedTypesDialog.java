@@ -43,7 +43,7 @@ public final class AllowedTypesDialog extends ControllerDialog {
     private static final int TRACK_X = 208;
     private static final int BLOCKED_SHADE = 0xA08B8B8B;
     /** Things without a spawn egg or an item of the same name. */
-    private static final Map<EntityType<?>, Item> ICONS = Map.of(EntityType.ITEM, Items.CHEST, EntityType.EXPERIENCE_ORB, Items.EXPERIENCE_BOTTLE, EntityType.BOAT, Items.OAK_BOAT, /*? if >=1.19 {*/EntityType.CHEST_BOAT, Items.OAK_CHEST_BOAT, /*?}*/EntityType.FALLING_BLOCK, Items.SAND);
+    private static final Map<EntityType<?>, Item> ICONS = Map.of(EntityType.ITEM, Items.CHEST, EntityType.EXPERIENCE_ORB, Items.EXPERIENCE_BOTTLE, /*? if <1.21.2 {*/EntityType.BOAT, Items.OAK_BOAT, /*? if >=1.19 {*/EntityType.CHEST_BOAT, Items.OAK_CHEST_BOAT, /*?}*//*?}*/EntityType.FALLING_BLOCK, Items.SAND);
 
     private final EntityPortalScreen screen;
     private final List<Entry> entries = new ArrayList<>();

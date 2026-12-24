@@ -1,12 +1,11 @@
 package com.github.drewchase.fabric.transpo.platform;
 
+import com.github.drewchase.fabric.transpo.client.render.Vertices;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidTraits;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 //? if >=1.19
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -22,7 +21,7 @@ public final class FluidLook {
     public static @Nullable TextureAtlasSprite sprite(FluidKey fluid) {
         if (fluid.isBlank()) return null;
         ResourceLocation texture = /*? if >=1.19 {*/IClientFluidTypeExtensions.of(fluid.getFluid())/*?} else {*//*fluid.getFluid().getAttributes()*//*?}*/.getStillTexture(stack(fluid));
-        return texture == null ? null : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
+        return texture == null ? null : Vertices.sprite(texture);
     }
 
     /** ARGB. Water takes the color of the biome at the position, if there is one. */

@@ -57,6 +57,9 @@ public final class Registrar {
     }
 
     public static <T extends BlockEntity> BlockEntityType<T> blockEntity(String path, BiFunction<BlockPos, BlockState, T> create, Block... blocks) {
+        //? if >=1.21.2 {
+        /*return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, new BlockEntityType<>(create::apply, java.util.Set.of(blocks)));
+        *///?} else
         return register(BuiltInRegistries.BLOCK_ENTITY_TYPE, path, BlockEntityType.Builder.of(create::apply, blocks).build(null));
     }
 

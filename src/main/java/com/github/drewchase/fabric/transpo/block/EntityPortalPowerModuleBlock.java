@@ -37,7 +37,7 @@ public class EntityPortalPowerModuleBlock extends EntityPortalPartBlock implemen
 
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != TranspoRegistries.ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY) return null;
+        if (level.isClientSide() || type != TranspoRegistries.ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY) return null;
         return (world, pos, current, blockEntity) -> ((EntityPortalPowerModuleBlockEntity) blockEntity).tick((ServerLevel) world, pos);
     }
 

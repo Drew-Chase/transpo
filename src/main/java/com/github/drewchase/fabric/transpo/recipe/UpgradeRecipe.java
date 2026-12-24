@@ -43,7 +43,9 @@ import net.minecraft.world.inventory.CraftingContainer;
  */
 public class UpgradeRecipe extends ShapedRecipe {
     private UpgradeRecipe(ShapedRecipe recipe) {
-        //? if >=1.20.5 {
+        //? if >=1.21.2 {
+        /*super(recipe.group(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.assemble(CraftingInput.EMPTY, RegistryAccess.EMPTY), recipe.showNotification());
+        *///?} elif >=1.20.5 {
         /*super(recipe.getGroup(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
         *///?} elif >=1.20.3 {
         /*super(recipe.getGroup(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
@@ -77,7 +79,7 @@ public class UpgradeRecipe extends ShapedRecipe {
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer</*? if >=1.21.2 {*//*UpgradeRecipe*//*?} else {*/?/*?}*/> getSerializer() {
         return TranspoRegistries.UPGRADE_RECIPE;
     }
 

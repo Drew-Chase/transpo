@@ -41,6 +41,9 @@ stonecutter parameters {
 		replace("RandomSource.create()", "new Random()")
 	}
 
+	replacements.regex(current.parsed >= "1.21.2") {
+		replace("BuiltInRegistries\\.(ITEM|BLOCK|FLUID)\\.get\\(" to "BuiltInRegistries.\$1.getValue(", "BuiltInRegistries\\.(ITEM|BLOCK|FLUID)\\.getValue\\(" to "BuiltInRegistries.\$1.get(")
+	}
 	replacements.string((loader == "forge" && current.parsed < "1.19.2") || loader == "neoforge") {
 		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
 	}

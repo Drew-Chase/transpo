@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
@@ -58,7 +59,7 @@ public class VoidGeneratorBlock extends ModBlock implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != TranspoRegistries.VOID_GENERATOR_BLOCK_ENTITY) return null;
+        if (level.isClientSide() || type != TranspoRegistries.VOID_GENERATOR_BLOCK_ENTITY) return null;
         return (world, pos, current, blockEntity) -> ((VoidGeneratorBlockEntity) blockEntity).tick((ServerLevel) world, pos, current);
     }
 
@@ -66,10 +67,10 @@ public class VoidGeneratorBlock extends ModBlock implements EntityBlock {
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() instanceof TransferBusBlock) return InteractionResult.PASS;
-        if (level.getBlockEntity(pos) instanceof VoidGeneratorBlockEntity generator && !level.isClientSide) {
+        if (level.getBlockEntity(pos) instanceof VoidGeneratorBlockEntity generator && !level.isClientSide()) {
             player.openMenu(new SimpleMenuProvider((syncId, inventory, viewer) -> new VoidGeneratorMenu(syncId, inventory, generator), getName()));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Vanilla.success(level.isClientSide());
     }
 
     @Override

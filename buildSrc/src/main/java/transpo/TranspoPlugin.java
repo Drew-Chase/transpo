@@ -49,7 +49,7 @@ public class TranspoPlugin implements Plugin<Project> {
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
 			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft,
 				"mixins", compare(minecraft, "1.20.5") >= 0 ? "\"SavedBlockItemsMixin\"" : "",
-				"clientMixins", loader.equals("forge") && compare(minecraft, "1.20.5") >= 0 ? "\"HudMixin\"" : "");
+				"clientMixins", !loader.equals("forge") || compare(minecraft, "1.20.5") < 0 ? "" : compare(minecraft, "1.21.2") < 0 ? "\"HudMixin\"" : "\"HudMixin\", \"LevelMixin\"");
 			task.getInputs().properties(values);
 			// Design drafts, not used by the game.
 			task.exclude("references/**");
@@ -60,8 +60,15 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.getMinecraft().set(minecraft);
 			task.getOutput().set(project.getLayout().getBuildDirectory().dir("generated/data"));
 		});
+		var items = project.getTasks().register("itemDefinitions", ItemDefinitions.class, task -> {
+			task.getModels().set(layout.dir("src/main/resources/assets/transpo/models/item"));
+			task.getOutput().set(project.getLayout().getBuildDirectory().dir("generated/items"));
+		});
 		sources.getByName("main").getResources().exclude("data/**");
-		project.getTasks().named("processResources", ProcessResources.class, task -> task.from(data, spec -> spec.into("data")));
+		project.getTasks().named("processResources", ProcessResources.class, task -> {
+			task.from(data, spec -> spec.into("data"));
+			task.from(items, spec -> spec.into("assets/transpo/items"));
+		});
 		project.getTasks().named("jar", Jar.class, jar -> {
 			jar.from(layout.file("LICENSE"), spec -> spec.rename(name -> name + "_transpo"));
 			jar.from(layout.file("LICENSE_owo-lib"));

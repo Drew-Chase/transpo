@@ -50,7 +50,7 @@ public class FilterMenu extends AbstractContainerMenu {
     }
 
     private void save() {
-        if (inventory.player.level().isClientSide) return;
+        if (inventory.player.level().isClientSide()) return;
         ItemStack mesh = inventory.player.getItemInHand(hand);
         if (!(mesh.getItem() instanceof FilterMeshItem)) return;
         List<Item> items = new ArrayList<>();

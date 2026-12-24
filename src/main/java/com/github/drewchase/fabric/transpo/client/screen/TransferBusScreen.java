@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
@@ -122,7 +123,7 @@ public class TransferBusScreen extends PanelScreen<TransferBusMenu> {
         boolean isPublic = next.access().isPublic();
         accessButton.tooltip(Component.translatable("screen.transpo.transfer_bus.access.tooltip", NetworkText.of(isPublic ? "public" : "private")));
         List<Component> items = new ArrayList<>();
-        for (int id : next.filtered()) items.add(BuiltInRegistries.ITEM.byId(id).getDescription());
+        for (int id : next.filtered()) items.add(Vanilla.name(BuiltInRegistries.ITEM.byId(id)));
         String mode = next.allow() ? "allow" : "block";
         Component filter = !next.hasFilter() ? Component.translatable("screen.transpo.transfer_bus.filter.none")
                 : items.isEmpty() ? Component.translatable("screen.transpo.transfer_bus.filter.empty")
@@ -135,7 +136,7 @@ public class TransferBusScreen extends PanelScreen<TransferBusMenu> {
         List<Component> held = new ArrayList<>();
         for (HeldItem item : next.waiting()) {
             waiting += item.amount();
-            held.add(Component.literal(kind().format(item.amount()) + " ").append(BuiltInRegistries.ITEM.byId(item.item()).getDescription()));
+            held.add(Component.literal(kind().format(item.amount()) + " ").append(Vanilla.name(BuiltInRegistries.ITEM.byId(item.item()))));
         }
         heldLabel.text(Component.translatable(waiting > 0 ? "screen.transpo.transfer_bus.held.waiting" : "screen.transpo.transfer_bus.held", kind().format(next.moving()), kind().format(waiting)));
         heldLabel.color(waiting > 0 ? Widgets.ERROR : MUTED_COLOR);

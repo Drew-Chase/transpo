@@ -107,7 +107,7 @@ public class TankBlock extends ModBlock implements EntityBlock {
         ItemStack held = player.getItemInHand(hand);
         boolean container = FluidContainers.isHeld(player, hand);
         if (!held.isEmpty() && !container) return InteractionResult.PASS;
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof TankBlockEntity tank)) return InteractionResult.SUCCESS;
+        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof TankBlockEntity tank)) return InteractionResult.SUCCESS;
         TankGroup group = tank.group();
         if (container) FluidContainers.use(group, player, hand);
         else player.displayClientMessage(describe(group.getResource(), group.getAmount(), group.getCapacity()), true);

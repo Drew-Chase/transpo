@@ -4,12 +4,15 @@ import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
+//? if <1.21.9
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 /** The parts of rendering that every few versions of Minecraft change. */
 @ClientOnly
-final class Vertices {
+public final class Vertices {
     private Vertices() {
     }
 
@@ -33,6 +36,14 @@ final class Vertices {
         //?}
     }
 
+    /** A block or fluid texture. */
+    public static TextureAtlasSprite sprite(ResourceLocation texture) {
+        //? if >=1.21.9 {
+        /*return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getSprite(texture);
+        *///?} else
+        return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
+    }
+
     /** The place on a sprite, from 0 to 1. */
     static float u(TextureAtlasSprite sprite, float part) {
         return sprite.getU(part/*? if <1.20.2 {*/ * 16/*?}*/);
@@ -45,7 +56,7 @@ final class Vertices {
     /** Ticks since the last frame. */
     static float frameTime(Minecraft client) {
         //? if >=1.21 {
-        /*return client.getTimer().getGameTimeDeltaTicks();
+        /*return client./^? if >=1.21.2 {^//^getDeltaTracker^//^?} else {^/getTimer/^?}^/().getGameTimeDeltaTicks();
         *///?} else
         return client.getDeltaFrameTime();
     }

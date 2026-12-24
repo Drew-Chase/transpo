@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+//? if <1.21.2
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
@@ -54,7 +55,7 @@ import java.text.DecimalFormat;
 import java.util.List;
 
 public class PumpBlock extends ModBlock implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final /*? if >=1.21.2 {*//*net.minecraft.world.level.block.state.properties.EnumProperty<Direction>*//*?} else {*/DirectionProperty/*?}*/ FACING = BlockStateProperties.FACING;
     public static final long ENERGY_PER_BUCKET = 100;
     private static final int ENERGY_TICKS = 80;
     private static final long MIN_ENERGY = 1000;
@@ -159,7 +160,7 @@ public class PumpBlock extends ModBlock implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != TranspoRegistries.PUMP_BLOCK_ENTITY) return null;
+        if (level.isClientSide() || type != TranspoRegistries.PUMP_BLOCK_ENTITY) return null;
         return (world, pos, current, blockEntity) -> ((PumpBlockEntity) blockEntity).tick((ServerLevel) world, pos, current);
     }
 

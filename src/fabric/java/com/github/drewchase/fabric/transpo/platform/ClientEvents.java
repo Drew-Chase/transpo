@@ -36,7 +36,7 @@ public final class ClientEvents {
     /** A click on a block. Anything but {@link InteractionResult#PASS} stops it, and the server does not hear of it. */
     public static void useBlock(BlockUseListener listener) {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            InteractionResult result = level.isClientSide ? listener.use(player, level, hand, hit) : InteractionResult.PASS;
+            InteractionResult result = level.isClientSide() ? listener.use(player, level, hand, hit) : InteractionResult.PASS;
             // Fabric would tell the server about a success.
             return result == InteractionResult.PASS ? result : InteractionResult.FAIL;
         });

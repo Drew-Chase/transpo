@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.registry;
 
 import net.minecraft.world.level.ItemLike;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import com.github.drewchase.fabric.transpo.compat.ModProperties;
 import com.github.drewchase.fabric.transpo.compat.ModBlockItem;
 import com.github.drewchase.fabric.transpo.Transpo;
@@ -79,45 +80,45 @@ public final class TranspoRegistries {
     private TranspoRegistries() {
     }
 
-    public static final Block ITEM_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "item_network_controller_block", new NetworkControllerBlock(ModProperties.block().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ITEM));
-    public static final Item ITEM_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "item_network_controller_block", new NetworkControllerItem(ITEM_NETWORK_CONTROLLER_BLOCK, ModProperties.item()));
-    public static final Block FLUID_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "fluid_network_controller_block", new NetworkControllerBlock(ModProperties.block().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.FLUID));
-    public static final Item FLUID_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "fluid_network_controller_block", new NetworkControllerItem(FLUID_NETWORK_CONTROLLER_BLOCK, ModProperties.item()));
-    public static final Block ENERGY_NETWORK_CONTROLLER_BLOCK = register(BuiltInRegistries.BLOCK, "energy_network_controller_block", new NetworkControllerBlock(ModProperties.block().strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ENERGY));
-    public static final Item ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM = register(BuiltInRegistries.ITEM, "energy_network_controller_block", new NetworkControllerItem(ENERGY_NETWORK_CONTROLLER_BLOCK, ModProperties.item()));
-    public static final Block UNIVERSAL_CONTROLLER = register(BuiltInRegistries.BLOCK, "universal_controller", new UniversalControllerBlock(ModProperties.block().strength(0.3f).sound(SoundType.STONE).noOcclusion()));
-    public static final Item UNIVERSAL_CONTROLLER_ITEM = register(BuiltInRegistries.ITEM, "universal_controller", new NetworkControllerItem(UNIVERSAL_CONTROLLER, ModProperties.item()));
+    public static final Block ITEM_NETWORK_CONTROLLER_BLOCK = create(BuiltInRegistries.BLOCK, "item_network_controller_block", id -> new NetworkControllerBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ITEM));
+    public static final Item ITEM_NETWORK_CONTROLLER_BLOCK_ITEM = create(BuiltInRegistries.ITEM, "item_network_controller_block", id -> new NetworkControllerItem(ITEM_NETWORK_CONTROLLER_BLOCK, ModProperties.blockItem(id)));
+    public static final Block FLUID_NETWORK_CONTROLLER_BLOCK = create(BuiltInRegistries.BLOCK, "fluid_network_controller_block", id -> new NetworkControllerBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.FLUID));
+    public static final Item FLUID_NETWORK_CONTROLLER_BLOCK_ITEM = create(BuiltInRegistries.ITEM, "fluid_network_controller_block", id -> new NetworkControllerItem(FLUID_NETWORK_CONTROLLER_BLOCK, ModProperties.blockItem(id)));
+    public static final Block ENERGY_NETWORK_CONTROLLER_BLOCK = create(BuiltInRegistries.BLOCK, "energy_network_controller_block", id -> new NetworkControllerBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.STONE).noOcclusion(), TransferType.ENERGY));
+    public static final Item ENERGY_NETWORK_CONTROLLER_BLOCK_ITEM = create(BuiltInRegistries.ITEM, "energy_network_controller_block", id -> new NetworkControllerItem(ENERGY_NETWORK_CONTROLLER_BLOCK, ModProperties.blockItem(id)));
+    public static final Block UNIVERSAL_CONTROLLER = create(BuiltInRegistries.BLOCK, "universal_controller", id -> new UniversalControllerBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.STONE).noOcclusion()));
+    public static final Item UNIVERSAL_CONTROLLER_ITEM = create(BuiltInRegistries.ITEM, "universal_controller", id -> new NetworkControllerItem(UNIVERSAL_CONTROLLER, ModProperties.blockItem(id)));
     public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = Registrar.blockEntity("item_network_controller", NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER);
     public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", Menus.withData((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
-    public static final List<Block> NETWORK_BATTERIES = Arrays.stream(BusTier.values()).map(tier -> registerBlock("network_battery_tier_" + tier.level(), new NetworkBatteryBlock(ModProperties.block().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final List<Block> NETWORK_BATTERIES = Arrays.stream(BusTier.values()).map(tier -> registerBlock("network_battery_tier_" + tier.level(), id -> new NetworkBatteryBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<NetworkBatteryBlockEntity> NETWORK_BATTERY_BLOCK_ENTITY = Registrar.blockEntity("network_battery", NetworkBatteryBlockEntity::new, NETWORK_BATTERIES.toArray(Block[]::new));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
     public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = Registrar.blockEntity("transfer_bus", TransferBusBlockEntity::new, Stream.of(ITEM_TRANSFER_BUSES, FLUID_TRANSFER_BUSES, ENERGY_CABLES).flatMap(List::stream).toArray(Block[]::new));
     public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", Menus.withData((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
-    public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), new TankBlock(ModProperties.block().strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
+    public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), id -> new TankBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = Registrar.blockEntity("fluid_tank", TankBlockEntity::new, TANKS.toArray(Block[]::new));
-    public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), new PumpBlock(ModProperties.block().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), id -> new PumpBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = Registrar.blockEntity("fluid_pump", PumpBlockEntity::new, PUMPS.toArray(Block[]::new));
     public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", Menus.withData((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
-    public static final Block VOID_GENERATOR = registerBlock("void_generator", new VoidGeneratorBlock(ModProperties.block().strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
+    public static final Block VOID_GENERATOR = registerBlock("void_generator", id -> new VoidGeneratorBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
     public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = Registrar.blockEntity("void_generator", VoidGeneratorBlockEntity::new, VOID_GENERATOR);
     public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", Menus.plain(VoidGeneratorMenu::new));
-    public static final Block ENTITY_PORTAL_FRAME = registerBlock("entity_portal_frame", new EntityPortalPartBlock(portalPart()));
-    public static final Block ENTITY_PORTAL_CONTROLLER = registerBlock("entity_portal_controller", new EntityPortalControllerBlock(portalPart().noOcclusion()));
+    public static final Block ENTITY_PORTAL_FRAME = registerBlock("entity_portal_frame", id -> new EntityPortalPartBlock(portalPart(id)));
+    public static final Block ENTITY_PORTAL_CONTROLLER = registerBlock("entity_portal_controller", id -> new EntityPortalControllerBlock(portalPart(id).noOcclusion()));
     public static final BlockEntityType<EntityPortalControllerBlockEntity> ENTITY_PORTAL_CONTROLLER_BLOCK_ENTITY = Registrar.blockEntity("entity_portal_controller", EntityPortalControllerBlockEntity::new, ENTITY_PORTAL_CONTROLLER);
-    public static final Block ENTITY_PORTAL_POWER_MODULE = registerBlock("entity_portal_power_module", new EntityPortalPowerModuleBlock(portalPart().noOcclusion()));
+    public static final Block ENTITY_PORTAL_POWER_MODULE = registerBlock("entity_portal_power_module", id -> new EntityPortalPowerModuleBlock(portalPart(id).noOcclusion()));
     public static final BlockEntityType<EntityPortalPowerModuleBlockEntity> ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY = Registrar.blockEntity("entity_portal_power_module", EntityPortalPowerModuleBlockEntity::new, ENTITY_PORTAL_POWER_MODULE);
     /** The surface of a portal. It has no item, because only a finished frame makes it. */
-    public static final Block ENTITY_PORTAL = register(BuiltInRegistries.BLOCK, "entity_portal", new EntityPortalBlock(ModProperties.immovable().strength(-1, 3_600_000).sound(SoundType.GLASS).noCollission().noOcclusion().noLootTable().randomTicks().lightLevel(state -> 11)));
+    public static final Block ENTITY_PORTAL = create(BuiltInRegistries.BLOCK, "entity_portal", id -> new EntityPortalBlock(ModProperties.immovable(id).strength(-1, 3_600_000).sound(SoundType.GLASS).noCollission().noOcclusion().noLootTable().randomTicks().lightLevel(state -> 11)));
     public static final MenuType<EntityPortalMenu> ENTITY_PORTAL_MENU = register(BuiltInRegistries.MENU, "entity_portal", Menus.plain((syncId, inventory) -> new EntityPortalMenu(syncId)));
-    public static final Item WRENCH = register(BuiltInRegistries.ITEM, "wrench", new WrenchItem(ModProperties.item().stacksTo(1)));
+    public static final Item WRENCH = create(BuiltInRegistries.ITEM, "wrench", id -> new WrenchItem(ModProperties.item(id).stacksTo(1)));
     public static final Item WIRELESS_ITEM_CONTROLLER = registerWireless("item", TransferType.ITEM);
     public static final Item WIRELESS_FLUID_CONTROLLER = registerWireless("fluid", TransferType.FLUID);
     public static final Item WIRELESS_ENERGY_CONTROLLER = registerWireless("energy", TransferType.ENERGY);
     public static final Item WIRELESS_UNIVERSAL_CONTROLLER = registerWireless("universal", UniversalControllerBlock.TYPES.toArray(TransferType[]::new));
-    public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(ModProperties.item()));
+    public static final Item FILTER_MESH = create(BuiltInRegistries.ITEM, "filter_mesh", id -> new FilterMeshItem(ModProperties.item(id)));
     public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", Menus.withData((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     /** Crafting components. Each core is made from the one before it, and marks the tier of what it goes into. */
     public static final List<Item> TRANSFER_CORES = Arrays.stream(BusTier.values()).map(tier -> registerItem("transfer_core_tier_" + tier.level())).toList();
@@ -179,28 +180,33 @@ public final class TranspoRegistries {
     }
 
     /** Portals stand up to creepers, since a trip should not end in a hole. */
-    private static BlockBehaviour.Properties portalPart() {
-        return ModProperties.immovable().strength(3, 1200).sound(SoundType.STONE);
+    private static BlockBehaviour.Properties portalPart(String id) {
+        return ModProperties.immovable(id).strength(3, 1200).sound(SoundType.STONE);
     }
 
     private static Block registerBus(String path, TransferKind<?> kind, BusTier tier) {
-        Block block = register(BuiltInRegistries.BLOCK, path, new TransferBusBlock(ModProperties.immovable().strength(0.3f).sound(SoundType.METAL).noOcclusion(), kind, tier));
-        register(BuiltInRegistries.ITEM, path, new TransferBusItem(block, ModProperties.item()));
+        Block block = create(BuiltInRegistries.BLOCK, path, id -> new TransferBusBlock(ModProperties.immovable(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), kind, tier));
+        create(BuiltInRegistries.ITEM, path, id -> new TransferBusItem(block, ModProperties.blockItem(id)));
         return block;
     }
 
     private static Item registerWireless(String name, TransferType... types) {
-        return register(BuiltInRegistries.ITEM, "wireless_" + name + "_controller", new WirelessControllerItem(ModProperties.item(), List.of(types)));
+        return create(BuiltInRegistries.ITEM, "wireless_" + name + "_controller", id -> new WirelessControllerItem(ModProperties.item(id), List.of(types)));
     }
 
     private static Item registerItem(String path) {
-        return register(BuiltInRegistries.ITEM, path, new Item(ModProperties.item()));
+        return create(BuiltInRegistries.ITEM, path, id -> new Item(ModProperties.item(id)));
     }
 
-    private static Block registerBlock(String path, Block block) {
-        register(BuiltInRegistries.BLOCK, path, block);
-        register(BuiltInRegistries.ITEM, path, new ModBlockItem(block, ModProperties.item()));
+    private static Block registerBlock(String path, Function<String, Block> create) {
+        Block block = create(BuiltInRegistries.BLOCK, path, create);
+        create(BuiltInRegistries.ITEM, path, id -> new ModBlockItem(block, ModProperties.blockItem(id)));
         return block;
+    }
+
+    /** For blocks and items, which must know their ID when they are made. */
+    private static <T, R extends T> R create(Registry<T> registry, String path, Function<String, R> create) {
+        return register(registry, path, create.apply(path));
     }
 
     private static <T, R extends T> R register(Registry<T> registry, String path, R value) {

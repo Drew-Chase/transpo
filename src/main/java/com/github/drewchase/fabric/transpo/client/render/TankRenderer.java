@@ -45,7 +45,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
         float bottom = gas ? hi - height : lo;
         float top = gas ? hi : lo + height;
         int brightness = FluidTraits.glows(fluid) ? LightTexture.FULL_BRIGHT : light;
-        VertexConsumer consumer = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+        VertexConsumer consumer = buffers.getBuffer(Sheets./*? if >=1.21.2 {*//*translucentItemSheet*//*?} else {*/translucentCullBlockSheet/*?}*/());
         Quad quad = new Quad(consumer, pose.last(), sprite, color, brightness, overlay, x0, x1, z0, z1);
         if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
         if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);

@@ -83,7 +83,7 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
     @Override
     public void removed(@NotNull Player player) {
         super.removed(player);
-        if (!player.level().isClientSide) clearContainer(player, feed);
+        if (!player.level().isClientSide()) clearContainer(player, feed);
     }
 
     @Override

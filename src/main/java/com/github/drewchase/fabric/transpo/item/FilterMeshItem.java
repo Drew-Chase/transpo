@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.item;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.SavedItems;
 import com.github.drewchase.fabric.transpo.compat.ModItem;
@@ -24,6 +25,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if <1.21.2
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -86,9 +88,9 @@ public class FilterMeshItem extends ModItem {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull /*? if >=1.21.2 {*//*InteractionResult*//*?} else {*/InteractionResultHolder<ItemStack>/*?}*/ use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
         open(player, hand);
-        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        return Vanilla.used(player.getItemInHand(hand), level.isClientSide());
     }
 
     public static boolean allows(ItemStack stack) {
@@ -122,7 +124,7 @@ public class FilterMeshItem extends ModItem {
             tooltip.add(Component.translatable("item.transpo.filter_mesh.empty").withStyle(ChatFormatting.GRAY));
         } else {
             tooltip.add(Component.translatable(allows(stack) ? "screen.transpo.filter.allow" : "screen.transpo.filter.block").withStyle(allows(stack) ? ChatFormatting.GREEN : ChatFormatting.RED));
-            for (Item item : items.subList(0, Math.min(LISTED, items.size()))) tooltip.add(Component.literal("  ").append(item.getDescription()).withStyle(ChatFormatting.GRAY));
+            for (Item item : items.subList(0, Math.min(LISTED, items.size()))) tooltip.add(Component.literal("  ").append(Vanilla.name(item)).withStyle(ChatFormatting.GRAY));
             if (items.size() > LISTED) tooltip.add(Component.translatable("item.transpo.filter_mesh.more", items.size() - LISTED).withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.translatable("item.transpo.filter_mesh.use").withStyle(ChatFormatting.DARK_GRAY));

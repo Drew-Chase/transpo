@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.block;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
@@ -230,7 +231,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     /** The side a click means: the arm it hit, else the face, else the only side with a storage. */
     private Direction clicked(Level level, BlockPos pos, BlockState state, Vec3 hit, Direction face) {
         Vec3 offset = hit.subtract(Vec3.atCenterOf(pos));
-        Direction arm = Direction.getNearest(offset.x, offset.y, offset.z);
+        Direction arm = Vanilla.nearest(offset.x, offset.y, offset.z);
         double reach = Math.max(Math.abs(offset.x), Math.max(Math.abs(offset.y), Math.abs(offset.z)));
         double hub = (kind == EnergyTransferKind.INSTANCE ? CABLE_HUB : HUB)[tier.ordinal()] / 32.0;
         Direction side = reach > hub + 1.0e-4 && state.getValue(side(arm)) != BusLink.NONE ? arm : face;
@@ -333,7 +334,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
             }
             Menus.open(player, new MenuFactory(serverLevel, pos, getName()));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Vanilla.success(level.isClientSide());
     }
 
     @Override
