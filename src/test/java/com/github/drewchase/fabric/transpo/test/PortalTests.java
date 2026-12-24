@@ -139,7 +139,9 @@ public class PortalTests extends TestRig {
                     boolean back = near(find(id), x);
                     check("leaving " + kk + " one traveler" + (back ? ", back" : ""), here.size() + there.size() == 1 && find(id) != null, all);
                     eq("leaving " + kk + " paid for the way there", 96_000, mod(x).getAmount()); check("leaving " + kk + " paid for the way back", mod(y).getAmount() == (back ? 96_000 : 100_000), mod(y).getAmount() + " " + all);
-                    if (find(id) != null) find(id).discard(); })); }); }); });
+                    if (find(id) != null) find(id).discard();
+                    // Or all of them load at once after the restart.
+                    for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) nether.setChunkForced((q.getX() + i) >> 4, (q.getZ() + j) >> 4, false); })); }); }); });
         }
     }
     static void inside() { var x = std(w, next().offset(6, 0, 6), Axis.X); var y = std(w, next().offset(6, 0, 6), Axis.X); var n = net(TransferType.ENTITY); link(y, n); link(x, n); fill(x); var e = spawn(w, EntityType.ARMOR_STAND, x); e.discard(); var f = Game.create(EntityType.ARMOR_STAND, w); Game.protect(f); into(f, x); w.addFreshEntity(f);
