@@ -1,7 +1,7 @@
 # UI textures
 
 Texture shells and sprites for the Transpo screens, built to match the mockups in
-`src/main/resources/references/` exactly.
+`docs/references/` exactly.
 
 All textures are drawn at **1 texture pixel = 1 GUI pixel**. Minecraft scales them by the
 player's GUI scale with nearest-neighbor filtering, so at GUI scale 3 they line up pixel for
