@@ -16,10 +16,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 //? if >=1.20.5 {
-/*import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Block;
+/*import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.Nullable;
 
@@ -79,9 +77,11 @@ public final class SavedItems {
         Map<String, String> all = new HashMap<>(vanilla);
         for (Block block : BuiltInRegistries.BLOCK) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-            if (!id.getNamespace().equals(Transpo.MOD_ID) || !(block instanceof EntityBlock holder)) continue;
-            BlockEntity blockEntity = holder.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
-            if (blockEntity != null) all.put(id.toString(), String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType())));
+            if (!id.getNamespace().equals(Transpo.MOD_ID) || !(block instanceof EntityBlock)) continue;
+            // Creating a block entity to ask it would fail, because items do not work yet when 26.1 updates a singleplayer world.
+            for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+                if (type.isValid(block.defaultBlockState())) all.put(id.toString(), String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)));
+            }
         }
         // Some updates run before the blocks exist.
         return all.size() == vanilla.size() ? vanilla : (blockEntities = Map.copyOf(all));

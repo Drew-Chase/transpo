@@ -35,16 +35,17 @@ public class TestServer extends TestRig {
     private static void savedItems() { try { SavedItemTests.build(); } catch (Exception e) { e.printStackTrace(); check("saved items", false, e); } }
     public void start() {
         if (MODE.equals("client")) return;
+        StorageTests.register();
         BlockStorages.ENERGY.register(Blocks.BARREL, (l, p) -> CELLS.get(GlobalPos.of(l.dimension(), p)));
         Events.serverTick(sv -> {
             t++;
             if (begin < 0) { if (!ready(sv)) return; begin = t; }
             if (t == begin) { unlimited(); server = sv; w = sv.overworld(); nether = sv.getLevel(Level.NETHER); player = TestPlatform.player(w);
-                if (!MODE.isEmpty()) { try { if (MODE.equals("old")) OldWorldTests.build(); else RestartTests.build(); } catch (Exception e) { check("two", false, e); } } else for (Runnable r : new Runnable[]{EnergyTests::build, PumpTests::build, BatteryTests::build, RecipeTests::build, ToolTests::build, UniversalControllerTests::build, NodeTests::build, WirelessControllerTests::build, PortalTests::build, WaterTests::build, LoaderApiTests::build, TestServer::savedItems, CargoTests::build}) try { r.run(); } catch (Throwable e) { e.printStackTrace(); check("build", false, e); } }
+                if (!MODE.isEmpty()) { try { if (MODE.equals("old")) OldWorldTests.build(); else RestartTests.build(); } catch (Exception e) { check("two", false, e); } } else for (Runnable r : new Runnable[]{EnergyTests::build, PumpTests::build, BatteryTests::build, RecipeTests::build, ToolTests::build, UniversalControllerTests::build, NodeTests::build, WirelessControllerTests::build, PortalTests::build, WaterTests::build, LoaderApiTests::build, StorageTests::build, TestServer::savedItems, CargoTests::build}) try { r.run(); } catch (Throwable e) { e.printStackTrace(); check("build", false, e); } }
             now = t - begin;
             for (Step s : java.util.List.copyOf(STEPS)) if (s.at() == t - begin) try { s.run().run(); } catch (Throwable e) { e.printStackTrace(); check("step", false, e); }
             int last = STEPS.stream().mapToInt(Step::at).max().orElse(0);
-            if (t > begin && t - begin == last + 5) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
+            if (t > begin && t - begin == last + 5) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { PlayerTests.save(); { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
         });
     }
 }

@@ -184,7 +184,8 @@ public abstract class ServerTest extends DefaultTask {
 			}
 			// Before 1.20.5 the update of old items says this about blocks of mods, and leaves their contents alone.
 			// And 26.1 that it leaves our files where they were. Our own code moves them.
-			if (OUR_DATA.matcher(line).find() && !line.contains("Unable to resolve BlockEntity") && !line.contains("Failed to delete directory")) {
+			// NeoForge 1.20.5 misses the packs of all mods at first, its own too, and then loads them.
+			if (OUR_DATA.matcher(line).find() && !line.contains("Missing data pack mod:") && !line.contains("Unable to resolve BlockEntity") && !line.contains("Failed to delete directory")) {
 				broken++;
 				problems.add("Data did not load: " + line);
 			}
