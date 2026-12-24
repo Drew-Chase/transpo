@@ -1,55 +1,86 @@
-# Everyday tasks for Transpo. Run `just` to list them.
-# A target is a Minecraft version and a loader, such as 1.20.1-fabric.
+# Everyday tasks for Transpo. A target is a Minecraft version and a loader, such as 1.20.1-fabric.
 
-set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
+[windows]
+set shell := ["powershell.exe", "-NoLogo", "-Command"]
+[linux]
+set shell := ["bash", "-c"]
+[macos]
+set shell := ["zsh", "-c"]
+[windows]
+gradle := ".\\gradlew.bat"
+[unix]
+gradle := "./gradlew"
 
-gradle := if os_family() == "windows" { ".\\gradlew.bat" } else { "./gradlew" }
 default_target := "1.20.1-fabric"
 
-# List all tasks
+kkk:
+    echo {{gradle}}
+
+[private]
 default:
-    @just --list
+    @just --list --unsorted
 
-# List every target
+[doc("List every target")]
+[group("build")]
 targets:
-    {{gradle}} -q targets
+    {{ gradle }} -q targets
 
-# Build one target
+[doc("Build one target")]
+[group("build")]
 build target=default_target:
-    {{gradle}} :{{target}}:build
+    {{ gradle }} :{{ target }}:build
 
-# Build every target
+[doc("Build every target")]
+[group("build")]
 build-all:
-    {{gradle}} build
+    {{ gradle }} build
 
-# Start a development client
-client target=default_target:
-    {{gradle}} :{{target}}:runClient
-
-# Start a development client right in a world from run/saves
-world name target=default_target:
-    {{gradle}} :{{target}}:runClient "-PquickPlayWorld={{name}}"
-
-# Start a development server
-server target=default_target:
-    {{gradle}} :{{target}}:runServer
-
-# Run the server checks for some targets, such as `just test 1.20.1-fabric`
-test +targets=default_target:
-    {{gradle}} testAll "-Ptargets={{replace(targets, " ", ",")}}" --continue
-
-# Run the server checks for every target
-test-all:
-    {{gradle}} testAll --continue
-
-# Show the source as another target sees it (switch back before you commit)
-switch target:
-    {{gradle}} "Set active project to {{target}}"
-
-# Switch the source back to the target it is committed as
-reset:
-    {{gradle}} "Reset active project"
-
-# Delete all build output. Worlds in run/ stay
+[doc("Delete all build output. Worlds in run/ stay")]
+[group("build")]
 clean:
-    {{gradle}} clean
+    {{ gradle }} clean
+
+[doc("Start a development client")]
+[group("run")]
+client target=default_target:
+    {{ gradle }} :{{ target }}:runClient
+
+[doc("Start a development client right in a world from run/saves")]
+[group("run")]
+world name target=default_target:
+    {{ gradle }} :{{ target }}:runClient "-PquickPlayWorld={{ name }}"
+
+[doc("Start a development server")]
+[group("run")]
+server target=default_target:
+    {{ gradle }} :{{ target }}:runServer
+
+[doc("Run the server checks for some targets, such as `just test 1.20.1-fabric 1.20.1-forge`")]
+[group("test")]
+test +targets=default_target:
+    {{ gradle }} testAll "-Ptargets={{ replace(targets, " ", ",") }}" --continue
+
+[doc("Run the server checks for every target")]
+[group("test")]
+test-all:
+    {{ gradle }} testAll --continue
+
+[doc("Open every screen in real clients for some targets, and take pictures")]
+[group("test")]
+test-client +targets=default_target:
+    {{ gradle }} testClients "-Ptargets={{ replace(targets, " ", ",") }}" --continue
+
+[doc("Open every screen in real clients for every target, and take pictures")]
+[group("test")]
+test-client-all:
+    {{ gradle }} testClients --continue
+
+[doc("Show the source as another target sees it (switch back before you commit)")]
+[group("source")]
+switch target:
+    {{ gradle }} "Set active project to {{ target }}"
+
+[doc("Switch the source back to the target it is committed as")]
+[group("source")]
+reset:
+    {{ gradle }} "Reset active project"
