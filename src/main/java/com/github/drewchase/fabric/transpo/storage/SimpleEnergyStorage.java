@@ -41,6 +41,12 @@ public class SimpleEnergyStorage extends SnapshotParticipant<Long> implements En
         return extracted;
     }
 
+    /** Takes back what a machine refused after all, also above the capacity. */
+    public void putBack(long rest) {
+        amount += rest;
+        onFinalCommit();
+    }
+
     @Override
     public long getAmount() {
         return amount;

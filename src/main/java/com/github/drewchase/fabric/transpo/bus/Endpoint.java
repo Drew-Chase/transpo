@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.LongConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -49,10 +50,11 @@ public record Endpoint<R>(Supplier<? extends @Nullable Storage<R>> source) {
         return storage == null ? 0 : Moves.extract(storage, resource, amount);
     }
 
-    long moveTo(Endpoint<R> other, R resource, long amount) {
+    /** The rest is what neither side took in the end. */
+    long moveTo(Endpoint<R> other, R resource, long amount, LongConsumer rest) {
         Storage<R> from = source.get();
         Storage<R> to = other.target();
-        return from == null || to == null ? 0 : Moves.move(from, to, resource, amount);
+        return from == null || to == null ? 0 : Moves.move(from, to, resource, amount, rest);
     }
 
     private @Nullable Storage<R> target() {

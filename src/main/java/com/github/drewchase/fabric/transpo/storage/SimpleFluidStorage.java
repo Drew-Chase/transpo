@@ -30,6 +30,13 @@ public abstract class SimpleFluidStorage extends SnapshotParticipant<SimpleFluid
         return extracted;
     }
 
+    /** Takes back what a machine refused after all, also above the capacity. */
+    public void putBack(FluidKey resource, long rest) {
+        fluid = resource;
+        amount += rest;
+        onFinalCommit();
+    }
+
     @Override
     public FluidKey getResource() {
         return fluid;

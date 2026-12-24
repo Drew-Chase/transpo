@@ -56,7 +56,7 @@ public record PortalPower(@Nullable PortalEnergy module, @Nullable BatteryIndex.
     /** Fills the module from the network. */
     public void charge(MinecraftServer server) {
         if (module == null || pool == null || module.getAmount() >= module.getCapacity()) return;
-        long moved = Moves.move(pool, module, Energy.E, Math.min(PortalEnergy.MAX_INPUT, pool.getAmount()));
+        long moved = Moves.move(pool, module, Energy.E, Math.min(PortalEnergy.MAX_INPUT, pool.getAmount()), pool::putBack);
         record(server, moved);
     }
 

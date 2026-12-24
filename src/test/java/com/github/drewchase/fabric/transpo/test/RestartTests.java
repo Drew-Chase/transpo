@@ -18,6 +18,7 @@ public class RestartTests extends TestRig {
         check("restart keeps history and names", NodeTests.snapshot().equals(Files.readString(Path.of("expect_history.txt"))) && NodeTests.snapshot().startsWith("Far away "), NodeTests.snapshot().length() + " " + Files.readString(Path.of("expect_history.txt")).length());
         check("restart keeps batteries", total().equals(Files.readString(Path.of("expect.txt"))), total() + " vs " + Files.readString(Path.of("expect.txt")));
         check("restart keeps buses", buses().equals(Files.readString(Path.of("expect_buses.txt"))) && !buses().startsWith("0 "), buses() + " vs " + Files.readString(Path.of("expect_buses.txt")));
+        StorageTests.again(Files.readString(Path.of("expect_rest.txt")));
         SavedItemTests.checkChest();
         PortalTests.again();
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);

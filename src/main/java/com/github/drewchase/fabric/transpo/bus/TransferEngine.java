@@ -218,6 +218,7 @@ public final class TransferEngine<R> {
             RouteNode output = outputs.get(Math.floorMod(drain.cursor + i, outputs.size()));
             long limit = kind.amount(output.fastest());
             Dispatch dispatch = new Dispatch(null, null, storage.contents(limit, resource -> true), storage, limit);
+            dispatch.pool = pool;
             walk(output, dispatch);
             moved += dispatch.moved;
         }
@@ -255,6 +256,11 @@ public final class TransferEngine<R> {
             return;
         }
         if (!system.verify(level, source.face.bus())) return;
+        // A cable only holds energy that found no place. It takes no more before that is gone.
+        if (kind.instant() && level.getBlockEntity(source.face.bus()) instanceof TransferBusBlockEntity bus && !bus.held(kind).isEmpty()) {
+            schedule(source, MAX_INSTANT_IDLE_DELAY);
+            return;
+        }
         RouteNode route = system.router().route(source.face);
         Map<UUID, BusTier> reached = system.router().reached(source.face);
         boolean chargeable = kind.instant() && chargeable(reached);
@@ -370,7 +376,9 @@ public final class TransferEngine<R> {
         for (R resource : List.copyOf(dispatch.offered.keySet())) {
             if (limit <= 0) break;
             if (filter != null && !kind.matches(filter, resource)) continue;
-            long amount = dispatch.endpoint.moveTo(endpoint, resource, Math.min(limit, dispatch.offered.getLong(resource)));
+            long wanted = Math.min(limit, dispatch.offered.getLong(resource));
+            // Without an endpoint, a bus holds what is moved.
+            long amount = dispatch.endpoint == null ? endpoint.insert(resource, wanted) : dispatch.endpoint.moveTo(endpoint, resource, wanted, rest -> keep(dispatch, resource, rest));
             if (amount <= 0) continue;
             moved = true;
             limit -= amount;
@@ -378,6 +386,17 @@ public final class TransferEngine<R> {
             if (path != null) delivered(path, resource, amount);
         }
         return moved;
+    }
+
+    /** Puts what neither the source nor the target took into the bus, which tries again until something takes it. */
+    private void keep(Dispatch dispatch, R resource, long amount) {
+        dispatch.lost(resource, amount);
+        if (dispatch.pool != null) {
+            dispatch.pool.putBack(amount);
+            return;
+        }
+        Face source = dispatch.origin.face;
+        send(source, new Cargo<>(resource, amount, source.side().getOpposite(), null, RouteNode.Path.NONE), 1);
     }
 
     private int hold(Face source, RouteNode route) {
@@ -473,7 +492,7 @@ public final class TransferEngine<R> {
         BlockPos pos = source.bus();
         TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : new TransferBusBlockEntity(pos, level.getBlockState(pos));
         if (bus.getLevel() == null) level.setBlockEntity(bus);
-        target(cargo.target).reserve(cargo.target, cargo.resource, cargo.amount);
+        if (cargo.target != null) target(cargo.target).reserve(cargo.target, cargo.resource, cargo.amount);
         enqueue(level, bus, cargo, delay);
         bus.held(kind).add(cargo);
         bus.heldChanged();
@@ -549,9 +568,14 @@ public final class TransferEngine<R> {
                 Dispatch dispatch = new Dispatch(origin, null, single(cargo), null, cargo.amount);
                 result = walk(route, dispatch);
                 cargo.amount -= dispatch.moved;
+                if (kind.instant() && cargo.amount > 0) {
+                    charge(dispatch, system.router().reached(source));
+                    cargo.amount = dispatch.remaining;
+                }
             }
             if (result == Result.LOADING) return LOADING_DELAY;
         }
+        if (kind.instant()) return Math.min(MAX_INSTANT_IDLE_DELAY, 1 << Math.min(cargo.retries++, 3));
         return Math.min(MAX_HELD_DELAY, 20 << Math.min(cargo.retries++, 3));
     }
 
@@ -620,6 +644,8 @@ public final class TransferEngine<R> {
         private final @Nullable BlockPos partner;
         private final Object2LongMap<R> offered;
         private final @Nullable Endpoint<R> endpoint;
+        /** Set if batteries are the source. */
+        private @Nullable BatteryIndex.Pool pool;
         private @Nullable BusTier tier;
         private long remaining;
         private long moved;
@@ -635,6 +661,11 @@ public final class TransferEngine<R> {
         private void took(R resource, long amount) {
             moved += amount;
             remaining -= amount;
+            lost(resource, amount);
+        }
+
+        /** The source has this much less to offer, but it did not arrive. */
+        private void lost(R resource, long amount) {
             if (offered.put(resource, offered.getLong(resource) - amount) <= amount) offered.removeLong(resource);
         }
     }

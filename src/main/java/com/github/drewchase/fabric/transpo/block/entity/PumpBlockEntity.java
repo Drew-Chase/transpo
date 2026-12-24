@@ -105,7 +105,8 @@ public class PumpBlockEntity extends ModBlockEntity {
             BlockStorages.Cache<Storage<FluidKey>> cache = outputs[direction.ordinal()];
             if (cache == null) cache = outputs[direction.ordinal()] = BlockStorages.FLUIDS.cache(level, target);
             Storage<FluidKey> found = cache.find(direction.getOpposite());
-            if (found != null && found.supportsInsertion()) Moves.move(storage, found, storage.fluid, storage.amount);
+            FluidKey fluid = storage.fluid;
+            if (found != null && found.supportsInsertion()) Moves.move(storage, found, fluid, storage.amount, rest -> storage.putBack(fluid, rest));
         }
     }
 

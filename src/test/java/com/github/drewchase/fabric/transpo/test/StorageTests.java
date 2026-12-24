@@ -2,11 +2,15 @@ package com.github.drewchase.fabric.transpo.test;
 
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.Cargo;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Energy;
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
 import com.github.drewchase.fabric.transpo.storage.ItemKey;
@@ -38,8 +42,11 @@ final class StorageTests {
     /** It has a block entity, which Forge needs, and no storage of its own. */
     private static final Block MACHINE = Blocks.DAYLIGHT_DETECTOR;
     private static final Map<BlockPos, Liar<ItemKey>> MACHINES = new HashMap<>();
+    private static final Map<BlockPos, LiarEnergy> POWERED = new HashMap<>();
     /** Less than the smallest unit of Forge and NeoForge above a whole number of them. */
     private static final long ODD = FluidStorage.BUCKET / 1000 * 7 + 19;
+
+    private static BlockPos stuck;
 
     private StorageTests() {
     }
@@ -47,12 +54,16 @@ final class StorageTests {
     /** Before the world loads, because the loaders ask only once. */
     static void register() {
         BlockStorages.ITEMS.register(MACHINE, (level, pos) -> MACHINES.get(pos));
+        BlockStorages.ENERGY.register(MACHINE, (level, pos) -> POWERED.get(pos));
     }
 
     static void build() {
         moves();
         push();
         pull();
+        energy();
+        stuck();
+        generator();
         oddAmounts();
     }
 
@@ -109,6 +120,111 @@ final class StorageTests {
         }
     }
 
+    /** The same for energy. It can also refuse to take back what it gave. */
+    private static final class LiarEnergy implements EnergyStorage, Storage.Immediate<Energy> {
+        private final boolean takesBack;
+        private long amount;
+        private long most;
+
+        private LiarEnergy(long amount, long most, boolean takesBack) {
+            this.amount = amount;
+            this.most = most;
+            this.takesBack = takesBack;
+        }
+
+        @Override
+        public long insert(long maxAmount, Transaction transaction) {
+            return maxAmount;
+        }
+
+        @Override
+        public long extract(long maxAmount, Transaction transaction) {
+            return Math.min(maxAmount, amount);
+        }
+
+        @Override
+        public long insertNow(Energy resource, long maxAmount) {
+            long moved = takesBack ? Math.min(maxAmount, most) : 0;
+            amount += moved;
+            return moved;
+        }
+
+        @Override
+        public long extractNow(Energy resource, long maxAmount) {
+            long moved = Math.min(maxAmount, amount);
+            amount -= moved;
+            return moved;
+        }
+
+        @Override
+        public long getAmount() {
+            return amount;
+        }
+
+        @Override
+        public long getCapacity() {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private static LiarEnergy powered(BlockPos pos, long amount, long most, boolean takesBack) {
+        LiarEnergy machine = new LiarEnergy(amount, most, takesBack);
+        POWERED.put(pos.immutable(), machine);
+        w.setBlockAndUpdate(pos, MACHINE.defaultBlockState());
+        return machine;
+    }
+
+    private static long energyIn(BlockPos cable) {
+        return w.getBlockEntity(cable) instanceof TransferBusBlockEntity entity ? entity.held(EnergyTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : 0;
+    }
+
+    /** The target takes less than it promised, and the source does not take the rest back. */
+    private static void energy() {
+        BlockPos pos = next();
+        LiarEnergy source = powered(pos, 100_000, Long.MAX_VALUE, false), target = powered(pos.east(3), 0, 100, true);
+        for (int i = 1; i <= 2; i++) w.setBlockAndUpdate(pos.east(i), TestRig.cable(1).defaultBlockState());
+        mode(w, pos.east(1), Direction.WEST, FaceMode.PULL);
+        mode(w, pos.east(2), Direction.EAST, FaceMode.PUSH);
+        for (int tick = 3; tick < 200; tick += 7) at(tick, () -> eq("promise: a cable loses no energy", 100_000, source.getAmount() + target.getAmount() + energyIn(pos.east())));
+        at(100, () -> check("promise: the machine still gets energy", target.getAmount() > 0, target.getAmount()));
+        at(150, () -> target.most = 0);
+        at(180, () -> {
+            check("promise: the rest waits in the cable", energyIn(pos.east()) > 0 && energyIn(pos.east()) <= 256, energyIn(pos.east()));
+            target.most = Long.MAX_VALUE;
+        });
+        at(200, () -> eq("promise: the rest arrives later", 0, energyIn(pos.east())));
+    }
+
+    /** Ends with a rest in the cable, which must be there after a restart as well. */
+    private static void stuck() {
+        BlockPos pos = next();
+        powered(pos, 1_000, 0, false);
+        powered(pos.east(2), 0, 0, true);
+        w.setBlockAndUpdate(pos.east(), TestRig.cable(1).defaultBlockState());
+        mode(w, pos.east(), Direction.WEST, FaceMode.PULL);
+        mode(w, pos.east(), Direction.EAST, FaceMode.PUSH);
+        at(60, () -> eq("promise: a cable stops pulling while it holds a rest", 256, energyIn(pos.east())));
+        stuck = pos.east();
+    }
+
+    static String snapshot() {
+        return stuck.asLong() + " " + energyIn(stuck);
+    }
+
+    static void again(String saved) {
+        BlockPos pos = BlockPos.of(Long.parseLong(saved.split(" ")[0]));
+        eq("restart keeps the rest in a cable", Long.parseLong(saved.split(" ")[1]), energyIn(pos));
+    }
+
+    private static void generator() {
+        BlockPos pos = next();
+        w.setBlockAndUpdate(pos, TranspoRegistries.VOID_GENERATOR.defaultBlockState());
+        LiarEnergy target = powered(pos.east(), 0, 3, true);
+        TestPlatform.insertItem(w, pos, Direction.UP, Items.COBBLESTONE, 64, true);
+        at(5, () -> eq("promise: a generator loses no energy", 64, target.getAmount() + ((VoidGeneratorBlockEntity) w.getBlockEntity(pos)).energyAmount()));
+        at(5, () -> check("promise: the machine next to it gets some", target.getAmount() > 0, target.getAmount()));
+    }
+
     private static TankBlockEntity tank(BlockPos pos, long amount) {
         w.setBlockAndUpdate(pos, TranspoRegistries.TANKS.get(0).defaultBlockState());
         TankBlockEntity tank = (TankBlockEntity) w.getBlockEntity(pos);
@@ -116,19 +232,24 @@ final class StorageTests {
         return tank;
     }
 
+    /** For storages that always take the rest back. */
+    private static <R> long move(Storage<R> from, Storage<R> to, R resource, long amount) {
+        return Moves.move(from, to, resource, amount, rest -> check("promise: the source takes the rest back", false, rest));
+    }
+
     private static void moves() {
         FluidKey water = FluidKey.of(Fluids.WATER);
         long bucket = FluidStorage.BUCKET;
         TankBlockEntity tank = tank(next(), 10 * bucket);
         Liar<FluidKey> machine = new Liar<>(water, 0, 3 * bucket);
-        eq("promise: only what arrived counts", 3 * bucket, Moves.move(tank.group(), machine, water, 8 * bucket));
+        eq("promise: only what arrived counts", 3 * bucket, move(tank.group(), machine, water, 8 * bucket));
         eq("promise: the rest goes back", 7 * bucket, tank.group().getAmount());
         eq("promise: the machine has its part", 3 * bucket, machine.amount);
         machine.amount = 5 * bucket;
-        eq("promise: a source that gives less", 3 * bucket, Moves.move(machine, tank.group(), water, 5 * bucket));
+        eq("promise: a source that gives less", 3 * bucket, move(machine, tank.group(), water, 5 * bucket));
         eq("promise: nothing is made", 12 * bucket, tank.group().getAmount() + machine.amount);
         Liar<FluidKey> other = new Liar<>(water, 0, bucket);
-        eq("promise: both break it", bucket, Moves.move(machine, other, water, 2 * bucket));
+        eq("promise: both break it", bucket, move(machine, other, water, 2 * bucket));
         eq("promise: still nothing is lost", 2 * bucket, machine.amount + other.amount);
     }
 

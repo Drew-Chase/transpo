@@ -86,7 +86,7 @@ public class VoidGeneratorBlockEntity extends ModBlockEntity {
             BlockStorages.Cache<EnergyStorage> cache = outputs[direction.ordinal()];
             if (cache == null) cache = outputs[direction.ordinal()] = BlockStorages.ENERGY.cache(level, target);
             EnergyStorage found = cache.find(direction.getOpposite());
-            if (found != null && found.supportsInsertion()) Moves.move(energy, found, Energy.E, energy.amount);
+            if (found != null && found.supportsInsertion()) Moves.move(energy, found, Energy.E, energy.amount, energy::putBack);
         }
     }
 

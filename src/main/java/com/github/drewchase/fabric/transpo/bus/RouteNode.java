@@ -98,6 +98,7 @@ final class RouteNode {
     }
 
     record Path(List<UUID> networks, List<Hop> controllers) {
+        static final Path NONE = new Path(List.of(), List.of());
     }
 
     /** A controller on the way, and the network it is linked to, which cargo saved by older versions does not know. */

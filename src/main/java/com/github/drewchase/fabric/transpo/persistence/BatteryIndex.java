@@ -261,6 +261,12 @@ public class BatteryIndex extends ModSavedData {
             return extracted;
         }
 
+        /** Takes back what a machine refused after all, also above the capacity. */
+        public void putBack(long rest) {
+            amount += rest;
+            setDirty();
+        }
+
         @Override
         public long getAmount() {
             return amount;
