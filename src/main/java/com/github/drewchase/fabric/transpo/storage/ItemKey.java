@@ -49,6 +49,11 @@ public final class ItemKey {
         return this == BLANK;
     }
 
+    /** Whether a stack consists of this. */
+    public boolean matches(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() == item && Objects.equals(stack.getTag(), data);
+    }
+
     public ItemStack toStack(int count) {
         if (isBlank()) return ItemStack.EMPTY;
         ItemStack stack = new ItemStack(item, count);

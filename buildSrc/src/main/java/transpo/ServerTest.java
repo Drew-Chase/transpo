@@ -1,19 +1,12 @@
 package transpo;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.URLConnection;
 import java.nio.file.DirectoryStream;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.gradle.api.DefaultTask;
@@ -106,33 +99,20 @@ public abstract class ServerTest extends DefaultTask {
 		String url = getInstallerUrl().get();
 		String wanted = url + " " + getInstallerArguments().get();
 		if (Files.exists(marker) && Files.readString(marker).equals(wanted)) return;
-		delete(server);
+		GameFiles.delete(server);
 		Files.createDirectories(server);
 		Path installer = server.resolve("installer.jar");
-		download(url, installer);
+		GameFiles.download(url, installer);
 		List<String> command = new ArrayList<>(List.of(java(), "-jar", installer.toString()));
 		for (String argument : getInstallerArguments().get().split(" ")) command.add(argument.replace("@dir@", server.toString()));
-		Path log = server.resolve("install.log");
-		Process process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-		if (!await(process, TIMEOUT_MINUTES) || process.exitValue() != 0) throw new GradleException("Could not install " + getTarget().get() + ", see " + log);
+		GameFiles.install(command, server, server.resolve("install.log"));
 		Files.writeString(server.resolve("eula.txt"), "eula=true\n");
 		Files.writeString(marker, wanted);
 	}
 
-	private static void download(String url, Path file) throws IOException {
-		URLConnection connection = URI.create(url).toURL().openConnection();
-		connection.setConnectTimeout(30_000);
-		connection.setReadTimeout(60_000);
-		Path part = file.resolveSibling(file.getFileName() + ".part");
-		try (InputStream in = connection.getInputStream()) {
-			Files.copy(in, part, StandardCopyOption.REPLACE_EXISTING);
-		}
-		Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
-	}
-
 	/** Every run starts from an empty world and exactly the mods under test. */
 	private void reset(Path server) throws IOException {
-		for (String name : List.of("world", "mods", "config", ".cache", "logs", "crash-reports")) delete(server.resolve(name));
+		for (String name : List.of("world", "mods", "config", ".cache", "logs", "crash-reports")) GameFiles.delete(server.resolve(name));
 		Files.createDirectories(server.resolve("mods"));
 		for (var mod : getMods()) Files.copy(mod.toPath(), server.resolve("mods").resolve(mod.getName()), StandardCopyOption.REPLACE_EXISTING);
 		Files.writeString(server.resolve("user_jvm_args.txt"), "-Xmx2G\n");
@@ -149,7 +129,7 @@ public abstract class ServerTest extends DefaultTask {
 		command.add("nogui");
 		Process process = new ProcessBuilder(command).directory(server.toFile()).redirectErrorStream(true).redirectOutput(log.toFile())
 			.redirectInput(ProcessBuilder.Redirect.PIPE).start();
-		boolean ended = await(process, TIMEOUT_MINUTES);
+		boolean ended = GameFiles.await(process, TIMEOUT_MINUTES);
 		List<String> problems = new ArrayList<>();
 		if (!ended) problems.add("The server did not stop after " + TIMEOUT_MINUTES + " minutes");
 		boolean done = false;
@@ -178,36 +158,6 @@ public abstract class ServerTest extends DefaultTask {
 			}
 		}
 		return List.of("-jar", "fabric-server-launch.jar");
-	}
-
-	private static boolean await(Process process, int minutes) throws InterruptedException {
-		try {
-			if (process.waitFor(minutes, TimeUnit.MINUTES)) return true;
-		} finally {
-			// Also reached when Gradle is cancelled, so no server is left behind.
-			if (process.isAlive()) {
-				process.descendants().forEach(ProcessHandle::destroyForcibly);
-				process.destroyForcibly().waitFor(20, TimeUnit.SECONDS);
-			}
-		}
-		return false;
-	}
-
-	private static void delete(Path path) throws IOException {
-		if (!Files.exists(path)) return;
-		Files.walkFileTree(path, new SimpleFileVisitor<>() {
-			@Override
-			public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
-				Files.delete(file);
-				return FileVisitResult.CONTINUE;
-			}
-
-			@Override
-			public FileVisitResult postVisitDirectory(Path directory, IOException failure) throws IOException {
-				Files.delete(directory);
-				return FileVisitResult.CONTINUE;
-			}
-		});
 	}
 
 	private record Result(boolean done, int passed, int failed, List<String> problems) {

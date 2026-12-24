@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.bus.BusFilter;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.platform.Events;
+import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -129,7 +130,7 @@ public class FilterMeshItem extends Item {
         tooltip.add(Component.translatable("item.transpo.filter_mesh.attach").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private record MenuFactory(InteractionHand hand, Component title) implements Menus.Provider {
+    private record MenuFactory(InteractionHand hand, Component title) implements DataMenuProvider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;

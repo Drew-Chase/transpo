@@ -13,9 +13,9 @@ import java.util.function.BiFunction;
 
 /** Finds the storages that blocks show on their sides, and registers those of our blocks for everyone else. */
 public final class BlockStorages {
-    public static final Lookup<Storage<ItemKey>> ITEMS = new FabricLookup<>(net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED, FabricStorages.Items::wrap, FabricStorages.Items::expose);
-    public static final Lookup<Storage<FluidKey>> FLUIDS = new FabricLookup<>(net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED, FabricStorages.Fluids::wrap, FabricStorages.Fluids::expose);
-    public static final Lookup<EnergyStorage> ENERGY = new FabricLookup<>(team.reborn.energy.api.EnergyStorage.SIDED, FabricStorages.WrappedEnergy::wrap, FabricStorages.ExposedEnergy::expose);
+    public static final Lookup<Storage<ItemKey>> ITEMS = StorageLookups.items();
+    public static final Lookup<Storage<FluidKey>> FLUIDS = StorageLookups.fluids();
+    public static final Lookup<EnergyStorage> ENERGY = StorageLookups.energy();
 
     private BlockStorages() {
     }

@@ -1,15 +1,14 @@
 package com.github.drewchase.fabric.transpo.test;
 import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
-import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-public class TestServer extends TestRig implements ModInitializer {
+public class TestServer extends TestRig {
     /** Empty for the checks, "restart" to load their world again, "old" for a world of an older version. */
     private static final String MODE = System.getProperty("transpo.test", "");
     int t = -1;
-    public void onInitialize() {
+    public void start() {
         if (MODE.equals("client")) return;
         BlockStorages.ENERGY.register(Blocks.BARREL, (l, p) -> CELLS.get(GlobalPos.of(l.dimension(), p)));
         Events.serverTick(sv -> {

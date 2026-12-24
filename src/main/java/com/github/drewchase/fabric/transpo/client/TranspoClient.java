@@ -20,7 +20,6 @@ import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.platform.ClientSetup;
 import com.github.drewchase.fabric.transpo.platform.PacketTransport;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.api.ClientModInitializer;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,12 +27,14 @@ import net.minecraft.world.entity.player.Inventory;
 import java.util.List;
 
 /**
- * Client entrypoint. Binds menu types to their screens and block entity types to their renderers.
+ * Everything that only a client does. Binds menu types to their screens and block entity types to their renderers.
  */
 @ClientOnly
-public class TranspoClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
+public final class TranspoClient {
+    private TranspoClient() {
+    }
+
+    public static void start() {
         ClientSetup.screen(TranspoRegistries.NETWORK_CONTROLLER_MENU, TranspoClient::networkScreen);
         ClientSetup.screen(TranspoRegistries.ENTITY_PORTAL_MENU, EntityPortalScreen::new);
         ClientSetup.screen(TranspoRegistries.TRANSFER_BUS_MENU, TransferBusScreen::new);

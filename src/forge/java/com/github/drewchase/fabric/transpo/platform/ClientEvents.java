@@ -1,0 +1,57 @@
+package com.github.drewchase.fabric.transpo.platform;
+
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+
+import java.util.function.Consumer;
+import java.util.function.DoublePredicate;
+
+/** The events of the loader that the mod listens to on a client. */
+@ClientOnly
+public final class ClientEvents {
+    private ClientEvents() {
+    }
+
+    /** At the end of the tick, also without a world. */
+    public static void tick(Consumer<Minecraft> listener) {
+        Events.on(TickEvent.ClientTickEvent.class, event -> {
+            if (event.phase == TickEvent.Phase.END) listener.accept(Minecraft.getInstance());
+        });
+    }
+
+    public static void hud(Consumer<Canvas> listener) {
+        Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(event.getGuiGraphics())));
+    }
+
+    /** After water and other translucent blocks. */
+    public static void afterTranslucent(WorldRenderListener listener) {
+        Events.on(RenderLevelStageEvent.class, event -> {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick());
+        });
+    }
+
+    /** A click on a block. Anything but {@link InteractionResult#PASS} stops it, and the server does not hear of it. */
+    public static void useBlock(BlockUseListener listener) {
+        Events.on(InputEvent.InteractionKeyMappingTriggered.class, event -> {
+            Minecraft client = Minecraft.getInstance();
+            if (!event.isUseItem() || client.player == null || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+            if (listener.use(client.player, client.player.level(), event.getHand(), hit) == InteractionResult.PASS) return;
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        });
+    }
+
+    /** The scroll wheel, before it changes the selected slot. Return true to keep the slot. */
+    public static void scroll(DoublePredicate listener) {
+        Events.on(InputEvent.MouseScrollingEvent.class, event -> {
+            if (listener.test(event.getScrollDelta())) event.setCanceled(true);
+        });
+    }
+}

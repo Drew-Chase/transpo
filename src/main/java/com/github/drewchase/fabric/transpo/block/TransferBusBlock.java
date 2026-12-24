@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
+import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.Moves;
@@ -390,7 +391,7 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
         if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
     }
 
-    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements Menus.Provider {
+    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements DataMenuProvider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;

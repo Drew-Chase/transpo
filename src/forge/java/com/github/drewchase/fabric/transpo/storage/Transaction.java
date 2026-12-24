@@ -1,0 +1,73 @@
+package com.github.drewchase.fabric.transpo.storage;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A group of changes to storages that happen together or not at all. Closing it without {@link #commit} undoes them.
+ * Storages of other mods know nothing of it, see {@link Storage.Immediate}.
+ */
+public final class Transaction implements AutoCloseable {
+    /** The innermost open transaction of each thread. A singleplayer game has a client and a server thread. */
+    private static final ThreadLocal<Transaction> CURRENT = new ThreadLocal<>();
+
+    private final @Nullable Transaction outer;
+    private final int depth;
+    private final List<SnapshotParticipant<?>> changed = new ArrayList<>();
+    private boolean open = true;
+
+    private Transaction(@Nullable Transaction outer) {
+        this.outer = outer;
+        depth = outer == null ? 0 : outer.depth + 1;
+        CURRENT.set(this);
+    }
+
+    public static Transaction openOuter() {
+        if (CURRENT.get() != null) throw new IllegalStateException("A transaction is already open on this thread");
+        return new Transaction(null);
+    }
+
+    /** For calls from outside, which may come while we try something out ourselves. */
+    static Transaction openAnywhere() {
+        return new Transaction(CURRENT.get());
+    }
+
+    public static boolean isOpen() {
+        return CURRENT.get() != null;
+    }
+
+    int depth() {
+        return depth;
+    }
+
+    void changed(SnapshotParticipant<?> participant) {
+        if (!open || CURRENT.get() != this) throw new IllegalStateException("Only the innermost open transaction can change something");
+        changed.add(participant);
+    }
+
+    public void commit() {
+        end();
+        if (outer != null) {
+            for (SnapshotParticipant<?> participant : changed) if (participant.moveOut(depth)) outer.changed.add(participant);
+            return;
+        }
+        for (SnapshotParticipant<?> participant : changed) participant.keep();
+        for (SnapshotParticipant<?> participant : changed) participant.onFinalCommit();
+    }
+
+    @Override
+    public void close() {
+        if (!open) return;
+        end();
+        for (int i = changed.size() - 1; i >= 0; i--) changed.get(i).undo(depth);
+    }
+
+    private void end() {
+        if (!open || CURRENT.get() != this) throw new IllegalStateException("Transactions must end from the inside out");
+        open = false;
+        if (outer == null) CURRENT.remove();
+        else CURRENT.set(outer);
+    }
+}

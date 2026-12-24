@@ -1,0 +1,61 @@
+package com.github.drewchase.fabric.transpo.platform;
+
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
+
+/** Tells the client how our content looks. Everything waits here until Forge asks for it. */
+@ClientOnly
+public final class ClientSetup {
+    private static final List<Runnable> SETUP = new ArrayList<>();
+    private static final List<Consumer<EntityRenderersEvent.RegisterRenderers>> RENDERERS = new ArrayList<>();
+    private static final List<Consumer<RegisterColorHandlersEvent.Block>> TINTS = new ArrayList<>();
+
+    private ClientSetup() {
+    }
+
+    static void listen(IEventBus bus) {
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> SETUP.forEach(Runnable::run)));
+        bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> RENDERERS.forEach(renderer -> renderer.accept(event)));
+        bus.addListener((RegisterColorHandlersEvent.Block event) -> TINTS.forEach(tint -> tint.accept(event)));
+    }
+
+    public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(MenuType<M> type, MenuScreens.ScreenConstructor<M, S> screen) {
+        SETUP.add(() -> MenuScreens.register(type, screen));
+    }
+
+    public static <B extends BlockEntity> void renderer(BlockEntityType<B> type, BlockEntityRendererProvider<? super B> renderer) {
+        RENDERERS.add(event -> event.registerBlockEntityRenderer(type, renderer::create));
+    }
+
+    @SuppressWarnings("removal")
+    public static void translucent(Collection<Block> blocks) {
+        SETUP.add(() -> {
+            for (Block block : blocks) ItemBlockRenderTypes.setRenderLayer(block, RenderType.translucent());
+        });
+    }
+
+    /** Colors the tinted faces of a block's model. */
+    public static void tint(Block block, ToIntFunction<BlockState> color) {
+        TINTS.add(event -> event.register((state, level, pos, index) -> color.applyAsInt(state), block));
+    }
+}

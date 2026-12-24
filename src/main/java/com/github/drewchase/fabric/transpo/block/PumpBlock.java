@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
+import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.Energy;
@@ -201,7 +202,7 @@ public class PumpBlock extends Block implements EntityBlock {
         tooltip.add(Component.translatable("block.transpo.pump.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements Menus.Provider {
+    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements DataMenuProvider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;

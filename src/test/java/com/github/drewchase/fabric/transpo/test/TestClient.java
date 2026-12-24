@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import com.github.drewchase.fabric.transpo.storage.Moves;
-import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
@@ -31,7 +30,7 @@ import java.util.function.Consumer;
  * Creates a flat world, plays the steps of {@link ClientSteps} and closes the game. Everything that depends on the
  * Minecraft version is in this class. Does nothing without -Dtranspo.test=client.
  */
-public class TestClient implements ClientModInitializer {
+public class TestClient  {
     private static final int SETTLE = 12;
 
     private final Queue<Step> steps = new ArrayDeque<>();
@@ -41,8 +40,7 @@ public class TestClient implements ClientModInitializer {
     private int shots;
     private int missing;
 
-    @Override
-    public void onInitializeClient() {
+    public void start() {
         if (!System.getProperty("transpo.test", "").equals("client")) return;
         commands("gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "time set noon", "gamerule doDaylightCycle false",
                 "gamerule doMobSpawning false", "gamerule doWeatherCycle false");

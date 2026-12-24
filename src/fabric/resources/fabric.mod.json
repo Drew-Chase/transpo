@@ -12,10 +12,10 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.github.drewchase.fabric.transpo.Transpo"
+			"com.github.drewchase.fabric.transpo.platform.FabricMod"
 		],
 		"client": [
-			"com.github.drewchase.fabric.transpo.client.TranspoClient"
+			"com.github.drewchase.fabric.transpo.platform.FabricClientMod"
 		]
 	},
 	"mixins": [

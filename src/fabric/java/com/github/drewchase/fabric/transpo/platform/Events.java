@@ -11,13 +11,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -25,17 +21,6 @@ import java.util.function.Consumer;
 /** The events of the loader that the mod listens to on a server. The client ones are in {@link ClientEvents}. */
 public final class Events {
     private Events() {
-    }
-
-    @FunctionalInterface
-    public interface BlockBreak {
-        boolean allows(ServerLevel level, Player player, BlockPos pos, BlockState state);
-    }
-
-    @FunctionalInterface
-    public interface BlockUse {
-        /** Anything but {@link InteractionResult#PASS} replaces what the block and the item do. */
-        InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit);
     }
 
     public static void serverStarted(Consumer<MinecraftServer> listener) {
@@ -59,12 +44,12 @@ public final class Events {
         ServerWorldEvents.UNLOAD.register((server, level) -> listener.accept(level));
     }
 
-    public static void beforeBlockBreak(BlockBreak listener) {
+    public static void beforeBlockBreak(BlockBreakListener listener) {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !(level instanceof ServerLevel server) || listener.allows(server, player, pos, state));
     }
 
     /** Runs on both sides. */
-    public static void useBlock(BlockUse listener) {
+    public static void useBlock(BlockUseListener listener) {
         UseBlockCallback.EVENT.register(listener::use);
     }
 

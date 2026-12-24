@@ -127,11 +127,13 @@ Current state (update this as features land):
   false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
 - `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
-- Only `platform/` and `storage/` may name a loader's classes, plus the entrypoints and mixins. Events, menus with data, registration, teleporting,
-  mod names and client hooks go through `platform/`.
+- `src/main` never names a class of a loader. Those are in `src/fabric` and `src/forge` (Forge and NeoForge share it), which have the same classes
+  in `platform/` and `storage/`: events, menus with data, registration, teleporting, mod names, packets and client hooks. A class added to
+  one needs its counterpart in the other. `src/fabricTest` and `src/forgeTest` do the same for the tests.
+- On Forge, `Registrar` creates all content during the first `RegisterEvent` and hands each registry its part when asked.
 - `storage/` holds our own `Storage`, `Transaction` and resource keys (`ItemKey`, `FluidKey`, `Energy`), which the engine and all blocks use.
   `BlockStorages` finds the storages of other mods and shows ours to them. On Fabric, transactions are Fabric's own. A loader without
-  transactions wraps foreign storages as `Storage.Immediate`, so real changes must go through `Moves` or `Endpoint`, and an own
+  transactions (`HandlerItems`, `HandlerFluids`, `HandlerEnergy`) wraps foreign storages as `Storage.Immediate`, so real changes must go through `Moves` or `Endpoint`, and an own
   `Transaction` around a foreign storage is only for trying something out.
 - Packets are records. `network/Packets` names each by its place in the order of registration and `RecordCodec` turns it into bytes from
   its component types, so register packets in common code only. `platform/PacketTransport` is the only class that knows the loader's network.
@@ -168,7 +170,7 @@ The build defines the stack. Check `versions/<target>/gradle.properties`, the `b
   longer configured, so the compiler does not stop client-only code from reaching a
   dedicated server. `"environment": "*"` in `fabric.mod.json` means the mod loads on
   both.
-- **Metadata**: `src/main/resources/fabric.mod.json` wires the entrypoints (`main`:
+- **Metadata**: `src/fabric/resources/fabric.mod.json` wires the entrypoints (`main`:
   `Transpo`, `fabric-datagen`: `TranspoDataGenerator`), the mixin config, and the
   dependency ranges.
 
@@ -190,8 +192,8 @@ Key files:
 - `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`, `persistence/BatteryIndex.java`: saved networks,
   controller links, and batteries
 - `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
-- `src/main/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
-- `src/main/resources/transpo.mixins.json`: the mixin config
+- `src/fabric/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
+- `src/fabric/resources/transpo.mixins.json`: the mixin config
 - `settings.gradle.kts`, `stonecutter.gradle.kts`, `build.fabric.gradle.kts`, `versions/`: targets, Loom, dependencies, Java toolchain
 - `.github/workflows/build.yml`: CI
 
@@ -291,7 +293,7 @@ When reasoning about a change or answering a question about impact, work through
 
 - The build uses Stonecutter: one project per target, named `<minecraft>-<loader>`, such as `1.20.1-fabric`. Targets are listed in
   `settings.gradle.kts`, their dependency versions are in `versions/<target>/gradle.properties`, and each loader has one build script
-  (`build.fabric.gradle.kts`). `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
+  (`build.fabric.gradle.kts`, and `build.legacyforge.gradle.kts` for Forge up to 1.20.1). `stonecutter.gradle.kts` holds the active target and the tasks over all targets.
 - The source is committed as `1.20.1-fabric` sees it. Commented code between `//? if` markers belongs to other targets, so it is not dead
   code. Run `just reset` before a commit if you switched.
 - `just` lists the everyday tasks. They wrap the Gradle wrapper (`./gradlew`), which needs JDK 25. Do not invent other build entry points.
@@ -301,8 +303,11 @@ When reasoning about a change or answering a question about impact, work through
 - `just test` runs the server checks in `src/test`: it installs a real server in `.gradle/test-servers` (`buildSrc`, `ServerTest`), adds the built
   jar and the tests as a second mod, plays every check, then restarts the world and compares it. Logs are next to that server. It needs
   `eula=true` in `run/eula.txt` or `-Peula=true`.
-- `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `TestClient` and `ClientSteps` open every screen and take
-  screenshots: `runTestClientItems`, `runTestClientBlocks` and `runTestClientPortals`, in `.gradle/test-clients`.
+- `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `LoaderApiTests` uses our blocks through the loader's own API.
+- `just test-client` runs `TestClient` and `ClientSteps`, which open every screen and take pictures. It installs real clients in
+  `.gradle/test-minecraft` (`buildSrc`, `Launcher`) and puts the pictures in `versions/<target>/build/reports/pictures`.
+  `-PclientPrefix="gamescope --backend headless --"` hides the windows, and `-Pparts=items` runs one of its three parts.
+- `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
 - Test code runs with production names, so never look up a Minecraft method by its name.
 - Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports in `run/crash-reports/`, and dev saves in `run/saves/`.
 - The Gradle configuration cache is on. Keep build script changes configuration-cache safe.

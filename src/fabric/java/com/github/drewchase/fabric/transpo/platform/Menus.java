@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
@@ -19,17 +18,7 @@ public final class Menus {
     private Menus() {
     }
 
-    /** Opens a menu that was registered with {@link #withData}. */
-    public interface Provider extends MenuProvider {
-        void write(FriendlyByteBuf buffer);
-    }
-
-    @FunctionalInterface
-    public interface Reader<M extends AbstractContainerMenu> {
-        M create(int id, Inventory inventory, FriendlyByteBuf buffer);
-    }
-
-    public static <M extends AbstractContainerMenu> MenuType<M> withData(Reader<M> client) {
+    public static <M extends AbstractContainerMenu> MenuType<M> withData(DataMenuReader<M> client) {
         return new ExtendedScreenHandlerType<>(client::create);
     }
 
@@ -38,11 +27,11 @@ public final class Menus {
     }
 
     /** Does nothing on a client, which hears from the server. */
-    public static void open(Player player, Provider provider) {
+    public static void open(Player player, DataMenuProvider provider) {
         if (player instanceof ServerPlayer) player.openMenu(new Factory(provider));
     }
 
-    private record Factory(Provider provider) implements ExtendedScreenHandlerFactory {
+    private record Factory(DataMenuProvider provider) implements ExtendedScreenHandlerFactory {
         @Override
         public Component getDisplayName() {
             return provider.getDisplayName();

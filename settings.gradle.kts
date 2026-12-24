@@ -3,6 +3,8 @@ pluginManagement {
 		mavenCentral()
 		gradlePluginPortal()
 		maven("https://maven.fabricmc.net/") { name = "Fabric" }
+		maven("https://maven.neoforged.net/releases") { name = "NeoForged" }
+		maven("https://maven.minecraftforge.net") { name = "Forge" }
 		maven("https://maven.kikugie.dev/releases") { name = "KikuGie" }
 	}
 }
@@ -17,10 +19,11 @@ rootProject.name = "transpo"
 stonecutter {
 	create(rootProject) {
 		/** One node per loader and Minecraft version, named like 1.20.1-fabric. */
-		fun loader(name: String, vararg versions: String) =
-			versions.forEach { version("$it-$name", it).buildscript = "build.$name.gradle.kts" }
+		fun targets(loader: String, script: String, vararg versions: String) =
+			versions.forEach { version("$it-$loader", it).buildscript = "build.$script.gradle.kts" }
 
-		loader("fabric", "1.20.1")
+		targets("fabric", "fabric", "1.20.1")
+		targets("forge", "legacyforge", "1.20.1")
 		vcsVersion = "1.20.1-fabric"
 	}
 }

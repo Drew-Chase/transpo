@@ -1,6 +1,7 @@
 plugins {
 	id("dev.kikugie.stonecutter")
 	id("net.fabricmc.fabric-loom-remap") version "1.20.2" apply false
+	id("net.neoforged.moddev.legacyforge") version "2.0.151" apply false
 }
 
 stonecutter active "1.20.1-fabric"
@@ -23,18 +24,21 @@ tasks.register("targets") {
 
 val tested = picked ?: names
 
-// Without this, a target that fails to build would show the result of its last run.
-val clearTestReports by tasks.registering(Delete::class) {
-	delete(tested.map { "versions/$it/build/reports/server.txt" })
+/** One task that runs a kind of test for all these targets, and prints a table with the results. */
+fun testAll(name: String, test: String, reportName: String, about: String) {
+	// Without this, a target that fails to build would show the result of its last run.
+	val clear = tasks.register<Delete>("${name}Clear") { delete(tested.map { "versions/$it/build/reports/$reportName.txt" }) }
+	val tests = stonecutter.tasks.names(test) { metadata.project in tested }
+	val summary = tasks.register<transpo.TestSummary>("${name}Summary") {
+		reports = tested.associateWith { layout.projectDirectory.file("versions/$it/build/reports/$reportName.txt").asFile.path }
+		mustRunAfter(tests)
+	}
+	tasks.register(name) {
+		group = "verification"
+		description = "$about. Use -Ptargets=1.20.1-fabric,... for some targets"
+		dependsOn(clear, tests)
+		finalizedBy(summary)
+	}
 }
-val testServers = stonecutter.tasks.names("testServer") { metadata.project in tested }
-val testSummary by tasks.registering(transpo.TestSummary::class) {
-	reports = tested.associateWith { layout.projectDirectory.file("versions/$it/build/reports/server.txt").asFile.path }
-	mustRunAfter(testServers)
-}
-tasks.register("testAll") {
-	group = "verification"
-	description = "Runs the server checks. Use -Ptargets=1.20.1-fabric,... for some targets"
-	dependsOn(clearTestReports, testServers)
-	finalizedBy(testSummary)
-}
+testAll("testAll", "testServer", "server", "Runs the server checks")
+testAll("testClients", "testClient", "client", "Opens every screen in real clients")

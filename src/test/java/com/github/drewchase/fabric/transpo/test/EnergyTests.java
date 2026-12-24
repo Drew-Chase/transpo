@@ -44,7 +44,7 @@ public class EnergyTests extends TestRig {
             var water = net.minecraft.world.level.material.Fluids.WATER; long B = 81000;
             at(1, () -> { TestPlatform.insertFluid(w, p, Direction.UP, water, 5 * B, true); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); });
             at(200, () -> eq("fluid arrives", 5 * B, TestPlatform.fluid(w, p.east(4), Direction.UP))); }
-        { BlockPos p = next(); Block gen = block("techreborn:solid_fuel_generator"), furnace = block("techreborn:electric_furnace"), store = block("techreborn:low_voltage_su");
+        if (BuiltInRegistries.BLOCK.containsKey(new ResourceLocation("techreborn:solid_fuel_generator"))) { BlockPos p = next(); Block gen = block("techreborn:solid_fuel_generator"), furnace = block("techreborn:electric_furnace"), store = block("techreborn:low_voltage_su");
             for (Block b : new Block[]{gen, furnace, store}) System.out.println("RIG block " + b); w.setBlockAndUpdate(p, gen.defaultBlockState()); w.setBlockAndUpdate(p.east(2), furnace.defaultBlockState()); w.setBlockAndUpdate(p.east().south(), store.defaultBlockState());
             line(w, p.east(), cable(1)); cable(1).setPlacedBy(w, p.east(), w.getBlockState(p.east()), player, new ItemStack(cable(1))); BusSystem sys = BusSystem.get(server);
             check("auto side generator", sys.mode(w, p.east(), Direction.WEST) == FaceMode.PULL, sys.mode(w, p.east(), Direction.WEST)); check("auto side machine", sys.mode(w, p.east(), Direction.EAST) == FaceMode.PUSH, sys.mode(w, p.east(), Direction.EAST)); check("auto side storage output face", sys.mode(w, p.east(), Direction.SOUTH) == FaceMode.PULL, sys.mode(w, p.east(), Direction.SOUTH));

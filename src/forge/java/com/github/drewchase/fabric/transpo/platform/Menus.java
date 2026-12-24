@@ -1,0 +1,32 @@
+package com.github.drewchase.fabric.transpo.platform;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.network.NetworkHooks;
+
+import java.util.function.BiFunction;
+
+/** Menus, and those that tell the client something when they open. */
+public final class Menus {
+    private Menus() {
+    }
+
+    public static <M extends AbstractContainerMenu> MenuType<M> withData(DataMenuReader<M> client) {
+        return IForgeMenuType.create(client::create);
+    }
+
+    public static <M extends AbstractContainerMenu> MenuType<M> plain(BiFunction<Integer, Inventory, M> client) {
+        return new MenuType<>(client::apply, FeatureFlags.VANILLA_SET);
+    }
+
+    /** Does nothing on a client, which hears from the server. */
+    public static void open(Player player, DataMenuProvider provider) {
+        if (player instanceof ServerPlayer server && !(player instanceof FakePlayer)) NetworkHooks.openScreen(server, provider, provider::write);
+    }
+}

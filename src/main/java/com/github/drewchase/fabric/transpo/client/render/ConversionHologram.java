@@ -9,7 +9,6 @@ import com.github.drewchase.fabric.transpo.network.BusPackets.PreviewConversion;
 import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.platform.ClientEvents;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
-import com.github.drewchase.fabric.transpo.platform.Events;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -64,14 +63,15 @@ public final class ConversionHologram {
     public static void register() {
         ClientEvents.tick(ConversionHologram::tick);
         ClientEvents.hud(canvas -> canvas.inFront(200, () -> draw(canvas)));
-        Events.useBlock(ConversionHologram::use);
+        ClientEvents.useBlock(ConversionHologram::use);
+        ClientEvents.scroll(ConversionHologram::scroll);
     }
 
     public static void show(ConversionPreview packet) {
         if (packet.pos().equals(target) && held != null && packet.tier() == held.tier().ordinal()) preview = packet;
     }
 
-    public static boolean scroll(double amount) {
+    private static boolean scroll(double amount) {
         if (target == null || amount == 0) return false;
         option = Math.floorMod(option - (int) Math.signum(amount), OPTIONS);
         return true;
@@ -107,7 +107,6 @@ public final class ConversionHologram {
     }
 
     private static InteractionResult use(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide) return InteractionResult.PASS;
         boolean converting = hand == InteractionHand.MAIN_HAND && convertible(player, level, hit.getBlockPos()) != null;
         if (!converting) return used ? InteractionResult.FAIL : InteractionResult.PASS;
         if (!used) {
