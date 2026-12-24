@@ -157,7 +157,7 @@ Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals wh
 ./gradlew :1.20.1-fabric:build       # only one target, or: just build 1.20.1-fabric
 ```
 
-The jar is written to `build/libs/`, and that of a single target to `versions/<target>/build/libs/`. Run Gradle itself on JDK 25, as CI does. It downloads other JDKs if they are missing.
+The jar is written to `build/libs/`, and that of a single target to `versions/<target>/build/libs/`. Any Java from 17 on can start Gradle. It then downloads JDK 25 for itself and the Java that each Minecraft version runs on, if they are missing.
 
 A target is a Minecraft version and a loader, and there are 86 of them. The first build of the whole jar downloads and prepares Minecraft for each one, which needs more than 40 GB of disk space.
 
