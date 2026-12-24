@@ -35,7 +35,7 @@ Current state (update this as features land):
   keep its rate into a destination that is being emptied.
 - Chunk tickets only load chunks to `FULL`, and sources only pull in block-ticking chunks, so a line never keeps itself
   loaded. The source bus and the destination stay loaded while cargo is moving.
-- `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits that network's access;
+- `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits the access of the network of its own type;
   otherwise each bus has an `Access` in `BusGraph`, edited for the whole line. Placing, breaking, and changing buses are
   all checked on the server.
 - Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or a pull or
@@ -57,7 +57,7 @@ Current state (update this as features land):
   `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.
 - The engine is generic over `TransferKind`. `ItemTransferKind`, `FluidTransferKind` and `EnergyTransferKind` implement it. Fluid amounts are
   Fabric droplets (`FluidConstants.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
-  display. Player and entity transfer are target scope, not existing behavior.
+  display. Entities have no kind: portals move them (below).
 - Energy (Team Reborn Energy, `EnergyStorage.SIDED`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
   to destination in one transaction, so cables hold nothing and never get a block entity. Instant kinds poll every tick,
   back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
@@ -80,13 +80,41 @@ Current state (update this as features land):
   side except its nozzle. `PumpMenu` is read-only and sends `PumpState` to its viewer when it changes.
   `client/render/PumpAreaRenderer` draws pump areas only while the player sneaks, as tinted volumes in two depth passes:
   normal, then fainter where blocks or water are in front.
-- Every item is craftable from vanilla items through eight components: `TRANSFER_CORES` (one per tier, each made from the
-  previous core), an item, a fluid and an energy coupler, and the network core. A tiered item needs the same item one
+- Every item is craftable from vanilla items through nine components: `TRANSFER_CORES` (one per tier, each made from the
+  previous core), an item, a fluid, an energy and an entity coupler, and the network core. A tiered item needs the same item one
   tier lower plus the core of its own tier; a new tiered item must follow that rule. Recipes are plain JSON in
   `data/transpo/recipes`, each with an unlock advancement in `data/transpo/advancements/recipes`.
 - `recipe/UpgradeRecipe` (`transpo:upgrade`) is a shaped recipe that moves the storage block's tag to the result. Use it for
   any upgrade of a block that holds something, because a vanilla shaped recipe deletes the contents.
-- `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated.
+- `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated. Its
+  key is a `Port` (position plus `TransferType`), because a universal controller holds one link per type. Links saved
+  without a type (version 1) take it from their network. An older mod version cannot read the new file.
+- `NetworkPort.modeOf(state, type)` is how buses ask a block for its direction. `UniversalControllerBlock` carries items,
+  fluids and energy, with one mode property per type and one order per type in its block entity. Never test for
+  `NetworkControllerBlock` where any controller will do.
+- `WirelessControllerItem` opens the network screens without a block (`NetworkMenuFactory`, null target). The server refuses
+  link, mode and order requests from such a menu.
+- `TransferHistory` keeps what each network and node moved, and what batteries held: 60 points for each of 60 seconds, 5
+  minutes, 1 hour and 24 hours. Only the two long ranges are saved. Time counts server ticks. Record at delivery, once for the
+  network and once for each controller on the route.
+- `NodeIndex` holds node names by position. `NodeNetworking` sends nodes and graphs only to players watching that tab, and
+  leaves out coordinates on the server for strangers on a public network. Clients address nodes by an unsaved ID.
+- `VoidGeneratorBlock` turns each item into `ENERGY_PER_ITEM` and refuses items it has no room for.
+- `WrenchItem` cycles a bus side, and while sneaking picks up any Transpo block through `PlayerBlockBreakEvents.BEFORE`. What
+  a block keeps comes from its loot table (`copy_nbt`), so a new block that stores something needs that.
+- Entity portals (`portal/`) are a rectangle of frame blocks, standing or flat, with exactly one portal controller and at least
+  one power source: a power module, or a network controller that carries energy. All corners are required. `PortalFinder` finds and
+  checks shapes, `PortalSystem` forms and closes them, and `PortalIndex` (`SavedData`) is the only source of truth, so portals
+  work while unloaded.
+- Frame blocks have six side properties (`EntityPortalPartBlock.side`), set only by `PortalSystem.join` when a portal forms or
+  closes. They draw the finished frame as one piece. Unfinished frames, and network controllers in a frame, keep their own
+  look. Portals side by side share frame blocks, which `PortalIndex` gives to one of them.
+- A destination is a network of `TransferType.ENTITY`: Output is its one exit, Input an entrance. `BusSystem` and buses ignore
+  this type. Walking into the exit leads back to the entrance last used.
+- `PortalTravel` moves travelers at the end of the tick, never inside `entityInside`. It waits for the arrival chunk behind a
+  ticket and takes the energy only once it is loaded. Arrivals must step out before they travel again. `canChangeDimensions` is
+  false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
+- `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
 
 ## The Stack
@@ -139,6 +167,7 @@ Key files:
 - `bus/TransferEngine.java`, `bus/BusRouter.java`, `bus/BusGraph.java`: the transfer backend
 - `persistence/TranspoNetworks.java`, `persistence/ControllerIndex.java`, `persistence/BatteryIndex.java`: saved networks,
   controller links, and batteries
+- `portal/PortalSystem.java`, `portal/PortalTravel.java`, `persistence/PortalIndex.java`: entity portals
 - `src/main/resources/fabric.mod.json`: entrypoints, mixin config, dependency ranges
 - `src/main/resources/transpo.mixins.json`: the mixin config
 - `build.gradle`, `settings.gradle`, `gradle.properties`: Loom, dependencies, Java
