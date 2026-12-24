@@ -41,10 +41,12 @@ Current state (update this as features land):
 - Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or a pull or
   push end at a storage or matching controller), set in `updateShape`. Storage ends follow the side's mode in
   `BusGraph`, so `BusSystem.setMode` calls `TransferBusBlock.refresh`; an off side draws nothing, but it still keeps the hub showing
-  (no straight run), which marks the bus as configurable. `RUN` marks a bus
-  joined only to two buses on one axis, which draws a straight tube instead of its hub. The sides are visual only;
+  (no straight run), which marks the bus as configurable. A bus
+  joined only to two buses on one axis draws a straight tube instead of its hub; the blockstates decide that from the six sides. The sides are visual only;
   `BusGraph` decides links. The hub grows per tier (`HUB`), and the blockstates are multipart (hub or `_straight`, plus
   rotated `_pipe`, `_pull` and `_push` models). The bus screen opens only next to a storage or matching controller.
+- Buses are waterloggable, which also keeps water and lava from washing them away. Each extra block state property multiplies
+  their 31,250 states per block, so add none that the sides already imply.
 - Tanks of the same tier join (`PipeBlock.PROPERTY_BY_DIRECTION` on `TankBlock`): the multipart blockstate draws frame
   and glass only on the group's outline, and `TankRenderer` hides faces shared with a joined tank. `TankGroup` is the
   storage `FluidStorage.SIDED` and buckets see: it fills the lowest layer with room (evenly across it) and drains the
@@ -119,7 +121,8 @@ Current state (update this as features land):
   ticket and takes the energy only once it is loaded. Travelers
   first wait inside for `Portal.delay()` seconds, and after a trip every portal refuses them for the `cooldown()` of the one they
   used (defaults 2 and 5, set per portal). The wait is tracked by bounding box, because still players and items do not call
-  `entityInside` every tick. `client/render/PortalWaitEffect` shows it as nether portal waves. Arrivals must also step out before
+  `entityInside` every tick. `client/render/PortalWaitEffect` shows it as nether portal waves, and
+  fades them out after every trip (`PortalTrip`), also when the wait is 0. Arrivals must also step out before
   they travel again. `canChangeDimensions` is
   false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
 - `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
