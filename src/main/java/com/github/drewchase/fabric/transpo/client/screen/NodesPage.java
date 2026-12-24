@@ -161,12 +161,12 @@ final class NodesPage extends NetworkPage {
         return rangeX() - LEFT - 18;
     }
 
-    private static String title(NodeEntry node) {
+    static String title(NodeEntry node) {
         if (!node.name().isEmpty()) return node.name();
         return node.pos().map(NodesPage::position).orElseGet(() -> NetworkText.of("node.unnamed").getString());
     }
 
-    private static String position(BlockPos pos) {
+    static String position(BlockPos pos) {
         return pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
     }
 

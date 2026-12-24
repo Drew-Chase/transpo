@@ -111,7 +111,7 @@ public final class NodeNetworking {
         return new NodeGraph(network, watch.node(), watch.stored(), watch.range(), values, (float) (graph.average() * scale), (float) (graph.peak() * scale), graph.total());
     }
 
-    private static List<Node> nodes(MinecraftServer server, Network network) {
+    static List<Node> nodes(MinecraftServer server, Network network) {
         NodeIndex index = NodeIndex.get(server);
         ControllerIndex controllers = ControllerIndex.get(server);
         BatteryIndex batteries = BatteryIndex.get(server);
@@ -129,7 +129,7 @@ public final class NodeNetworking {
     }
 
     /** On a public network anyone can look, so only its members, and whoever placed the node, learn where it is. */
-    private static NodeEntry entry(Node node, Network network, Viewer viewer) {
+    static NodeEntry entry(Node node, Network network, Viewer viewer) {
         ServerPlayer player = viewer.player();
         boolean trusted = network.isMember(player.getUUID()) || player.hasPermissions(2) || player.getUUID().equals(node.linkedBy());
         boolean here = viewer.menu().target() instanceof BlockEntity block && block.getLevel() != null
@@ -141,6 +141,6 @@ public final class NodeNetworking {
         return network.canEdit(player) || player.getUUID().equals(node.linkedBy());
     }
 
-    private record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier) {
+    record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier) {
     }
 }

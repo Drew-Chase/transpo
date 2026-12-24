@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.wispforest.owo.ui.base.BaseComponent;
@@ -87,6 +88,17 @@ public final class NetworkDetailComponent extends BaseComponent {
         values[1] = network.outputs() == 0 ? EntityPortalScreen.text("none").getString() : destination == null || destination.exit().isEmpty() ? NetworkText.of("node.hidden").getString() : destination.exit().get().toShortString();
         values[2] = Integer.toString(network.inputs());
         values[3] = cost < 0 ? "-" : EnergyTransferKind.energy(cost);
+    }
+
+    /** After {@link #destination}, for a portal that leads to a picked one. */
+    public void picked(@Nullable PortalPeer peer, int portals, long energy) {
+        unaffordable = peer != null && peer.cost() > energy;
+        labels[1] = EntityPortalScreen.text("leads_to").getString();
+        labels[2] = EntityPortalScreen.text("portals").getString();
+        values[0] = peer == null ? "-" : Widgets.fit(NetworkText.world(peer.node().dimension()), WIDTH - Widgets.font().width(labels[0]) - 4);
+        values[1] = peer == null ? EntityPortalScreen.text("none").getString() : Widgets.fit(NodesPage.title(peer.node()), WIDTH - Widgets.font().width(labels[1]) - 4);
+        values[2] = Integer.toString(portals);
+        values[3] = peer == null ? "-" : EnergyTransferKind.energy(peer.cost());
     }
 
     public void footer(Component footer, int color, int secondsSinceTransfer) {

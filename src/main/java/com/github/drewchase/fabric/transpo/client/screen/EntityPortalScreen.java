@@ -13,15 +13,20 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwo
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AddPortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PickPortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PowerState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RemovePortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetAllowed;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
 import com.github.drewchase.fabric.transpo.portal.Allowed;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
 import com.github.drewchase.fabric.transpo.portal.PortalPower.NetworkState;
+import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -79,6 +84,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
 
     private Map<UUID, Destination> destinations = Map.of();
     private @Nullable PortalState state;
+    private List<PortalPeer> peers = List.of();
     private StackLayout panel;
     private FlowLayout emptyState;
     private NetworkListComponent list;
@@ -86,6 +92,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     private ButtonComponent linkButton;
     private ButtonComponent editButton;
     private ButtonComponent colorButton;
+    private ButtonComponent routingButton;
     private Status status = new Status("", "", Widgets.MUTED, null);
 
     public EntityPortalScreen(EntityPortalMenu menu, Inventory inventory, Component title) {
@@ -121,8 +128,12 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         });
         colorButton.tooltip(text("settings"));
         panel.child(colorButton);
+        routingButton = button(Component.empty(), 122, 4, 24, 18, () -> {
+            if (state != null) send(new SetRouting(state.routing().next()));
+        });
+        panel.child(routingButton);
         panel.child(button(text("edit_types"), 240, 44, 72, 18, () -> open(new AllowedTypesDialog(this))));
-        list = NetworkListComponent.destinations(LIST_Y, this::select, network -> List.of(NetworkText.of("tooltip.prompt")));
+        list = NetworkListComponent.destinations(LIST_Y, this::select, network -> List.of(NetworkText.of("tooltip.prompt"))).onPick(node -> send(new PickPortal(node)));
         panel.child(new SearchBox(8, 70, 162, text("search"), list::search));
         panel.child(button(Component.literal("+"), 172, 70, 20, 18, this::create));
         emptyState = emptyState();
@@ -172,6 +183,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     }
 
     public void showPortal(PortalState packet) {
+        if (state == null || state.routing() != packet.routing()) showRouting(packet.routing());
         state = packet;
         showMembers(MEMBERS, packet.access().members());
         refresh();
@@ -181,6 +193,35 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         destinations = packet.destinations().stream().collect(Collectors.toMap(Destination::network, Function.identity()));
         list.destinations(destinations);
         refresh();
+    }
+
+    public void showPeers(PortalPeers packet) {
+        boolean first = peers.isEmpty() && !packet.peers().isEmpty();
+        peers = packet.peers();
+        list.peers(peers);
+        NetworkEntry linked = channel(TransferType.ENTITY).linked();
+        if (first && linked != null) list.reveal(linked);
+        refresh();
+    }
+
+    private void showRouting(Routing selected) {
+        routingButton.setMessage(text("routing." + selected.id()));
+        List<Component> tooltip = new ArrayList<>();
+        tooltip.add(text("routing"));
+        for (Routing routing : Routing.values()) {
+            boolean active = routing == selected;
+            tooltip.add(Component.literal(active ? "> " : "   ").append(text("routing." + routing.id() + ".name")).withStyle(active ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
+        }
+        tooltip.add(text("routing." + selected.id() + ".desc").copy().withStyle(ChatFormatting.AQUA));
+        routingButton.tooltip(tooltip);
+    }
+
+    private boolean isPicking() {
+        return state != null && state.routing() == Routing.PICKED;
+    }
+
+    private @Nullable PortalPeer picked() {
+        return peers.stream().filter(PortalPeer::picked).findFirst().orElse(null);
     }
 
     public void showMemberResult(PortalMemberResult packet) {
@@ -246,10 +287,12 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         list.mode(TransferType.ENTITY, mode());
         detail.show(network, linked, 0, mode(), null);
         if (network != null) detail.destination(network, destinations.get(network.id()), linked && mode() == ControllerMode.OUTPUT, state == null ? Long.MAX_VALUE : state.power().stored());
+        if (linked && isPicking()) detail.picked(picked(), network.inputs() + network.outputs(), state.power().stored());
         linkButton.setMessage(network != null && canBecomeExit(network) ? text("make_exit") : !linked ? NetworkText.of("link") : mode() == ControllerMode.OUTPUT ? text("remove") : NetworkText.of("unlink"));
         linkButton.active(network != null && !channel.restricted());
         editButton.active(network != null && network.canEdit());
         colorButton.active(state != null);
+        routingButton.active(state != null);
         status = status(channel);
         updateFooter(channel);
     }
@@ -260,10 +303,14 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         if (linked == null) return new Status(text("status.unlinked").getString(), "", Widgets.MUTED, null);
         if (state == null) return new Status("", "", Widgets.MUTED, null);
         boolean exit = mode() == ControllerMode.OUTPUT;
-        if (!exit && linked.outputs() == 0) return warning(text("status.no_exit"), "");
+        PortalPeer picked = picked();
+        if (isPicking() && picked == null) return warning(text("status.pick"), "");
+        if (isPicking() && !picked.open()) return warning(text("status.closed"), "");
+        if (!isPicking() && !exit && linked.outputs() == 0) return warning(text("status.no_exit"), "");
         PowerState power = state.power();
         if (!power.module() && power.network() != NetworkState.READY) return warning(text("power." + power.network().name().toLowerCase(Locale.ROOT)), "");
         if (state.cost() > power.stored()) return warning(text("status.low"), text("status.needs", EnergyTransferKind.energy(state.cost())).getString());
+        if (isPicking()) return new Status(text("status.picked", NodesPage.title(picked.node())).getString(), trips(state).getString(), mode().color(), ControllerMode.INPUT.coloredArrow());
         if (exit) return new Status(text(linked.inputs() == 1 ? "status.exit.one" : "status.exit", linked.inputs()).getString(), text("status.open").getString(), mode().color(), mode().coloredArrow());
         return new Status(text("status.entrance", linked.name()).getString(), trips(state).getString(), mode().color(), mode().coloredArrow());
     }
@@ -282,7 +329,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
             detail.footer(text(channel.restricted() ? "status.private" : "footer.unlinked"), Widgets.MUTED, -1);
             return;
         }
-        boolean exit = mode() == ControllerMode.OUTPUT;
+        boolean exit = mode() == ControllerMode.OUTPUT && !isPicking();
         long now = minecraft == null || minecraft.level == null ? 0 : minecraft.level.getGameTime();
         Component last = state.lastTrip().<Component>map(trip -> text(trip.arrival() ? "footer.arrival" : "footer.trip", trip.traveler(), NetworkText.elapsed((int) Math.max(0, (now - trip.time()) / 20)))).orElse(text("footer.none"));
         Component right = exit ? text(state.today() == 1 ? "footer.today.one" : "footer.today", state.today()) : text("footer.cost", EnergyTransferKind.energy(state.cost()));

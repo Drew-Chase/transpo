@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.client;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.client.render.ConversionHologram;
 import com.github.drewchase.fabric.transpo.client.render.NetworkControllerRenderer;
+import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
 import com.github.drewchase.fabric.transpo.client.render.PumpAreaRenderer;
 import com.github.drewchase.fabric.transpo.client.render.TankRenderer;
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
@@ -45,6 +46,7 @@ public class TranspoClient implements ClientModInitializer {
         BusClientNetworking.register();
         ConversionHologram.register();
         PumpAreaRenderer.register();
+        PortalWaitEffect.register();
         BlockEntityRenderers.register(TranspoRegistries.TANK_BLOCK_ENTITY, TankRenderer::new);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), TranspoRegistries.TANKS.toArray(Block[]::new));
         BlockRenderLayerMap.INSTANCE.putBlock(TranspoRegistries.ENTITY_PORTAL, RenderType.translucent());

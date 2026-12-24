@@ -2,7 +2,9 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
@@ -33,6 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 
 @Environment(EnvType.CLIENT)
 public final class NetworkListComponent extends BaseComponent {
@@ -42,14 +45,21 @@ public final class NetworkListComponent extends BaseComponent {
     private static final int TRACK_WIDTH = 6;
     private static final int HEADER_STEP = 13;
     private static final int ROW_STEP = 23;
+    private static final int PEER_STEP = 13;
     private static final int SCROLL_STEP = 12;
     private static final int TITLE_X = 22;
+    private static final int PICKED = 0xFF3B62B8;
+    private static final int PEER_HOVER = 0x40FFFFFF;
+    private static final int CLOSED = 0xFF9090;
 
     private final Consumer<UUID> onSelect;
     private final Function<NetworkEntry, List<Component>> prompts;
     private final boolean byType;
     private final boolean portal;
     private Map<UUID, Destination> destinations = Map.of();
+    private List<PortalPeer> peers = List.of();
+    private IntConsumer onPick = node -> {
+    };
     private final int contentWidth;
     private final int contentHeight;
     private final int right;
@@ -104,6 +114,18 @@ public final class NetworkListComponent extends BaseComponent {
         rebuild();
     }
 
+    /** The portals to pick from, listed below the linked destination. */
+    public void peers(List<PortalPeer> peers) {
+        this.peers = peers;
+        rebuild();
+    }
+
+    /** Runs with the node ID of a portal that is clicked. */
+    public NetworkListComponent onPick(IntConsumer onPick) {
+        this.onPick = onPick;
+        return this;
+    }
+
     /** Runs when a network is right-clicked. */
     public NetworkListComponent onEdit(Consumer<UUID> onEdit) {
         this.onEdit = onEdit;
@@ -122,7 +144,15 @@ public final class NetworkListComponent extends BaseComponent {
     }
 
     private boolean matches(NetworkEntry network) {
-        return (only == null || network.type() == only) && (search.isEmpty() || network.name().toLowerCase(Locale.ROOT).contains(search));
+        return (only == null || network.type() == only) && (isFound(network.name()) || linked.contains(network.id()) && peers.stream().anyMatch(this::matches));
+    }
+
+    private boolean matches(PortalPeer peer) {
+        return isFound(NodesPage.title(peer.node()));
+    }
+
+    private boolean isFound(String text) {
+        return search.isEmpty() || text.toLowerCase(Locale.ROOT).contains(search);
     }
 
     private Enum<?> group(NetworkEntry network) {
@@ -164,7 +194,7 @@ public final class NetworkListComponent extends BaseComponent {
     public void reveal(NetworkEntry network) {
         if (collapsed.remove(group(network))) rebuild();
         for (Row row : rows) {
-            if (row.network == network) scroll.reveal(row.y, ROW_STEP);
+            if (row.network == network && row.peer == null) scroll.reveal(row.y, Math.min(contentHeight, ROW_STEP + (linked.contains(network.id()) ? peers.size() * PEER_STEP : 0)));
         }
     }
 
@@ -183,6 +213,12 @@ public final class NetworkListComponent extends BaseComponent {
             for (NetworkEntry network : group.getValue()) {
                 rows.add(row(y, network));
                 y += ROW_STEP;
+                if (!linked.contains(network.id())) continue;
+                for (PortalPeer peer : peers) {
+                    if (!matches(peer) && !isFound(network.name())) continue;
+                    rows.add(row(y, network, peer));
+                    y += PEER_STEP;
+                }
             }
         }
         scroll.content(y - 1);
@@ -195,7 +231,13 @@ public final class NetworkListComponent extends BaseComponent {
     private Row header(int y, Enum<?> key, List<NetworkEntry> group) {
         boolean holdsLinked = !isOpen(key) && group.stream().anyMatch(network -> linked.contains(network.id()));
         String title = (key instanceof DyeColor color ? Component.translatable("color.minecraft." + color.getName()) : NetworkText.name((TransferType) key)).getString();
-        return new Row(y, null, key, title, Widgets.font().width(title), Integer.toString(group.size()), "", ItemStack.EMPTY, holdsLinked);
+        return new Row(y, null, key, title, Widgets.font().width(title), Integer.toString(group.size()), "", ItemStack.EMPTY, holdsLinked, null);
+    }
+
+    private Row row(int y, NetworkEntry network, PortalPeer peer) {
+        String cost = peer.open() ? EnergyTransferKind.energy(peer.cost()) : EntityPortalScreen.text("closed").getString();
+        String title = Widgets.fit(NodesPage.title(peer.node()), right - 4 - TITLE_X - Widgets.font().width(cost));
+        return new Row(y, network, group(network), title, Widgets.font().width(title), cost, "", ItemStack.EMPTY, false, peer);
     }
 
     private Row row(int y, NetworkEntry network) {
@@ -207,7 +249,7 @@ public final class NetworkListComponent extends BaseComponent {
         String title = Widgets.fit(network.name(), titleWidth);
         String subtitle = portal ? EntityPortalScreen.text(network.inputs() == 1 ? "row.one" : "row", network.outputs() == 0 ? EntityPortalScreen.text("no_exit") : NetworkText.world(network), network.inputs()).getString()
                 : network.worlds() == 0 ? NetworkText.of("row.unused").getString() : NetworkText.of("row.subtitle", NetworkText.world(network), network.inputs(), network.outputs()).getString();
-        return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, this.right - TITLE_X), NetworkText.icon(network), isLinked);
+        return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, this.right - TITLE_X), NetworkText.icon(network), isLinked, null);
     }
 
     private String cost(NetworkEntry network) {
@@ -233,6 +275,7 @@ public final class NetworkListComponent extends BaseComponent {
             if (row.y + ROW_STEP < scroll.offset()) continue;
             if (row.y > scroll.offset() + contentHeight) break;
             if (row.network == null) drawHeader(context, row, left, top + row.y);
+            else if (row.peer != null) drawPeer(context, row, row.peer, left, top + row.y);
             else drawRow(context, row, left, top + row.y);
         }
         ScissorStack.pop();
@@ -250,6 +293,14 @@ public final class NetworkListComponent extends BaseComponent {
         context.drawString(font, row.title, x + TITLE_X, y + 2, Widgets.WHITE, true);
         context.drawString(font, row.right, x + right - font.width(row.right), y + 2, Widgets.LIGHT, true);
         if (row.linked) Widgets.draw(context, Widgets.dot(row.group instanceof TransferType type ? mode(type) : modes.values().stream().findFirst().orElse(ControllerMode.INPUT)), x + TITLE_X + row.titleWidth + 4, y + 4);
+    }
+
+    private void drawPeer(OwoUIDrawContext context, Row row, PortalPeer peer, int x, int y) {
+        if (peer.picked()) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PICKED);
+        else if (row == hovered) context.fill(x, y, x + contentWidth, y + PEER_STEP - 1, PEER_HOVER);
+        Widgets.inset(context, x + 10, y + 3, 6, 6, peer.picked() ? 0xFFFFFFFF : Widgets.TRACK);
+        context.drawString(Widgets.font(), row.title, x + TITLE_X, y + 2, Widgets.WHITE, true);
+        context.drawString(Widgets.font(), row.right, x + right - Widgets.font().width(row.right), y + 2, peer.open() ? Widgets.LIGHT : CLOSED, true);
     }
 
     private void drawRow(OwoUIDrawContext context, Row row, int x, int y) {
@@ -276,6 +327,17 @@ public final class NetworkListComponent extends BaseComponent {
         if (hovered == null || hovered.network == null) return;
         NetworkEntry network = hovered.network;
         List<Component> lines = new ArrayList<>();
+        if (hovered.peer != null) {
+            NodeEntry node = hovered.peer.node();
+            lines.add(Component.literal(NodesPage.title(node)));
+            String world = NetworkText.world(node.dimension());
+            lines.add(Component.literal(node.pos().map(pos -> world + ", " + NodesPage.position(pos)).orElse(world)).withStyle(ChatFormatting.GRAY));
+            lines.add(EntityPortalScreen.text("footer.cost", EnergyTransferKind.energy(hovered.peer.cost())).copy().withStyle(ChatFormatting.GRAY));
+            if (!hovered.peer.open()) lines.add(EntityPortalScreen.text("status.closed").copy().withStyle(ChatFormatting.RED));
+            lines.add(EntityPortalScreen.text(hovered.peer.picked() ? "peer.picked" : "peer.pick").copy().withStyle(ChatFormatting.YELLOW));
+            context.renderComponentTooltip(Widgets.font(), lines, mouseX, mouseY);
+            return;
+        }
         lines.add(Component.literal(network.name()));
         lines.add((network.worlds() == 0 ? NetworkText.of("tooltip.owner", network.owner()) : NetworkText.of("tooltip.world", NetworkText.world(network), network.owner())).copy().withStyle(ChatFormatting.GRAY));
         if (portal) {
@@ -294,7 +356,7 @@ public final class NetworkListComponent extends BaseComponent {
         if (mouseX < CONTENT_X || mouseX >= CONTENT_X + contentWidth || mouseY < TRACK_Y || mouseY >= height - 2) return null;
         double contentY = mouseY - CONTENT_Y + scroll.offset();
         for (Row row : rows) {
-            if (contentY >= row.y && contentY < row.y + (row.network == null ? HEADER_STEP : ROW_STEP) - 1) return row;
+            if (contentY >= row.y && contentY < row.y + (row.network == null ? HEADER_STEP : row.peer != null ? PEER_STEP : ROW_STEP) - 1) return row;
         }
         return null;
     }
@@ -318,6 +380,7 @@ public final class NetworkListComponent extends BaseComponent {
         UISounds.playButtonSound();
         if (row.network != null) {
             onSelect.accept(row.network.id());
+            if (row.peer != null) onPick.accept(row.peer.node().id());
         } else if (search.isEmpty()) {
             if (!collapsed.remove(row.group)) collapsed.add(row.group);
             rebuild();
@@ -347,6 +410,6 @@ public final class NetworkListComponent extends BaseComponent {
         return source == FocusSource.MOUSE_CLICK;
     }
 
-    private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked) {
+    private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked, @Nullable PortalPeer peer) {
     }
 }

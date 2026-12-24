@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client;
 
+import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
@@ -12,7 +13,9 @@ import com.github.drewchase.fabric.transpo.network.NodePackets.NodeList;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeValues;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -37,6 +40,8 @@ public final class ControllerClientNetworking {
         handle(NodeGraph.class, NetworkScreen::showGraph);
         handlePortal(PortalState.class, EntityPortalScreen::showPortal);
         handlePortal(Destinations.class, EntityPortalScreen::showDestinations);
+        handlePortal(PortalPeers.class, EntityPortalScreen::showPeers);
+        CHANNEL.registerClientbound(PortalWait.class, (packet, access) -> PortalWaitEffect.show(packet.ticks()));
         handlePortal(PortalMemberResult.class, EntityPortalScreen::showMemberResult);
     }
 

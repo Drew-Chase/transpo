@@ -5,20 +5,28 @@ import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
+import com.github.drewchase.fabric.transpo.network.NodeNetworking.Node;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AddPortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowAllTypes;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowType;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.LastTrip;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PickPortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalAccess;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalMemberResult;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PowerState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RemovePortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetAllowed;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
+import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Graph;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
@@ -27,6 +35,7 @@ import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalPower;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
+import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
@@ -34,11 +43,13 @@ import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -46,6 +57,9 @@ import java.util.function.UnaryOperator;
 
 /** The part of the portal screen that networks do not cover. Uses the channel of the network screens. */
 public final class PortalNetworking {
+    private static final int MAX_PEERS = 512;
+    private static final Comparator<Node> BY_NAME = Comparator.comparing((Node node) -> node.name().isEmpty()).thenComparing(Node::name, String.CASE_INSENSITIVE_ORDER);
+
     private PortalNetworking() {
     }
 
@@ -54,6 +68,11 @@ public final class PortalNetworking {
         ControllerNetworking.CHANNEL.registerClientboundDeferred(Destinations.class);
         ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalMemberResult.class);
         handle(SetPortalColor.class, (packet, portal) -> portal.setColor(packet.color().orElse(null)));
+        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalPeers.class);
+        ControllerNetworking.CHANNEL.registerClientboundDeferred(PortalWait.class);
+        handle(SetRouting.class, (packet, portal) -> portal.setRouting(packet.routing()));
+        handle(SetPortalTimes.class, (packet, portal) -> portal.setTimes(packet.delay(), packet.cooldown()));
+        ControllerNetworking.handle(PickPortal.class, PortalNetworking::pick);
         handle(SetAllowed.class, (packet, portal) -> portal.setAllowed(packet.allowed()));
         handle(AllowType.class, (packet, portal) -> {
             if (!BuiltInRegistries.ENTITY_TYPE.containsKey(packet.type())) return;
@@ -128,6 +147,9 @@ public final class PortalNetworking {
         Destinations destinations = destinations(system, menu.portal(), viewer);
         if (force || !destinations.equals(menu.sentDestinations)) ControllerNetworking.CHANNEL.serverHandle(player).send(destinations);
         menu.sentDestinations = destinations;
+        PortalPeers peers = new PortalPeers(peers(system, menu.portal(), viewer));
+        if (force || !peers.equals(menu.sentPeers)) ControllerNetworking.CHANNEL.serverHandle(player).send(peers);
+        menu.sentPeers = peers;
     }
 
     private static PortalState state(PortalSystem system, Portal portal, ServerPlayer player) {
@@ -142,12 +164,48 @@ public final class PortalNetworking {
         Network network = power.network() == null ? null : TranspoNetworks.get(player.server).network(power.network());
         Graph day = TransferHistory.get(player.server).graph(series(player, portal), Range.DAY);
         Portal.Trip last = portal.lastTrip();
-        return new PortalState(Optional.ofNullable(portal.color()), portal.allowed(), blocked,
+        return new PortalState(Optional.ofNullable(portal.color()), portal.routing(), portal.delay(), portal.cooldown(), portal.allowed(), blocked,
                 new PortalAccess(access == null ? "" : access.ownerName(), access == null || access.isPublic(), canEdit, members),
                 new PowerState(power.stored(), power.capacity(), power.module() != null, power.state(), network != null && network.canLink(player) ? network.getName() : ""),
                 cost(system, portal),
                 Optional.ofNullable(last).map(trip -> new LastTrip(trip.traveler(), trip.time(), trip.arrival())),
                 day.total());
+    }
+
+    /** Only for players who may use the destination, like its nodes. */
+    private static List<Node> peerNodes(Portal portal, Viewer viewer) {
+        MinecraftServer server = viewer.player().server;
+        ControllerLink link = PortalSystem.get(server).link(portal);
+        Network network = link == null ? null : viewer.usable(link.network());
+        if (network == null) return List.of();
+        return NodeNetworking.nodes(server, network).stream().filter(node -> !node.port().block().equals(portal.controller()) && PortalIndex.get(server).portal(node.port().block()) != null).sorted(BY_NAME).toList();
+    }
+
+    private static List<PortalPeer> peers(PortalSystem system, Portal portal, Viewer viewer) {
+        List<Node> nodes = portal.routing() == Routing.PICKED ? peerNodes(portal, viewer) : List.of();
+        if (nodes.isEmpty()) return List.of();
+        MinecraftServer server = viewer.player().server;
+        Network network = system.destination(portal);
+        Portal picked = system.picked(portal);
+        List<PortalPeer> peers = new ArrayList<>();
+        for (Node node : nodes) {
+            Portal other = PortalIndex.get(server).portal(node.port().block());
+            // The picked one is always listed, so the screen can tell where the portal leads.
+            if (peers.size() < MAX_PEERS || other == picked) peers.add(new PortalPeer(NodeNetworking.entry(node, network, viewer), PortalSystem.cost(portal, other), other.shape() != null, other == picked));
+        }
+        return peers;
+    }
+
+    private static void pick(PickPortal packet, Viewer viewer) {
+        Portal portal = portal(viewer);
+        if (portal == null) return;
+        for (Node node : peerNodes(portal, viewer)) {
+            if (node.id() != packet.node()) continue;
+            portal.setTarget(node.port().block());
+            PortalSystem.get(viewer.player().server).changed(portal);
+            ControllerNetworking.sync(viewer.player().server);
+            return;
+        }
     }
 
     private static @Nullable Series series(ServerPlayer player, Portal portal) {
@@ -159,6 +217,10 @@ public final class PortalNetworking {
     private static int cost(PortalSystem system, Portal portal) {
         ControllerLink link = system.link(portal);
         if (link == null) return 0;
+        if (portal.routing() == Routing.PICKED) {
+            Portal picked = system.picked(portal);
+            return picked == null ? 0 : PortalSystem.cost(portal, picked);
+        }
         if (link.mode() == ControllerMode.OUTPUT) return system.entrances(link.network()).stream().mapToInt(entrance -> PortalSystem.cost(portal, entrance)).max().orElse(0);
         Portal exit = system.exit(link.network());
         return exit == null ? 0 : PortalSystem.cost(portal, exit);

@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalAccess;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Surface;
@@ -14,6 +15,7 @@ import io.wispforest.owo.ui.util.UISounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.DyeColor;
@@ -30,17 +32,40 @@ public final class PortalDialog extends ControllerDialog {
     private static final int COLOR_SIZE = 11;
     private static final int TOGGLE_Y = 91;
     private static final int STEP = 61;
+    private static final int DELAY_Y = 146;
+    private static final int COOLDOWN_Y = 168;
+    private static final int VALUE_X = 158;
+    private static final int VALUE_WIDTH = 40;
 
     private final EntityPortalScreen screen;
     private final ButtonComponent players;
     private final ButtonComponent automatic;
 
     public PortalDialog(EntityPortalScreen screen) {
-        super(Surface.PANEL, WIDTH, 166, EntityPortalScreen.text("settings"));
+        super(Surface.PANEL, WIDTH, 218, EntityPortalScreen.text("settings"));
         this.screen = screen;
         automatic = addButton(EntityPortalScreen.text("color.auto"), LEFT, 54, 208, 18, () -> screen.send(new SetPortalColor(Optional.empty())));
         players = addButton(NetworkText.of("dialog.players"), 136, TOGGLE_Y - 1, 80, 18, () -> screen.open(new MembersDialog(screen.memberActions())));
-        addButton(NetworkText.of("players.done"), 114, 140, 102, 20, screen::closeDialog);
+        addButton(NetworkText.of("players.done"), 114, 192, 102, 20, screen::closeDialog);
+        stepper(DELAY_Y, 1, 0);
+        stepper(COOLDOWN_Y, 0, 1);
+    }
+
+    /** Buttons that change the seconds in a row. Holding shift takes bigger steps. */
+    private void stepper(int y, int delay, int cooldown) {
+        for (int direction : new int[]{-1, 1}) {
+            addButton(Component.literal(direction < 0 ? "-" : "+"), direction < 0 ? VALUE_X - 18 : VALUE_X + VALUE_WIDTH, y, 18, 18, () -> {
+                PortalState state = screen.state();
+                int step = direction * (Screen.hasShiftDown() ? 5 : 1);
+                if (state != null) screen.send(new SetPortalTimes(state.delay() + step * delay, state.cooldown() + step * cooldown));
+            });
+        }
+    }
+
+    private void drawTime(OwoUIDrawContext context, String key, int seconds, int row) {
+        Widgets.text(context, EntityPortalScreen.text(key), x + LEFT, y + row + 5, Widgets.MUTED);
+        Component value = seconds == 0 ? EntityPortalScreen.text("time.none") : EntityPortalScreen.text("time.seconds", seconds);
+        Widgets.text(context, value.getString(), x + VALUE_X + (VALUE_WIDTH - Widgets.font().width(value)) / 2, y + row + 5, Widgets.TEXT);
     }
 
     /** A sunken square in the color of a portal. */
@@ -60,6 +85,8 @@ public final class PortalDialog extends ControllerDialog {
         Widgets.draw(context, Widgets.SWATCH_SELECTED, x + LEFT + screen.color().ordinal() * COLOR_STEP - 2, y + COLOR_Y - 2);
         Widgets.text(context, NetworkText.of("dialog.access"), x + LEFT, y + 79, Widgets.MUTED);
         drawAccess(context, state.access());
+        drawTime(context, "time.delay", state.delay(), DELAY_Y);
+        drawTime(context, "time.cooldown", state.cooldown(), COOLDOWN_Y);
     }
 
     private void drawAccess(OwoUIDrawContext context, PortalAccess access) {

@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.menu;
 
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destinations;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
@@ -25,6 +26,7 @@ public class EntityPortalMenu extends NetworkControllerMenu {
     private final @Nullable Portal portal;
     public @Nullable PortalState sentState;
     public @Nullable Destinations sentDestinations;
+    public @Nullable PortalPeers sentPeers;
 
     public EntityPortalMenu(int syncId) {
         super(TranspoRegistries.ENTITY_PORTAL_MENU, syncId, null, TYPES, 0, false, player -> true);

@@ -216,6 +216,14 @@ public final class PortalSystem {
         return linked(network, ControllerMode.OUTPUT).stream().findFirst().orElse(null);
     }
 
+    /** The portal this one was set to lead to, or null if it is gone or no longer has the same destination. */
+    public @Nullable Portal picked(Portal portal) {
+        Portal target = portal.target() == null ? null : PortalIndex.get(server).portal(portal.target());
+        ControllerLink link = link(portal);
+        ControllerLink other = target == null || target == portal ? null : link(target);
+        return link == null || other == null || !link.network().equals(other.network()) ? null : target;
+    }
+
     public List<Portal> entrances(UUID network) {
         return linked(network, ControllerMode.INPUT);
     }

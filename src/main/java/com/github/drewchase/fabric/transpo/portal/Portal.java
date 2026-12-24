@@ -1,13 +1,17 @@
 package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.transfer.Access;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -21,11 +25,20 @@ public final class Portal {
     /** What an unlinked portal without a color of its own looks like. */
     public static final DyeColor DEFAULT_COLOR = DyeColor.PURPLE;
 
+    public static final int DEFAULT_DELAY = 2;
+    public static final int MAX_DELAY = 10;
+    public static final int DEFAULT_COOLDOWN = 5;
+    public static final int MAX_COOLDOWN = 60;
+
     private final GlobalPos controller;
     private final Set<ResourceLocation> blocked = new LinkedHashSet<>();
     private @Nullable PortalShape shape;
     private @Nullable DyeColor color;
     private Allowed allowed = Allowed.BOTH;
+    private Routing routing = Routing.SHARED;
+    private @Nullable GlobalPos target;
+    private int delay = DEFAULT_DELAY;
+    private int cooldown = DEFAULT_COOLDOWN;
     private @Nullable Access access;
     private @Nullable Trip lastTrip;
     /** The color its surface was last painted in. Not saved. */
@@ -65,6 +78,38 @@ public final class Portal {
         this.allowed = allowed;
     }
 
+    public Routing routing() {
+        return routing;
+    }
+
+    public void setRouting(Routing routing) {
+        this.routing = routing;
+    }
+
+    /** The controller of the portal picked for {@link Routing#PICKED}. It may be gone: {@link PortalSystem#picked} knows. */
+    public @Nullable GlobalPos target() {
+        return target;
+    }
+
+    public void setTarget(@Nullable GlobalPos target) {
+        this.target = target;
+    }
+
+    /** The seconds travelers stay in this portal before it takes them. */
+    public int delay() {
+        return delay;
+    }
+
+    /** The seconds until any portal takes someone again who used this one. */
+    public int cooldown() {
+        return cooldown;
+    }
+
+    public void setTimes(int delay, int cooldown) {
+        this.delay = Mth.clamp(delay, 0, MAX_DELAY);
+        this.cooldown = Mth.clamp(cooldown, 0, MAX_COOLDOWN);
+    }
+
     public Set<ResourceLocation> blocked() {
         return blocked;
     }
@@ -100,6 +145,13 @@ public final class Portal {
         CompoundTag tag = new CompoundTag();
         if (color != null) tag.putString("color", color.getName());
         tag.putString("allowed", allowed.id());
+        tag.putString("routing", routing.id());
+        if (target != null) {
+            tag.putString("targetWorld", target.dimension().location().toString());
+            tag.putLong("target", target.pos().asLong());
+        }
+        tag.putInt("delay", delay);
+        tag.putInt("cooldown", cooldown);
         ListTag types = new ListTag();
         for (ResourceLocation type : blocked) types.add(StringTag.valueOf(type.toString()));
         tag.put("blocked", types);
@@ -110,6 +162,10 @@ public final class Portal {
     public void loadSettings(CompoundTag tag) {
         color = tag.contains("color") ? DyeColor.byName(tag.getString("color"), null) : null;
         allowed = Allowed.fromId(tag.getString("allowed"));
+        routing = Routing.fromId(tag.getString("routing"));
+        ResourceLocation world = tag.contains("target") ? ResourceLocation.tryParse(tag.getString("targetWorld")) : null;
+        target = world == null ? null : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, world), BlockPos.of(tag.getLong("target")));
+        setTimes(tag.contains("delay") ? tag.getInt("delay") : DEFAULT_DELAY, tag.contains("cooldown") ? tag.getInt("cooldown") : DEFAULT_COOLDOWN);
         blocked.clear();
         for (Tag element : tag.getList("blocked", Tag.TAG_STRING)) {
             ResourceLocation type = ResourceLocation.tryParse(element.getAsString());

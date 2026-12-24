@@ -1,6 +1,8 @@
 package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -13,6 +15,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,13 +36,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-/** Moves what touches a portal to the other end. It runs after the tick, when nothing is in the middle of moving. */
+/**
+ * Moves what stays in a portal to the other end. Travelers wait inside first, and any portal refuses them for a while after a
+ * trip. It runs after the tick, when nothing is in the middle of moving.
+ */
 public final class PortalTravel {
     public static final TagKey<EntityType<?>> BLOCKED = TagKey.create(Registries.ENTITY_TYPE, Transpo.id("portal_blocked"));
 
@@ -49,6 +54,9 @@ public final class PortalTravel {
     /** Items on the ground check their surroundings only every fourth tick. */
     private static final int FORGET_TICKS = 10;
     private static final int RETRY_TICKS = 20;
+    private static final int SECOND = 20;
+    /** How long before the trip the other end starts to load. */
+    private static final int PRELOAD_TICKS = 40;
     /** Something this young was inside when it loaded, so it did not walk in. */
     private static final int LOADED_AGE = 1;
     private static final int LOADED_PLAYER_AGE = 5;
@@ -56,83 +64,145 @@ public final class PortalTravel {
 
     private final MinecraftServer server;
     private final Map<UUID, Visit> visits = new HashMap<>();
-    private final Map<UUID, Step> steps = new LinkedHashMap<>();
+    /** The tick from which on portals take a traveler again. */
+    private final Map<UUID, Integer> cooldowns = new HashMap<>();
 
     PortalTravel(MinecraftServer server) {
         this.server = server;
     }
 
-    /** Called for each surface block an entity touches, every tick. */
+    /** Called for each surface block an entity touches. */
     public void enter(Portal portal, Entity entity) {
         Entity root = entity.getRootVehicle();
         if (root.isRemoved() || entity.isSpectator()) return;
         int now = server.getTickCount();
         Visit visit = visits.get(root.getUUID());
-        if (visit != null) {
+        if (visit != null && (visit.portal == portal || isInside(root, visit.portal))) {
             visit.seen = now;
-            if (visit.arrived || now < visit.retry) return;
-        } else if (root.tickCount <= (root instanceof Player ? LOADED_PLAYER_AGE : LOADED_AGE)) {
-            visits.put(root.getUUID(), new Visit(portal, true, now, 0));
             return;
         }
-        steps.putIfAbsent(root.getUUID(), new Step(portal, root));
+        boolean loaded = visit == null && root.tickCount <= (root instanceof Player ? LOADED_PLAYER_AGE : LOADED_AGE);
+        if (visit != null) visit.stop();
+        visits.put(root.getUUID(), new Visit(portal, loaded ? null : root, now));
     }
 
     void tick() {
         int now = server.getTickCount();
-        if (!steps.isEmpty()) {
-            List<Step> current = List.copyOf(steps.values());
-            steps.clear();
-            for (Step step : current) {
-                if (step.root.isRemoved()) continue;
-                Result result = travel(step.portal, step.root);
-                if (result == Result.DONE) continue;
-                visits.put(step.root.getUUID(), new Visit(step.portal, false, now, now + (result == Result.LOADING ? 1 : RETRY_TICKS)));
-                if (result != Result.LOADING) tell(step.root, result);
-            }
+        if (!cooldowns.isEmpty()) cooldowns.values().removeIf(end -> end <= now);
+        if (visits.isEmpty()) return;
+        for (Map.Entry<UUID, Visit> entry : List.copyOf(visits.entrySet())) {
+            Visit visit = entry.getValue();
+            // An earlier trip of this tick may have replaced it.
+            if (visits.get(entry.getKey()) != visit || (visit.root == null ? !hasLeft(entry.getKey(), visit, now) : keepWaiting(visit, now))) continue;
+            visit.stop();
+            visits.remove(entry.getKey(), visit);
         }
-        if (!visits.isEmpty()) visits.entrySet().removeIf(entry -> now - entry.getValue().seen > FORGET_TICKS && !isInside(entry.getKey(), entry.getValue()));
     }
 
-    /** Whether an arrival that stopped ticking is still in the portal, and must leave it before it can travel. */
-    private boolean isInside(UUID id, Visit visit) {
+    /** Whether an arrival is out of the portal, so it can travel again. It may have stopped ticking inside. */
+    private boolean hasLeft(UUID id, Visit visit, int now) {
+        if (now - visit.seen <= FORGET_TICKS) return false;
         ServerLevel level = PortalSystem.get(server).level(visit.portal);
-        Entity entity = level == null || !visit.arrived || visit.portal.shape() == null ? null : level.getEntity(id);
-        return entity != null && entity.getBoundingBox().intersects(visit.portal.shape().bounds());
+        Entity entity = level == null ? null : level.getEntity(id);
+        return entity == null || !isInside(entity, visit.portal);
     }
 
-    private static void tell(Entity root, Result result) {
-        root.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).forEach(player -> ((ServerPlayer) player).displayClientMessage(Component.translatable("message.transpo.portal." + result.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.RED), true));
+    private static boolean isInside(Entity entity, Portal portal) {
+        return portal.shape() != null && entity.level().dimension() == portal.controller().dimension() && entity.getBoundingBox().intersects(portal.shape().bounds());
     }
 
-    private Result travel(Portal from, Entity root) {
+    /** Goes on with someone who stands in a portal. False once that is over, because they left or are at the other end. */
+    private boolean keepWaiting(Visit visit, int now) {
+        Entity root = visit.root;
+        if (!root.isAlive() || root.isPassenger() || visit.portal.shape() == null) return false;
+        // What is fast can be through already in the tick it entered, which counts without a wait.
+        if (now != visit.entered && !isInside(root, visit.portal)) return false;
+        if (now < visit.retry) return true;
+        int cooldown = root.getSelfAndPassengers().mapToInt(member -> cooldowns.getOrDefault(member.getUUID(), now) - now).max().orElse(0);
+        if (cooldown > 0) {
+            visit.stop();
+            visit.retry = now + Math.min(cooldown, SECOND);
+            tell(root, Component.translatable("message.transpo.portal.cooldown", Mth.positiveCeilDiv(cooldown, SECOND)));
+            return true;
+        }
+        int wait = visit.portal.delay() * SECOND;
+        Route route = null;
+        if (!visit.waiting) {
+            route = route(visit.portal, root);
+            if (route.problem == null) visit.start(now, wait);
+        }
+        int left = visit.since + wait - now;
+        if (visit.waiting && left > 0) {
+            if (left == Math.min(wait, PRELOAD_TICKS)) {
+                if (route == null) route = route(visit.portal, root);
+                if (route.problem == null) load(route);
+            }
+            return true;
+        }
+        if (route == null) route = route(visit.portal, root);
+        Result result = route.problem == null ? travel(visit.portal, root, route) : route.problem;
+        if (result == Result.DONE) return false;
+        if (result == Result.LOADING) return true;
+        visit.stop();
+        visit.retry = now + RETRY_TICKS;
+        tell(root, Component.translatable("message.transpo.portal." + result.name().toLowerCase(Locale.ROOT)));
+        return true;
+    }
+
+    private static void tell(Entity root, MutableComponent message) {
+        players(root).forEach(player -> player.displayClientMessage(message.withStyle(ChatFormatting.RED), true));
+    }
+
+    private static List<ServerPlayer> players(Entity root) {
+        return root.getSelfAndPassengers().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList();
+    }
+
+    /** Where a trip would go now, or what is in its way. */
+    private Route route(Portal from, Entity root) {
         PortalSystem system = PortalSystem.get(server);
         ServerLevel level = system.level(from);
-        if (from.shape() == null || level == null || root.level() != level) return Result.CLOSED;
+        if (from.shape() == null || level == null || root.level() != level) return Route.no(Result.CLOSED);
         List<Entity> party = root.getSelfAndPassengers().toList();
         for (Entity member : party) {
             // The game says no for everything mounted. They get off before they are moved, so it does not count here.
             boolean mounted = member.isPassenger() || member.isVehicle();
-            if (!mounted && !member.canChangeDimensions() || member.getType().is(BLOCKED) || !from.admits(member)) return Result.NOT_ALLOWED;
+            if (!mounted && !member.canChangeDimensions() || member.getType().is(BLOCKED) || !from.admits(member)) return Route.no(Result.NOT_ALLOWED);
         }
         ControllerLink link = system.link(from);
-        if (link == null) return Result.NOT_LINKED;
+        if (link == null) return Route.no(Result.NOT_LINKED);
+        boolean picked = from.routing() == Routing.PICKED;
         boolean entering = link.mode() == ControllerMode.INPUT;
-        Portal to = entering ? system.exit(link.network()) : wayBack(system, from, party, link.network());
-        if (to == null) return entering ? Result.NO_EXIT : Result.NO_RETURN;
+        Portal to = picked ? system.picked(from) : entering ? system.exit(link.network()) : wayBack(system, from, party, link.network());
+        if (to == null) return Route.no(picked ? Result.NOT_PICKED : entering ? Result.NO_EXIT : Result.NO_RETURN);
         ServerLevel destination = system.level(to);
-        if (to.shape() == null || destination == null) return Result.CLOSED;
+        if (to.shape() == null || destination == null) return Route.no(Result.CLOSED);
         int cost = PortalSystem.cost(from, to);
         PortalPower power = PortalPower.of(level, from.shape());
-        if (power.stored() < cost) return Result.NO_ENERGY;
-        BlockPos center = BlockPos.containing(to.shape().center());
-        destination.getChunkSource().addRegionTicket(TICKET, new ChunkPos(center), TICKET_RADIUS, center);
-        if (!PortalFinder.loaded(destination, to.shape())) return Result.LOADING;
-        if (!power.spend(server, cost)) return Result.NO_ENERGY;
-        if (entering) for (Entity member : party) PortalIndex.get(server).remember(member, to.controller(), from.controller());
-        record(link.network(), from, to, party);
-        move(party, from.shape(), level, to, destination);
+        if (power.stored() < cost) return Route.no(Result.NO_ENERGY);
+        return new Route(null, to, destination, link.network(), power, cost, party, entering && to == system.exit(link.network()));
+    }
+
+    private static void load(Route route) {
+        BlockPos center = BlockPos.containing(route.to.shape().center());
+        route.destination.getChunkSource().addRegionTicket(TICKET, new ChunkPos(center), TICKET_RADIUS, center);
+    }
+
+    private Result travel(Portal from, Entity root, Route route) {
+        load(route);
+        if (!PortalFinder.loaded(route.destination, route.to.shape())) return Result.LOADING;
+        if (!route.power.spend(server, route.cost)) return Result.NO_ENERGY;
+        // Only an exit asks where someone came from.
+        if (route.toExit) for (Entity member : route.party) PortalIndex.get(server).remember(member, route.to.controller(), from.controller());
+        record(route.network, from, route.to, route.party);
+        players(root).forEach(player -> showWait(player, 0));
+        if (from.cooldown() > 0) for (Entity member : route.party) cooldowns.put(member.getUUID(), server.getTickCount() + from.cooldown() * SECOND);
+        move(route.party, from.shape(), (ServerLevel) root.level(), route.to, route.destination);
         return Result.DONE;
+    }
+
+    /** Shows a player the wait for a trip, or ends that with zero. */
+    private static void showWait(ServerPlayer player, int ticks) {
+        ControllerNetworking.CHANNEL.serverHandle(player).send(new PortalWait(ticks));
     }
 
     /** The entrance the travelers last used. Without one, the only entrance there is. */
@@ -170,7 +240,7 @@ public final class PortalTravel {
         Map<Entity, Entity> moved = new HashMap<>();
         int now = server.getTickCount();
         for (Entity member : party) {
-            visits.put(member.getUUID(), new Visit(to, true, now, 0));
+            visits.put(member.getUUID(), new Visit(to, null, now));
             float yaw = arrival.yaw(member.getYRot());
             Entity arrived = FabricDimensions.teleport(member, destination, new PortalInfo(arrival.pos, arrival.speed(member.getDeltaMovement()), yaw, member.getXRot()));
             if (arrived == null) continue;
@@ -186,23 +256,47 @@ public final class PortalTravel {
     }
 
     private enum Result {
-        DONE, LOADING, NOT_ALLOWED, NOT_LINKED, NO_EXIT, NO_RETURN, CLOSED, NO_ENERGY
+        DONE, LOADING, NOT_ALLOWED, NOT_LINKED, NO_EXIT, NO_RETURN, CLOSED, NO_ENERGY, NOT_PICKED
     }
 
-    private record Step(Portal portal, Entity root) {
+    /** Without a problem, everything a trip needs. */
+    private record Route(@Nullable Result problem, Portal to, ServerLevel destination, UUID network, PortalPower power, int cost, List<Entity> party, boolean toExit) {
+        private static Route no(Result problem) {
+            return new Route(problem, null, null, null, null, 0, List.of(), false);
+        }
     }
 
+    /** Someone in a portal: waiting for a trip, or, without a root, arrived and not to be moved until they step out. */
     private static final class Visit {
         private final Portal portal;
-        private final boolean arrived;
-        private final int retry;
+        private final @Nullable Entity root;
+        private final int entered;
         private int seen;
+        private int retry;
+        private boolean waiting;
+        private int since;
+        /** Who sees the wait. */
+        private List<ServerPlayer> watching = List.of();
 
-        private Visit(Portal portal, boolean arrived, int seen, int retry) {
+        private Visit(Portal portal, @Nullable Entity root, int now) {
             this.portal = portal;
-            this.arrived = arrived;
-            this.seen = seen;
-            this.retry = retry;
+            this.root = root;
+            entered = now;
+            seen = now;
+        }
+
+        private void start(int now, int ticks) {
+            waiting = true;
+            since = now;
+            if (ticks == 0) return;
+            watching = players(root);
+            watching.forEach(player -> showWait(player, ticks));
+        }
+
+        private void stop() {
+            waiting = false;
+            watching.forEach(player -> showWait(player, 0));
+            watching = List.of();
         }
     }
 
