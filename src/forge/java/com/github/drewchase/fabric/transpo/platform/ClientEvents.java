@@ -6,9 +6,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.client.event.InputEvent;
-//? if >=1.19 {
+//? if >=1.19 && !(forge && >=1.20.5) {
 import net.minecraftforge.client.event.RenderGuiEvent;
-//?} else
+//?} elif <1.19
 /*import net.minecraftforge.client.event.RenderGameOverlayEvent;*/
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 //? if neoforge && >=1.20.5 {
@@ -22,6 +22,9 @@ import java.util.function.DoublePredicate;
 /** The events of the loader that the mod listens to on a client. */
 @ClientOnly
 public final class ClientEvents {
+    //? if forge && >=1.20.5
+    /*public static final java.util.List<Consumer<Canvas>> HUD = new java.util.ArrayList<>();*/
+
     private ClientEvents() {
     }
 
@@ -37,7 +40,9 @@ public final class ClientEvents {
     }
 
     public static void hud(Consumer<Canvas> listener) {
-        //? if >=1.20 {
+        //? if forge && >=1.20.5 {
+        /*HUD.add(listener);
+        *///?} elif >=1.20 {
         Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(event.getGuiGraphics())));
         //?} elif >=1.19 {
         /*Events.on(RenderGuiEvent.Post.class, event -> listener.accept(new Canvas(new com.github.drewchase.fabric.transpo.compat.GuiGraphics(event.getPoseStack()))));
@@ -51,7 +56,7 @@ public final class ClientEvents {
     /** After water and other translucent blocks. */
     public static void afterTranslucent(WorldRenderListener listener) {
         Events.on(RenderLevelStageEvent.class, event -> {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack().last().pose(), event.getCamera().getPosition(), event.getPartialTick()/*? if >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) listener.render(event.getPoseStack()/*? if !(forge && >=1.20.5) {*/.last().pose()/*?}*/, event.getCamera().getPosition(), event.getPartialTick()/*? if neoforge && >=1.21 {*//*.getGameTimeDeltaPartialTick(true)*//*?}*/);
         });
     }
 
@@ -69,7 +74,7 @@ public final class ClientEvents {
     /** The scroll wheel, before it changes the selected slot. Return true to keep the slot. */
     public static void scroll(DoublePredicate listener) {
         Events.on(InputEvent.MouseScrollingEvent.class, event -> {
-            if (listener.test(event./*? if >=1.20.2 {*//*getScrollDeltaY*//*?} else {*/getScrollDelta/*?}*/())) event.setCanceled(true);
+            if (listener.test(event./*? if >=1.20.2 {*//*? if forge {*//*getDeltaY*//*?} else {*//*getScrollDeltaY*//*?}*//*?} else {*/getScrollDelta/*?}*/())) event.setCanceled(true);
         });
     }
 }

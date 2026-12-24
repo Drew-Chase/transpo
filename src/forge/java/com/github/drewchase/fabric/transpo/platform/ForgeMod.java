@@ -21,7 +21,7 @@ public final class ForgeMod {
         Registrar.listen(bus);
         //? if neoforge && >=1.20.3
         /*StorageLookups.listen(bus);*/
-        //? if neoforge && >=1.20.5
+        //? if neoforge && >=1.20.4
         /*PacketTransport.listen(bus);*/
         if (FMLEnvironment.dist == Dist.CLIENT) ClientSetup.listen(bus);
     }

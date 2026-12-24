@@ -27,7 +27,7 @@ public final class Menus {
 
     public static <M extends AbstractContainerMenu> MenuType<M> withData(DataMenuReader<M> client) {
         //? if >=1.20.5 {
-        /*return new ExtendedScreenHandlerType<>((id, inventory, data) -> client.create(id, inventory, new FriendlyByteBuf(Unpooled.wrappedBuffer(data))), ByteBufCodecs.BYTE_ARRAY);
+        /*return new ExtendedScreenHandlerType<>((id, inventory, data) -> client.create(id, inventory, new FriendlyByteBuf(Unpooled.wrappedBuffer(data))), ByteBufCodecs.BYTE_ARRAY.cast());
         *///?} else
         return new ExtendedScreenHandlerType<>(client::create);
     }

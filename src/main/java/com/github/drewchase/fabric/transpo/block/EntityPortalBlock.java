@@ -109,7 +109,7 @@ public class EntityPortalBlock extends ModBlock implements LiquidBlockContainer 
     }
 
     @Override
-    //? if >=1.20.2 {
+    //? if >=1.20.3 {
     /*public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
     *///?} else
     public @NotNull ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {

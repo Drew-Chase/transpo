@@ -3,7 +3,7 @@
   "package": "com.github.drewchase.fabric.transpo.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [${mixins}],
-  "client": [],
+  "client": [${clientMixins}],
   "injectors": {
     "defaultRequire": 1
   },

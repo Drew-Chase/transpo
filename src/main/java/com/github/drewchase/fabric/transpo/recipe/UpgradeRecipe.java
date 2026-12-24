@@ -17,12 +17,21 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
 import java.util.Optional;
+*///?} elif >=1.20.2 {
+/*import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.FriendlyByteBuf;
 *///?} else {
 import com.google.gson.JsonObject;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 //?}
+//? if >=1.20.3 && <1.20.5 {
+/*import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import java.util.Optional;
+*///?}
 //? if >=1.21 {
 /*import net.minecraft.world.item.crafting.CraftingInput;
 *///?} else
@@ -36,6 +45,10 @@ public class UpgradeRecipe extends ShapedRecipe {
     private UpgradeRecipe(ShapedRecipe recipe) {
         //? if >=1.20.5 {
         /*super(recipe.getGroup(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
+        *///?} elif >=1.20.3 {
+        /*super(recipe.getGroup(), recipe.category(), new ShapedRecipePattern(recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), Optional.empty()), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
+        *///?} elif >=1.20.2 {
+        /*super(recipe.getGroup(), recipe.category(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
         *///?} elif >=1.19.4 {
         super(recipe.getId(), recipe.getGroup(), recipe.category(), recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), recipe.getResultItem(RegistryAccess.EMPTY), recipe.showNotification());
         //?} elif >=1.19.3 {
@@ -91,6 +104,29 @@ public class UpgradeRecipe extends ShapedRecipe {
         @Override
         public @NotNull StreamCodec<RegistryFriendlyByteBuf, UpgradeRecipe> streamCodec() {
             return STREAM_CODEC;
+        }
+        *///?} elif >=1.20.2 {
+        /*private static final Codec<UpgradeRecipe> CODEC = codec(SHAPED_RECIPE.codec());
+
+        /^* Minecraft only finds the fields of a recipe next to its type if the codec still says that it is a map. ^/
+        private static Codec<UpgradeRecipe> codec(Codec<ShapedRecipe> shaped) {
+            if (shaped instanceof MapCodec.MapCodecCodec<ShapedRecipe> map) return map.codec().<UpgradeRecipe>xmap(UpgradeRecipe::new, recipe -> recipe).codec();
+            return shaped.xmap(UpgradeRecipe::new, recipe -> recipe);
+        }
+
+        @Override
+        public @NotNull Codec<UpgradeRecipe> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public @NotNull UpgradeRecipe fromNetwork(FriendlyByteBuf buffer) {
+            return new UpgradeRecipe(SHAPED_RECIPE.fromNetwork(buffer));
+        }
+
+        @Override
+        public void toNetwork(FriendlyByteBuf buffer, UpgradeRecipe recipe) {
+            SHAPED_RECIPE.toNetwork(buffer, recipe);
         }
         *///?} else {
         @Override
