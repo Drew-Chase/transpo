@@ -21,7 +21,6 @@ public enum ControllerMode implements StringRepresentable {
     private final Sprite inactiveArrow;
     private final Sprite coloredArrow;
 
-
     ControllerMode(String id, int color, int activeTextColor, int inactiveTextColor, Sprite background, Sprite activeArrow, Sprite inactiveArrow, Sprite coloredArrow) {
         this.id = id;
         this.color = color;
@@ -36,7 +35,6 @@ public enum ControllerMode implements StringRepresentable {
     public static @Nullable ControllerMode fromId(String id) {
         return Arrays.stream(values()).filter(m -> m.id.equals(id)).findFirst().orElse(null);
     }
-
 
     public String nameKey() {
         return String.format("screen.transpo.item_network_controller.%s", id);
@@ -86,7 +84,6 @@ public enum ControllerMode implements StringRepresentable {
         if (ordinal < 0 || ordinal >= values().length) return null;
         return values()[ordinal];
     }
-
 
     @Override
     public @NotNull String getSerializedName() {

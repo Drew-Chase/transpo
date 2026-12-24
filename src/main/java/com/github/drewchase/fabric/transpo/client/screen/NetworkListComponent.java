@@ -10,11 +10,10 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntr
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -36,7 +35,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class NetworkListComponent extends BaseComponent {
     private static final int CONTENT_X = 3;
     private static final int CONTENT_Y = 3;

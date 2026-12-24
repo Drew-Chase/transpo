@@ -1,9 +1,8 @@
 package com.github.drewchase.fabric.transpo.portal;
 
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
-import team.reborn.energy.api.EnergyStorage;
-
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import java.util.function.LongSupplier;
 
 /** The buffer of a power module. Everything around it can fill it, at a limited rate, but only trips empty it. */
@@ -26,7 +25,7 @@ public final class PortalEnergy extends SnapshotParticipant<PortalEnergy.State> 
     }
 
     @Override
-    public long insert(long maxAmount, TransactionContext transaction) {
+    public long insert(long maxAmount, Transaction transaction) {
         long now = time.getAsLong();
         long received = state.tick == now ? state.received : 0;
         long inserted = Math.min(maxAmount, Math.min(MAX_INPUT - received, CAPACITY - state.amount));
@@ -42,11 +41,11 @@ public final class PortalEnergy extends SnapshotParticipant<PortalEnergy.State> 
     }
 
     @Override
-    public long extract(long maxAmount, TransactionContext transaction) {
+    public long extract(long maxAmount, Transaction transaction) {
         return 0;
     }
 
-    long spend(long maxAmount, TransactionContext transaction) {
+    long spend(long maxAmount, Transaction transaction) {
         long spent = Math.min(maxAmount, state.amount);
         if (spent <= 0) return 0;
         updateSnapshots(transaction);

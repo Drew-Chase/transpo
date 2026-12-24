@@ -18,13 +18,12 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeers;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 
 import java.util.function.BiConsumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class ControllerClientNetworking {
     private ControllerClientNetworking() {
     }

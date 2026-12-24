@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -10,7 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** A component with others inside. Children are clipped to it. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public abstract class ParentComponent extends BaseComponent {
     protected final List<BaseComponent> children = new ArrayList<>();
     protected Surface surface = Surface.NONE;

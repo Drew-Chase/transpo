@@ -1,14 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Consumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class Components {
     private Components() {
     }

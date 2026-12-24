@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleB
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.Energy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

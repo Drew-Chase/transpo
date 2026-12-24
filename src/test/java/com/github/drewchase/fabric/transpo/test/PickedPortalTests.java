@@ -7,7 +7,6 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.*;
 import com.github.drewchase.fabric.transpo.persistence.*;
 import com.github.drewchase.fabric.transpo.portal.*;
 import com.github.drewchase.fabric.transpo.transfer.*;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.*;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.*;
@@ -58,7 +57,7 @@ public class PickedPortalTests extends PortalTests {
         var walk = make(n); pick(walk, far2); var c = walk.shape().center(); ServerPlayer[] sp = new ServerPlayer[1]; at(10, () -> sp[0] = real("still", w, new Vec3(c.x - 3, walk.shape().min().getY(), c.z)));
         at(20, () -> { sp[0].teleportTo(w, c.x, walk.shape().min().getY(), c.z, -90, 0); drive(sp[0]); }); at(55, () -> check("player waits", near(sp[0], walk), sp[0].position())); at(66, () -> check("a still player travels", near(sp[0], far2), sp[0].position())); at(75, () -> server.getPlayerList().remove(sp[0]));
         // screen requests
-        var me = (ServerPlayer) player; var stranger = FakePlayer.get(w, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "stranger")); NodeIndex.get(server).rename(mine.controller(), "Mine"); none.setRouting(Routing.PICKED);
+        var me = (ServerPlayer) player; var stranger = TestPlatform.player(w, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "stranger")); NodeIndex.get(server).rename(mine.controller(), "Mine"); none.setRouting(Routing.PICKED);
         var mineList = peers(me, none); check("lists every other portal", mineList.size() == sys().entrances(n.getId()).size() && mineList.stream().noneMatch(PortalPeer::picked), mineList.size()); check("sorted by name", mineList.get(0).node().name().equals("Mine"), mineList.get(0)); var entry = mineList.stream().filter(p -> p.node().name().equals("Mine")).findFirst().orElseThrow(); check("knows its place", entry.node().pos().equals(Optional.of(mine.controller().pos())) && entry.open() && entry.cost() == PortalSystem.cost(none, mine), entry);
         check("strangers see no coordinates", peers(stranger, none).size() == mineList.size() && peers(stranger, none).stream().allMatch(p -> p.node().pos().isEmpty()), "");
         call("pick", new PickPortal(entry.node().id()), viewer(me, none)); check("picking works", sys().picked(none) == mine && peers(me, none).stream().filter(PortalPeer::picked).count() == 1, ""); call("pick", new PickPortal(987654), viewer(me, none)); check("unknown id changes nothing", sys().picked(none) == mine, "");

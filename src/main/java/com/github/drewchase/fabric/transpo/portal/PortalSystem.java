@@ -6,19 +6,18 @@ import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -67,8 +66,8 @@ public final class PortalSystem {
     }
 
     public static void register() {
-        ServerTickEvents.END_SERVER_TICK.register(server -> get(server).tick());
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> instance = null);
+        Events.serverTick(server -> get(server).tick());
+        Events.serverStopped(server -> instance = null);
     }
 
     public static PortalSystem get(MinecraftServer server) {

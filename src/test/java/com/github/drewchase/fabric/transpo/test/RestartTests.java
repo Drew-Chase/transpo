@@ -1,8 +1,8 @@
 package com.github.drewchase.fabric.transpo.test;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.*;
 import com.github.drewchase.fabric.transpo.bus.*;
 import com.github.drewchase.fabric.transpo.persistence.*;
-import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.minecraft.core.*;
 import java.nio.file.*;
 public class RestartTests extends TestRig {
@@ -13,7 +13,7 @@ public class RestartTests extends TestRig {
         check("restart keeps batteries", total().equals(Files.readString(Path.of("expect.txt"))), total() + " vs " + Files.readString(Path.of("expect.txt")));
         PortalTests.again();
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);
-        ServerTickEvents.START_SERVER_TICK.register(s -> start = System.nanoTime()); ServerTickEvents.END_SERVER_TICK.register(s -> { sum += System.nanoTime() - start; n++; });
+        TestPlatform.beforeTick(() -> start = System.nanoTime()); Events.serverTick(s -> { sum += System.nanoTime() - start; n++; });
         for (int x = 0; x < 5; x++) for (int z = 0; z < 8; z++) w.setChunkForced(20 + x, z, true);
         at(100, () -> { sum = 0; n = 0; }); at(200, () -> { System.out.println("RIG tick ms before " + sum / 1e6 / n);
             for (int i = 0; i < 500; i++) { BlockPos p = new BlockPos(321 + i % 10 * 7, -55, i / 10 * 2 + 1); cell(w, p, 1L << 50, 1L << 50, false, true); cell(w, p.east(4), 0, 1L << 50, true, false); line(w, p.east(), cable(4), cable(4), cable(4)); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); } });

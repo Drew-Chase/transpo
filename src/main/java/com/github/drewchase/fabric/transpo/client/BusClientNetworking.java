@@ -8,11 +8,10 @@ import com.github.drewchase.fabric.transpo.network.BusPackets.BusState;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConversionPreview;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PumpState;
 import com.github.drewchase.fabric.transpo.network.Packets;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class BusClientNetworking {
     private BusClientNetworking() {
     }

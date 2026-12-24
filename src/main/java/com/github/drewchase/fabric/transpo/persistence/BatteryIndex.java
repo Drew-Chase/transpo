@@ -1,9 +1,10 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -16,7 +17,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import team.reborn.energy.api.EnergyStorage;
 
 import java.math.BigInteger;
 import java.util.Collections;
@@ -244,7 +244,7 @@ public class BatteryIndex extends SavedData {
         }
 
         @Override
-        public long insert(long maxAmount, TransactionContext transaction) {
+        public long insert(long maxAmount, Transaction transaction) {
             long inserted = Math.min(maxAmount, capacity - amount);
             if (inserted <= 0) return 0;
             updateSnapshots(transaction);
@@ -253,7 +253,7 @@ public class BatteryIndex extends SavedData {
         }
 
         @Override
-        public long extract(long maxAmount, TransactionContext transaction) {
+        public long extract(long maxAmount, Transaction transaction) {
             long extracted = Math.min(maxAmount, amount);
             if (extracted <= 0) return 0;
             updateSnapshots(transaction);

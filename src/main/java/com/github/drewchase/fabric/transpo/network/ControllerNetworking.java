@@ -29,10 +29,10 @@ import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -84,7 +84,7 @@ public final class ControllerNetworking {
         NodeNetworking.register();
         PortalNetworking.register();
 
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
+        Events.serverTick(server -> {
             TransferHistory.get(server).tick(server);
             if (server.getTickCount() % REFRESH_TICKS == 0) sync(server);
         });

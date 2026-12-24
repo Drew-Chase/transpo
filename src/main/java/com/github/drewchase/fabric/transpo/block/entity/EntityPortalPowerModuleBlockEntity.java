@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
 import com.github.drewchase.fabric.transpo.portal.PortalPower;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.Energy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;

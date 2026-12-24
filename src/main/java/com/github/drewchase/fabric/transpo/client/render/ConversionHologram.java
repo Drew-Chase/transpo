@@ -7,11 +7,9 @@ import com.github.drewchase.fabric.transpo.network.BusPackets.ConversionPreview;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConvertBus;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PreviewConversion;
 import com.github.drewchase.fabric.transpo.network.Packets;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import com.github.drewchase.fabric.transpo.platform.ClientEvents;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class ConversionHologram {
     private static final String KEY = "hologram.transpo.convert.";
     private static final int OPTIONS = 2;
@@ -64,12 +62,9 @@ public final class ConversionHologram {
     }
 
     public static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(ConversionHologram::tick);
-        HudRenderCallback.EVENT.register((graphics, delta) -> {
-            Canvas canvas = new Canvas(graphics);
-            canvas.inFront(200, () -> draw(canvas));
-        });
-        UseBlockCallback.EVENT.register(ConversionHologram::use);
+        ClientEvents.tick(ConversionHologram::tick);
+        ClientEvents.hud(canvas -> canvas.inFront(200, () -> draw(canvas)));
+        Events.useBlock(ConversionHologram::use);
     }
 
     public static void show(ConversionPreview packet) {

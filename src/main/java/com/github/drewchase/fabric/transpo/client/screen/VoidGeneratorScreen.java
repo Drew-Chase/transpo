@@ -4,15 +4,14 @@ import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class VoidGeneratorScreen extends SlotScreen<VoidGeneratorMenu> {
     private static final String KEY = "screen.transpo.void_generator.";
     private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/container/dispenser.png");

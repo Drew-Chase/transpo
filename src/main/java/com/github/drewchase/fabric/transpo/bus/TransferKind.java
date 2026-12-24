@@ -1,9 +1,9 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import it.unimi.dsi.fastutil.objects.Object2LongMap;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -11,8 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Predicate;
 
 public interface TransferKind<R> {
     static TransferKind<?> of(TransferType type) {
@@ -41,17 +39,33 @@ public interface TransferKind<R> {
         return true;
     }
 
-    Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side);
+    /** Finds the storages of this kind. */
+    BlockStorages.Lookup<? extends Storage<R>> lookup();
+
+    default Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side) {
+        BlockStorages.Cache<? extends Storage<R>> cache = lookup().cache(level, pos);
+        return new Endpoint<>(() -> cache.find(side));
+    }
 
     /** The storage of a network's batteries, or null if this kind has none. */
     default @Nullable Endpoint<R> storage(BatteryIndex.Pool pool) {
         return null;
     }
 
-    boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode);
+    default boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode) {
+        Storage<R> storage = lookup().find(level, pos, side);
+        if (storage == null) return false;
+        return switch (mode) {
+            case IGNORE -> true;
+            case PULL -> storage.supportsExtraction();
+            case PUSH -> storage.supportsInsertion();
+        };
+    }
 
     /** Whether the block at {@code pos} exposes this kind of storage on {@code side}. Runs on both sides, for bus connections. */
-    boolean exposes(Level level, BlockPos pos, Direction side);
+    default boolean exposes(Level level, BlockPos pos, Direction side) {
+        return lookup().find(level, pos, side) != null;
+    }
 
     @Nullable BlockPos partner(ServerLevel level, BlockPos pos);
 
@@ -86,13 +100,5 @@ public interface TransferKind<R> {
 
     default double perSecond(BusTier tier) {
         return amount(tier) * 20.0 / interval(tier) / unit();
-    }
-
-    interface Endpoint<R> {
-        Object2LongMap<R> contents(long limit, Predicate<R> filter);
-
-        long extract(R resource, long amount, TransactionContext transaction);
-
-        long insert(R resource, long amount, TransactionContext transaction);
     }
 }

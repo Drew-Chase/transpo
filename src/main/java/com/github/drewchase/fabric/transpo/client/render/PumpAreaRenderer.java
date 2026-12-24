@@ -1,17 +1,14 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
+import com.github.drewchase.fabric.transpo.platform.ClientEvents;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
@@ -38,7 +35,7 @@ import java.util.Map;
  * walls that glow towards their edges, a solid frame with heavier corners, and a pulse that travels towards the pump.
  * Parts behind blocks or water are drawn fainter.
  */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class PumpAreaRenderer {
     private static final float PREVIEW_ALPHA = 0.6F;
     private static final float HIDDEN_ALPHA = 0.3F;
@@ -75,8 +72,10 @@ public final class PumpAreaRenderer {
     }
 
     public static void register() {
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(PumpAreaRenderer::render);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PumpAreaRenderer::clear));
+        ClientEvents.afterTranslucent(PumpAreaRenderer::render);
+        ClientEvents.tick(client -> {
+            if (client.level == null) clear();
+        });
     }
 
     private static void clear() {
@@ -84,7 +83,7 @@ public final class PumpAreaRenderer {
         dimension = null;
     }
 
-    private static void render(WorldRenderContext context) {
+    private static void render(Matrix4f pose, Vec3 camera, float delta) {
         Minecraft client = Minecraft.getInstance();
         Level level = client.level;
         if (level == null || client.player == null) return;
@@ -109,10 +108,7 @@ public final class PumpAreaRenderer {
         if (OPEN.isEmpty() && preview == null) return;
 
         Direction previewFacing = preview == null ? null : Direction.orderedByNearest(client.player)[0];
-        Matrix4f pose = context.matrixStack().last().pose();
-        Vec3 camera = context.camera().getPosition();
         long time = level.getGameTime();
-        float delta = context.tickDelta();
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();

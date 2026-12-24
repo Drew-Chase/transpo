@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.persistence;
 
+import com.github.drewchase.fabric.transpo.platform.Travel;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalShape;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;

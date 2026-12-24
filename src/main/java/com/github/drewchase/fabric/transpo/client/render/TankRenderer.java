@@ -2,13 +2,12 @@ package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.github.drewchase.fabric.transpo.platform.FluidLook;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidTraits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
@@ -21,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
     private static final float MIN = 0.0625F;
     private static final float MAX = 0.9375F;
@@ -32,22 +31,22 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
 
     @Override
     public void render(TankBlockEntity tank, float delta, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        FluidVariant fluid = tank.fluid();
+        FluidKey fluid = tank.fluid();
         BlockState state = tank.getBlockState();
         if (fluid.isBlank() || tank.amount() <= 0 || !(state.getBlock() instanceof TankBlock block)) return;
-        TextureAtlasSprite sprite = FluidVariantRendering.getSprite(fluid);
+        TextureAtlasSprite sprite = FluidLook.sprite(fluid);
         if (sprite == null) return;
-        int color = FluidVariantRendering.getColor(fluid, tank.getLevel(), tank.getBlockPos());
+        int color = FluidLook.color(fluid, tank.getLevel(), tank.getBlockPos());
         float fill = fill(tank, block);
         // Joined sides reach the block edge, so a joined tank reads as one body of fluid.
         float x0 = joined(state, Direction.WEST) ? 0 : MIN, x1 = joined(state, Direction.EAST) ? 1 : MAX;
         float z0 = joined(state, Direction.NORTH) ? 0 : MIN, z1 = joined(state, Direction.SOUTH) ? 1 : MAX;
         float lo = joined(state, Direction.DOWN) ? 0 : MIN, hi = joined(state, Direction.UP) ? 1 : MAX;
         float height = (hi - lo) * fill;
-        boolean gas = FluidVariantAttributes.isLighterThanAir(fluid);
+        boolean gas = FluidTraits.isGas(fluid);
         float bottom = gas ? hi - height : lo;
         float top = gas ? hi : lo + height;
-        int brightness = FluidVariantAttributes.getLuminance(fluid) > 0 ? LightTexture.FULL_BRIGHT : light;
+        int brightness = FluidTraits.glows(fluid) ? LightTexture.FULL_BRIGHT : light;
         VertexConsumer consumer = buffers.getBuffer(Sheets.translucentCullBlockSheet());
         Quad quad = new Quad(consumer, pose.last().pose(), pose.last().normal(), sprite, color, brightness, overlay, x0, x1, z0, z1);
         if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
@@ -66,7 +65,7 @@ public class TankRenderer implements BlockEntityRenderer<TankBlockEntity> {
     }
 
     /** A joined neighbour holding the same fluid at least as high hides this face. */
-    private static boolean covered(TankBlockEntity tank, FluidVariant fluid, Direction side, float fill) {
+    private static boolean covered(TankBlockEntity tank, FluidKey fluid, Direction side, float fill) {
         if (!joined(tank.getBlockState(), side) || tank.getLevel() == null) return false;
         if (!(tank.getLevel().getBlockEntity(tank.getBlockPos().relative(side)) instanceof TankBlockEntity other) || !other.fluid().equals(fluid) || other.amount() <= 0) return false;
         return !(other.getBlockState().getBlock() instanceof TankBlock block) || fill(other, block) >= fill;

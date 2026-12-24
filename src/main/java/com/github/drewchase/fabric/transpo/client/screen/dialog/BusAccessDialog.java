@@ -9,12 +9,11 @@ import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.BusPackets.BusAccess;
 import com.github.drewchase.fabric.transpo.network.BusPackets.SetBusPublic;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class BusAccessDialog extends ControllerDialog {
     private static final int WIDTH = 224;
     private static final int TOGGLE_Y = 28;

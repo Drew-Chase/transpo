@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -12,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /** A text field: Minecraft's own one, one pixel inside this component because it draws its border outside itself. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class TextBoxComponent extends BaseComponent {
     private static final int HEIGHT = 16;
 

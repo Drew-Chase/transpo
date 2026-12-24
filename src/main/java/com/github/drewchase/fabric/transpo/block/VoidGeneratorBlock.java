@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.Energy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

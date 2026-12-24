@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 
 /** A filled rectangle. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class BoxComponent extends BaseComponent {
     private final int color;
 

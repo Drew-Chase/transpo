@@ -6,8 +6,6 @@ import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.BusAccessDialog;
-import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
-import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MemberActions;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
@@ -15,21 +13,19 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Components;
 import com.github.drewchase.fabric.transpo.client.ui.Containers;
 import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
-import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
 import com.github.drewchase.fabric.transpo.client.ui.Insets;
 import com.github.drewchase.fabric.transpo.client.ui.ItemComponent;
 import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
-import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.*;
 import com.github.drewchase.fabric.transpo.network.Packets;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.github.drewchase.fabric.transpo.storage.Energy;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -37,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -45,7 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class TransferBusScreen extends PanelScreen<TransferBusMenu> {
     private static final ResourceLocation WIDGETS = Transpo.id("textures/gui/widgets.png");
     private static final int WIDGETS_WIDTH = 256;

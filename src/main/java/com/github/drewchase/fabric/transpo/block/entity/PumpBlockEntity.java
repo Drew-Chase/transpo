@@ -3,15 +3,16 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Energy;
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.SimpleEnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.SimpleFluidStorage;
+import com.github.drewchase.fabric.transpo.storage.Storage;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -22,22 +23,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.LimitingEnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 public class PumpBlockEntity extends BlockEntity {
     private static final int IDLE_TICKS = 40;
     private static final Direction[] DIRECTIONS = Direction.values();
 
-    private final SingleVariantStorage<FluidVariant> storage = new SingleVariantStorage<>() {
+    private final SimpleFluidStorage storage = new SimpleFluidStorage() {
         @Override
-        protected FluidVariant getBlankVariant() {
-            return FluidVariant.blank();
-        }
-
-        @Override
-        protected long getCapacity(FluidVariant variant) {
+        public long getCapacity() {
             return ((PumpBlock) getBlockState().getBlock()).buffer();
         }
 
@@ -46,11 +39,11 @@ public class PumpBlockEntity extends BlockEntity {
             setChanged();
         }
     };
-    private final Storage<FluidVariant> exposed = FilteringStorage.extractOnlyOf(storage);
+    private final FluidStorage exposed = storage.extractOnly();
     private final SimpleEnergyStorage energy;
     private final EnergyStorage energyInput;
     @SuppressWarnings("unchecked")
-    private final BlockApiCache<Storage<FluidVariant>, Direction>[] outputs = new BlockApiCache[DIRECTIONS.length];
+    private final BlockStorages.Cache<Storage<FluidKey>>[] outputs = new BlockStorages.Cache[DIRECTIONS.length];
     private final BlockPos.MutableBlockPos cursorPos = new BlockPos.MutableBlockPos();
     private int cursor;
     private int cooldown;
@@ -66,7 +59,7 @@ public class PumpBlockEntity extends BlockEntity {
                 setChanged();
             }
         };
-        energyInput = new LimitingEnergyStorage(energy, Long.MAX_VALUE, 0);
+        energyInput = energy.insertOnly();
     }
 
     /** What buses, cables and machines see: no side may drain the energy, and the nozzle takes nothing. */
@@ -74,8 +67,8 @@ public class PumpBlockEntity extends BlockEntity {
         return side != null && side == getBlockState().getValue(PumpBlock.FACING) ? null : energyInput;
     }
 
-    public FluidVariant fluid() {
-        return storage.variant;
+    public FluidKey fluid() {
+        return storage.fluid;
     }
 
     public long amount() {
@@ -90,7 +83,7 @@ public class PumpBlockEntity extends BlockEntity {
         return energy.amount < PumpBlock.ENERGY_PER_BUCKET ? Status.NO_POWER : status;
     }
 
-    public @Nullable Storage<FluidVariant> storage(@Nullable Direction side) {
+    public @Nullable FluidStorage storage(@Nullable Direction side) {
         return side != null && side == getBlockState().getValue(PumpBlock.FACING) ? null : exposed;
     }
 
@@ -101,7 +94,7 @@ public class PumpBlockEntity extends BlockEntity {
         Direction facing = state.getValue(PumpBlock.FACING);
         if (sleep > 0) sleep -= block.interval();
         else pump(level, pos, facing, block);
-        if (!storage.isResourceBlank()) push(level, pos, facing);
+        if (!storage.isEmpty()) push(level, pos, facing);
     }
 
     private void push(ServerLevel level, BlockPos pos, Direction facing) {
@@ -109,10 +102,10 @@ public class PumpBlockEntity extends BlockEntity {
             if (direction == facing || storage.amount <= 0) continue;
             BlockPos target = pos.relative(direction);
             if (level.getBlockState(target).getBlock() instanceof TransferBusBlock) continue;
-            BlockApiCache<Storage<FluidVariant>, Direction> cache = outputs[direction.ordinal()];
-            if (cache == null) cache = outputs[direction.ordinal()] = BlockApiCache.create(FluidStorage.SIDED, level, target);
-            Storage<FluidVariant> found = cache.find(direction.getOpposite());
-            if (found != null) StorageUtil.move(storage, found, variant -> true, Long.MAX_VALUE, null);
+            BlockStorages.Cache<Storage<FluidKey>> cache = outputs[direction.ordinal()];
+            if (cache == null) cache = outputs[direction.ordinal()] = BlockStorages.FLUIDS.cache(level, target);
+            Storage<FluidKey> found = cache.find(direction.getOpposite());
+            if (found != null && found.supportsInsertion()) Moves.move(storage, found, storage.fluid, storage.amount);
         }
     }
 
@@ -146,7 +139,7 @@ public class PumpBlockEntity extends BlockEntity {
             BlockState state = chunk.getBlockState(cursorPos);
             if (!(state.getBlock() instanceof BucketPickup pickup)) continue;
             try (Transaction transaction = Transaction.openOuter()) {
-                if (storage.insert(FluidVariant.of(fluid.getType()), FluidConstants.BUCKET, transaction) != FluidConstants.BUCKET) {
+                if (storage.insert(FluidKey.of(fluid.getType()), FluidStorage.BUCKET, transaction) != FluidStorage.BUCKET) {
                     cursor--;
                     status = Status.FULL;
                     return;
@@ -167,14 +160,14 @@ public class PumpBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        TankBlockEntity.save(storage, tag);
+        storage.save(tag);
         if (energy.amount > 0) tag.putLong("Energy", energy.amount);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        TankBlockEntity.load(storage, tag);
+        storage.load(tag);
         energy.amount = Math.max(0, Math.min(energy.capacity, tag.getLong("Energy")));
     }
 

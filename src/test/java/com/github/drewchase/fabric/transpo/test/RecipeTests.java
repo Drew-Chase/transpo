@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.test;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.*;
 import com.github.drewchase.fabric.transpo.block.*;
 import com.github.drewchase.fabric.transpo.block.entity.*;
@@ -7,7 +8,6 @@ import com.github.drewchase.fabric.transpo.persistence.*;
 import com.github.drewchase.fabric.transpo.recipe.UpgradeRecipe;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.*;
-import net.fabricmc.fabric.api.transfer.v1.fluid.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +40,7 @@ public class RecipeTests extends TestRig {
             boolean up = id.matches(".*(tank|pump|battery)_tier_[234]"); check("type " + id, up == r instanceof UpgradeRecipe, r.getClass().getSimpleName()); check("unlock " + id, server.getAdvancements().getAdvancement(new ResourceLocation("transpo:recipes/" + id.substring(8))) != null, "");
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer()); net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket.toNetwork(buf, r); var back = net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket.fromNetwork(buf); check("sync " + id, back.getClass() == r.getClass() && ((ShapedRecipe) back).matches(g, w), ""); }
         eq("transpo items", 47, n);
-        CompoundTag water = new CompoundTag(), f = new CompoundTag(); f.put("variant", FluidVariant.of(Fluids.WATER).toNbt()); f.putLong("amount", 3 * 81000); water.put("Fluid", f);
+        CompoundTag water = new CompoundTag(), f = new CompoundTag(); f.put("variant", FluidKey.of(Fluids.WATER).save()); f.putLong("amount", 3 * 81000); water.put("Fluid", f);
         BlockPos p = next(); var tank = climb(with(TranspoRegistries.TANKS.get(0), water), "tank"); place(tank, p); eq("placed tank holds fluid", 3 * 81000, ((TankBlockEntity) w.getBlockEntity(p)).amount());
         var pump = climb(with(TranspoRegistries.PUMPS.get(0), water), "pump"); place(pump, p.east(4)); eq("placed pump holds fluid", 3 * 81000, ((PumpBlockEntity) w.getBlockEntity(p.east(4))).amount());
         var nw = net(TransferType.ENERGY); CompoundTag e = new CompoundTag(); e.putLong("Energy", 777_777); e.putUUID("NetworkId", nw.getId()); e.putString("network", nw.getName());

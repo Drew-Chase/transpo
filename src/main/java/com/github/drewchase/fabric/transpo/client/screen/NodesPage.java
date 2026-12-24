@@ -20,12 +20,11 @@ import com.github.drewchase.fabric.transpo.network.NodePackets.RenameNode;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +34,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /** Every block linked to a network. The selected one can be renamed and shows what it moved over time. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class NodesPage extends NetworkPage {
     private static final int NARROW_LIST = 184;
     private static final int WIDE_LIST = 200;

@@ -8,9 +8,8 @@ import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** A tab about one network: its name, and the range its graph covers. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 abstract class NetworkPage extends StackLayout {
     protected static final int LEFT = 8;
     protected static final int TOP = 28;

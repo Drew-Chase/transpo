@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
@@ -9,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** A part of a screen. Mouse positions given to it are relative to its own corner, except while drawing. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public abstract class BaseComponent {
     protected int x;
     protected int y;

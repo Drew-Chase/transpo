@@ -2,14 +2,11 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
 import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
-import com.github.drewchase.fabric.transpo.client.ui.Containers;
-import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
 import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -17,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class DialogStack {
     private static final int DIM = 0x99000000;
     private static final int DEPTH = 500;

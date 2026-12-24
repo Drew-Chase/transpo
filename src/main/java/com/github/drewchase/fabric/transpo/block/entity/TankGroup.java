@@ -1,16 +1,15 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
 import com.github.drewchase.fabric.transpo.block.TankBlock;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
+import com.github.drewchase.fabric.transpo.storage.FluidTraits;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.SimpleFluidStorage;
+import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
-import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -35,10 +34,10 @@ import java.util.List;
  * <p>Built once by a flood fill over loaded chunks and cached on every member. Joining, breaking, or a member's chunk
  * loading or unloading invalidates it; the next access rebuilds it.
  */
-public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> implements SingleSlotStorage<FluidVariant> {
+public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> implements FluidStorage {
     private static final Direction[] DIRECTIONS = Direction.values();
 
-    record Totals(FluidVariant fluid, long amount) {
+    record Totals(FluidKey fluid, long amount) {
     }
 
     /** Members sorted by height. */
@@ -48,7 +47,7 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
     /** Capacity of the layers below each layer, then the total. */
     private final long[] below;
     private final long memberCapacity;
-    private FluidVariant fluid = FluidVariant.blank();
+    private FluidKey fluid = FluidKey.BLANK;
     private long amount;
     /** Members holding a fluid other than {@link #fluid}; such a group is never redistributed. */
     private boolean mixed;
@@ -122,8 +121,8 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
         return layers[layer + 1] - layers[layer];
     }
 
-    private static boolean gas(FluidVariant fluid) {
-        return FluidVariantAttributes.isLighterThanAir(fluid);
+    private static boolean gas(FluidKey fluid) {
+        return FluidTraits.isGas(fluid);
     }
 
     /** Capacity of the layers that fill before this one. */
@@ -145,15 +144,14 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
             int count = size(layer);
             for (int i = 0; i < count; i++) {
                 long share = fill / count + (i < fill % count ? 1 : 0);
-                members[layers[layer] + i].set(share > 0 ? fluid : FluidVariant.blank(), share);
+                members[layers[layer] + i].set(share > 0 ? fluid : FluidKey.BLANK, share);
             }
         }
     }
 
     @Override
-    public long insert(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-        StoragePreconditions.notBlankNotNegative(resource, maxAmount);
-        if (!fluid.isBlank() && !fluid.equals(resource)) return 0;
+    public long insert(FluidKey resource, long maxAmount, Transaction transaction) {
+        if (resource.isBlank() || !fluid.isBlank() && !fluid.equals(resource)) return 0;
         boolean gas = gas(resource);
         boolean ordered = settled && !mixed;
         long left = maxAmount;
@@ -173,8 +171,7 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
     }
 
     @Override
-    public long extract(FluidVariant resource, long maxAmount, TransactionContext transaction) {
-        StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+    public long extract(FluidKey resource, long maxAmount, Transaction transaction) {
         if (fluid.isBlank() || !fluid.equals(resource)) return 0;
         boolean gas = gas(resource);
         boolean ordered = settled && !mixed;
@@ -189,19 +186,19 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
         if (moved > 0) {
             updateSnapshots(transaction);
             amount -= moved;
-            if (amount <= 0 && !mixed) fluid = FluidVariant.blank();
+            if (amount <= 0 && !mixed) fluid = FluidKey.BLANK;
         }
         return moved;
     }
 
     /** Moves up to {@code max} into or out of one layer, an even share per tank; a second pass takes up what is left. */
-    private long spread(int layer, FluidVariant resource, long max, TransactionContext transaction, boolean insert) {
+    private long spread(int layer, FluidKey resource, long max, Transaction transaction, boolean insert) {
         int from = layers[layer], to = layers[layer + 1];
         long left = max;
         for (int pass = 0; pass < 2 && left > 0; pass++) {
             for (int i = from; i < to && left > 0; i++) {
                 long share = Math.max(1, left / (to - i));
-                SingleVariantStorage<FluidVariant> storage = members[i].storage();
+                SimpleFluidStorage storage = members[i].storage();
                 left -= insert ? storage.insert(resource, share, transaction) : storage.extract(resource, share, transaction);
             }
         }
@@ -209,12 +206,7 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
     }
 
     @Override
-    public boolean isResourceBlank() {
-        return fluid.isBlank() || amount <= 0;
-    }
-
-    @Override
-    public FluidVariant getResource() {
+    public FluidKey getResource() {
         return fluid;
     }
 

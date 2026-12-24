@@ -10,9 +10,8 @@ import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowAllTypes;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.AllowType;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalState;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.portal.PortalTravel;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -33,7 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Which entity types a portal lets through. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class AllowedTypesDialog extends ControllerDialog {
     private static final int WIDTH = 224;
     private static final int HEIGHT = 148;

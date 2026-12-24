@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.world.item.ItemStack;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class ItemComponent extends BaseComponent {
     private ItemStack stack;
 

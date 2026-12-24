@@ -20,10 +20,9 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** One list for every type on the left. A block shows its three channels on the right, a handheld the selected network. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMenu> {
     private static final ResourceLocation BACKGROUND = Transpo.id("textures/gui/universal_controller.png");
     private static final int WIDTH = 340;

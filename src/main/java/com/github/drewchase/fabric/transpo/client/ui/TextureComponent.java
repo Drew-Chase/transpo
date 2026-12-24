@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.resources.ResourceLocation;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class TextureComponent extends BaseComponent {
     private final ResourceLocation texture;
     private final int u;

@@ -10,16 +10,15 @@ import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class MembersDialog extends ControllerDialog {
     private static final int VISIBLE_ROWS = 5;
     private static final int ROW_HEIGHT = 18;

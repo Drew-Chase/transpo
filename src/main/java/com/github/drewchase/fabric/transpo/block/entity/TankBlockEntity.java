@@ -2,8 +2,8 @@ package com.github.drewchase.fabric.transpo.block.entity;
 
 import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.SimpleFluidStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -18,14 +18,9 @@ import org.jetbrains.annotations.NotNull;
 public class TankBlockEntity extends BlockEntity {
     private static final int SYNC_DELAY = 4;
 
-    private final SingleVariantStorage<FluidVariant> storage = new SingleVariantStorage<>() {
+    private final SimpleFluidStorage storage = new SimpleFluidStorage() {
         @Override
-        protected FluidVariant getBlankVariant() {
-            return FluidVariant.blank();
-        }
-
-        @Override
-        protected long getCapacity(FluidVariant variant) {
+        public long getCapacity() {
             return ((TankBlock) getBlockState().getBlock()).capacity();
         }
 
@@ -42,7 +37,7 @@ public class TankBlockEntity extends BlockEntity {
         super(TranspoRegistries.TANK_BLOCK_ENTITY, pos, state);
     }
 
-    public SingleVariantStorage<FluidVariant> storage() {
+    public SimpleFluidStorage storage() {
         return storage;
     }
 
@@ -76,15 +71,15 @@ public class TankBlockEntity extends BlockEntity {
     }
 
     /** Sets this tank's share directly; only for {@link TankGroup#settle}, outside transactions. */
-    void set(FluidVariant fluid, long amount) {
-        if (storage.amount == amount && storage.variant.equals(fluid)) return;
-        storage.variant = fluid;
+    void set(FluidKey fluid, long amount) {
+        if (storage.amount == amount && storage.fluid.equals(fluid)) return;
+        storage.fluid = fluid;
         storage.amount = amount;
         changed();
     }
 
-    public FluidVariant fluid() {
-        return storage.variant;
+    public FluidKey fluid() {
+        return storage.fluid;
     }
 
     public long amount() {
@@ -98,29 +93,16 @@ public class TankBlockEntity extends BlockEntity {
         }
     }
 
-    static void save(SingleVariantStorage<FluidVariant> storage, CompoundTag tag) {
-        if (storage.isResourceBlank() || storage.amount <= 0) return;
-        CompoundTag fluid = new CompoundTag();
-        storage.writeNbt(fluid);
-        tag.put("Fluid", fluid);
-    }
-
-    static void load(SingleVariantStorage<FluidVariant> storage, CompoundTag tag) {
-        CompoundTag fluid = tag.getCompound("Fluid");
-        storage.variant = FluidVariant.fromNbt(fluid.getCompound("variant"));
-        storage.amount = storage.variant.isBlank() ? 0 : fluid.getLong("amount");
-    }
-
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        save(storage, tag);
+        storage.save(tag);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        load(storage, tag);
+        storage.load(tag);
     }
 
     @Override

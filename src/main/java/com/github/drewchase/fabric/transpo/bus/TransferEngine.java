@@ -5,6 +5,8 @@ import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -12,7 +14,6 @@ import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
@@ -61,7 +62,7 @@ public final class TransferEngine<R> {
     private final PriorityQueue<Arrival<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(arrival -> arrival.cargo.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<Target<R>>> targets = new HashMap<>();
     private final Set<TransferBusBlockEntity> carriers = new ReferenceOpenHashSet<>();
-    private final Map<Face, TransferKind.Endpoint<R>> endpoints = new HashMap<>();
+    private final Map<Face, Endpoint<R>> endpoints = new HashMap<>();
     private long now;
 
     TransferEngine(BusSystem system, TransferKind<R> kind, TranspoNetworks networks, BatteryIndex batteries) {
@@ -135,7 +136,7 @@ public final class TransferEngine<R> {
         }
     }
 
-    void chunkLoaded(ServerLevel level, long chunk) {
+    private void wake(ServerLevel level, long chunk) {
         Long2ObjectMap<List<Source>> chunks = asleep.get(level.dimension());
         List<Source> waking = chunks == null ? null : chunks.remove(chunk);
         if (waking != null) for (Source source : waking) schedule(source, 2);
@@ -189,7 +190,7 @@ public final class TransferEngine<R> {
             ServerLevel level = system.server().getLevel(entry.getKey());
             if (level == null) continue;
             for (long chunk : entry.getValue().keySet().toLongArray()) {
-                if (level.shouldTickBlocksAt(chunk)) chunkLoaded(level, chunk);
+                if (level.shouldTickBlocksAt(chunk)) wake(level, chunk);
             }
         }
     }
@@ -206,7 +207,7 @@ public final class TransferEngine<R> {
 
     private void poll(Drain drain) {
         BatteryIndex.Pool pool = batteries.pool(drain.network);
-        TransferKind.Endpoint<R> storage = pool == null ? null : kind.storage(pool);
+        Endpoint<R> storage = pool == null ? null : kind.storage(pool);
         if (storage == null) {
             drains.remove(drain.network);
             return;
@@ -230,7 +231,7 @@ public final class TransferEngine<R> {
         for (Map.Entry<UUID, BusTier> entry : reached.entrySet()) {
             if (dispatch.remaining <= 0 || dispatch.offered.isEmpty()) return;
             BatteryIndex.Pool pool = batteries.pool(entry.getKey());
-            TransferKind.Endpoint<R> storage = pool == null ? null : kind.storage(pool);
+            Endpoint<R> storage = pool == null ? null : kind.storage(pool);
             if (storage == null || !move(storage, dispatch, null, Math.min(dispatch.remaining, kind.amount(entry.getValue())), null)) continue;
             if (dispatch.tier == null) dispatch.tier = entry.getValue();
         }
@@ -261,7 +262,7 @@ public final class TransferEngine<R> {
             source.stalled = true;
             return;
         }
-        TransferKind.Endpoint<R> endpoint = endpoint(level, source.face);
+        Endpoint<R> endpoint = endpoint(level, source.face);
         BusFilter filter = system.filter(source.face);
         long limit = kind.amount(source.tier);
         Object2LongMap<R> contents = endpoint.contents(limit, resource -> filter == null || kind.matches(filter, resource));
@@ -335,7 +336,7 @@ public final class TransferEngine<R> {
         int hold = hold(source, route);
         boolean moved = false;
         for (Object2LongMap.Entry<R> entry : accepted.object2LongEntrySet()) {
-            long amount = dispatch.endpoint == null ? entry.getLongValue() : extract(dispatch.endpoint, entry.getKey(), entry.getLongValue());
+            long amount = dispatch.endpoint == null ? entry.getLongValue() : dispatch.endpoint.extract(entry.getKey(), entry.getLongValue());
             if (amount <= 0) continue;
             moved = true;
             dispatch.took(entry.getKey(), amount);
@@ -364,31 +365,19 @@ public final class TransferEngine<R> {
     }
 
     /** Moves up to {@code limit} into an endpoint, and counts it as delivered if there is a path. */
-    private boolean move(TransferKind.Endpoint<R> endpoint, Dispatch dispatch, @Nullable BusFilter filter, long limit, @Nullable RouteNode.Path path) {
+    private boolean move(Endpoint<R> endpoint, Dispatch dispatch, @Nullable BusFilter filter, long limit, @Nullable RouteNode.Path path) {
         boolean moved = false;
         for (R resource : List.copyOf(dispatch.offered.keySet())) {
             if (limit <= 0) break;
             if (filter != null && !kind.matches(filter, resource)) continue;
-            long amount;
-            try (Transaction transaction = Transaction.openOuter()) {
-                amount = endpoint.insert(resource, Math.min(limit, dispatch.offered.getLong(resource)), transaction);
-                if (amount <= 0 || dispatch.endpoint.extract(resource, amount, transaction) != amount) continue;
-                transaction.commit();
-            }
+            long amount = dispatch.endpoint.moveTo(endpoint, resource, Math.min(limit, dispatch.offered.getLong(resource)));
+            if (amount <= 0) continue;
             moved = true;
             limit -= amount;
             dispatch.took(resource, amount);
             if (path != null) delivered(path, resource, amount);
         }
         return moved;
-    }
-
-    private static <R> long extract(TransferKind.Endpoint<R> endpoint, R resource, long amount) {
-        try (Transaction transaction = Transaction.openOuter()) {
-            long extracted = endpoint.extract(resource, amount, transaction);
-            transaction.commit();
-            return extracted;
-        }
     }
 
     private int hold(Face source, RouteNode route) {
@@ -402,7 +391,7 @@ public final class TransferEngine<R> {
 
     private Object2LongMap<R> accept(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit) {
         Object2LongLinkedOpenHashMap<R> accepted = null;
-        TransferKind.Endpoint<R> endpoint = endpoint(level, face);
+        Endpoint<R> endpoint = endpoint(level, face);
         try (Transaction transaction = Transaction.openOuter()) {
             reserve(level, target, transaction);
             BlockPos partner = kind.partner(level, face.pos());
@@ -424,7 +413,7 @@ public final class TransferEngine<R> {
     private void reserve(ServerLevel level, Target<R> target, Transaction transaction) {
         long credit = target.credit;
         for (Target.Pending<R> side : target.pending) {
-            TransferKind.Endpoint<R> endpoint = endpoint(level, side.face());
+            Endpoint<R> endpoint = endpoint(level, side.face());
             for (Object2LongMap.Entry<R> entry : side.amounts().object2LongEntrySet()) {
                 long covered = Math.min(credit, entry.getLongValue());
                 credit -= covered;
@@ -444,14 +433,6 @@ public final class TransferEngine<R> {
     private long room(ServerLevel level, Face face, R resource) {
         try (Transaction transaction = Transaction.openOuter()) {
             return endpoint(level, face).insert(resource, MEASURE, transaction);
-        }
-    }
-
-    private long insert(ServerLevel level, Face face, R resource, long amount) {
-        try (Transaction transaction = Transaction.openOuter()) {
-            long inserted = endpoint(level, face).insert(resource, amount, transaction);
-            transaction.commit();
-            return inserted;
         }
     }
 
@@ -534,7 +515,7 @@ public final class TransferEngine<R> {
                 return;
             }
             release(cargo);
-            long inserted = level == null ? 0 : insert(level, cargo.target, cargo.resource, cargo.amount);
+            long inserted = level == null ? 0 : endpoint(level, cargo.target).insert(cargo.resource, cargo.amount);
             target(cargo.target).arrived(cargo.resource, inserted, inserted == cargo.amount);
             cargo.target = null;
             cargo.amount -= inserted;
@@ -559,7 +540,7 @@ public final class TransferEngine<R> {
     private int settle(Arrival<R> arrival, Face source) {
         Cargo<R> cargo = arrival.cargo;
         if (BusSystem.loaded(arrival.level, source.pos())) {
-            cargo.amount -= insert(arrival.level, source, cargo.resource, cargo.amount);
+            cargo.amount -= endpoint(arrival.level, source).insert(cargo.resource, cargo.amount);
         }
         Source origin = sources.get(source);
         if (cargo.amount > 0 && origin != null) {
@@ -593,7 +574,7 @@ public final class TransferEngine<R> {
         }
     }
 
-    private TransferKind.Endpoint<R> endpoint(ServerLevel level, Face face) {
+    private Endpoint<R> endpoint(ServerLevel level, Face face) {
         return endpoints.computeIfAbsent(face, key -> kind.endpoint(level, key.pos(), key.side()));
     }
 
@@ -639,12 +620,12 @@ public final class TransferEngine<R> {
         private final @Nullable Source origin;
         private final @Nullable BlockPos partner;
         private final Object2LongMap<R> offered;
-        private final @Nullable TransferKind.Endpoint<R> endpoint;
+        private final @Nullable Endpoint<R> endpoint;
         private @Nullable BusTier tier;
         private long remaining;
         private long moved;
 
-        private Dispatch(@Nullable Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable TransferKind.Endpoint<R> endpoint, long limit) {
+        private Dispatch(@Nullable Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable Endpoint<R> endpoint, long limit) {
             this.remaining = limit;
             this.origin = origin;
             this.partner = partner;

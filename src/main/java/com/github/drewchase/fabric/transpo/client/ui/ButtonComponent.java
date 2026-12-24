@@ -1,8 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
 import com.github.drewchase.fabric.transpo.Transpo;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -10,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Consumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class ButtonComponent extends BaseComponent {
     private Component message;
     private Consumer<ButtonComponent> onPress;

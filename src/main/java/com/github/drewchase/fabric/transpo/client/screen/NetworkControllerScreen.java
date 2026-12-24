@@ -8,7 +8,6 @@ import com.github.drewchase.fabric.transpo.client.ui.Containers;
 import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
 import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
 import com.github.drewchase.fabric.transpo.client.ui.Insets;
-import com.github.drewchase.fabric.transpo.client.ui.ItemComponent;
 import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
@@ -18,11 +17,10 @@ import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.UnlinkNetwork;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -35,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu> {
 
     private static final ResourceLocation BACKGROUND = Transpo.id("textures/gui/item_network_controller.png");

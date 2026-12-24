@@ -1,14 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** The top of a component tree: fills the screen, passes input on, and knows which component has the focus. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class UiRoot {
     private static final int TAB = 258;
     private static final int SHIFT = 1;

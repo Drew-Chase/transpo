@@ -11,14 +11,13 @@ import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public abstract class ControllerDialog extends StackLayout {
     protected static final int LEFT = 8;
 

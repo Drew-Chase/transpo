@@ -9,8 +9,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UiRoot;
 import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -19,7 +18,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.lwjgl.glfw.GLFW;
 
 /** A screen without item slots, made of components, with dialogs on top. Input goes to the open dialog first. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public abstract class PanelScreen<M extends AbstractContainerMenu> extends AbstractContainerScreen<M> {
     protected final DialogStack dialogs = new DialogStack();
     private UiRoot ui;

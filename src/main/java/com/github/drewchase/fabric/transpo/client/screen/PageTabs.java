@@ -5,15 +5,14 @@ import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
 import java.util.function.Consumer;
 
 /** The tabs on the top edge of a network screen. The open one runs into the panel below it. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 final class PageTabs extends BaseComponent {
     static final int HEIGHT = 17;
     private static final int PADDING = 6;

@@ -1,15 +1,11 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
-import com.github.drewchase.fabric.transpo.client.screen.dialog.ControllerDialog;
-import com.github.drewchase.fabric.transpo.client.screen.dialog.DialogStack;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.MembersDialog;
 import com.github.drewchase.fabric.transpo.client.screen.dialog.NetworkDialog;
-import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
-import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.Channel;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
@@ -28,15 +24,13 @@ import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.network.NodePackets;
 import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -47,7 +41,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** What the network screens share: the networks the server sent, what is linked and selected, and dialogs. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public abstract class NetworkScreen<M extends NetworkControllerMenu> extends PanelScreen<M> {
     private static final int TABS_X = 6;
 

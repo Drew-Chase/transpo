@@ -7,14 +7,13 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.DeleteNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class DeleteDialog extends ControllerDialog {
     private final NetworkScreen<?> screen;
     private final NetworkEntry network;

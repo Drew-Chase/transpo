@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -16,7 +15,7 @@ import java.util.List;
  * Everything the screens and overlays draw goes through here, because drawing changes with almost every Minecraft
  * version. Colors of fills are ARGB. Text colors may leave the alpha out.
  */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class Canvas {
     private final GuiGraphics graphics;
 

@@ -9,9 +9,8 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntr
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -20,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class NetworkDetailComponent extends BaseComponent {
     private static final int LEFT = 205;
     private static final int RIGHT = 312;

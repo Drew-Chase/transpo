@@ -1,10 +1,11 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.Cargo;
+import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.Packet;
@@ -63,6 +64,18 @@ public class TransferBusBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level instanceof ServerLevel server && !held.isEmpty()) BusSystem.loaded(server, this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel server) BusSystem.unloaded(server, this);
     }
 
     @SuppressWarnings("unchecked")

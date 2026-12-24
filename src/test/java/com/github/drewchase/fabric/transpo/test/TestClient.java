@@ -1,7 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import com.github.drewchase.fabric.transpo.storage.Moves;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
@@ -48,7 +48,7 @@ public class TestClient implements ClientModInitializer {
                 "gamerule doMobSpawning false", "gamerule doWeatherCycle false");
         client = Minecraft.getInstance();
         ClientSteps.script(this);
-        ClientTickEvents.END_CLIENT_TICK.register(ignored -> tick());
+        com.github.drewchase.fabric.transpo.platform.ClientEvents.tick(ignored -> tick());
     }
 
     private void tick() {

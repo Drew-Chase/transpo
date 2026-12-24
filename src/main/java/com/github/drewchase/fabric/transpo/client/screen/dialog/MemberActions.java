@@ -1,11 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import java.util.UUID;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public interface MemberActions {
     UUID list();
 

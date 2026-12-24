@@ -1,4 +1,5 @@
 package com.github.drewchase.fabric.transpo.test;
+import com.github.drewchase.fabric.transpo.storage.SimpleEnergyStorage;
 import com.github.drewchase.fabric.transpo.*;
 import com.github.drewchase.fabric.transpo.block.*;
 import com.github.drewchase.fabric.transpo.bus.*;
@@ -10,8 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.item.*;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
 import java.util.*;
 import java.util.function.*;
 public class TestRig {

@@ -8,9 +8,8 @@ import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -20,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** An amount over time. The newest point is on the right, and a graph younger than its range starts further right. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 final class GraphComponent extends BaseComponent {
     private static final int BACKGROUND = 0xFF1E1E22;
     private static final int GRID = 0xFF303036;

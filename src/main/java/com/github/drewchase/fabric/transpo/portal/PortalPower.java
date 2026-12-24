@@ -2,17 +2,18 @@ package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
+import com.github.drewchase.fabric.transpo.storage.Energy;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
-import team.reborn.energy.api.EnergyStorageUtil;
 
 import java.util.UUID;
 
@@ -55,7 +56,7 @@ public record PortalPower(@Nullable PortalEnergy module, @Nullable BatteryIndex.
     /** Fills the module from the network. */
     public void charge(MinecraftServer server) {
         if (module == null || pool == null || module.getAmount() >= module.getCapacity()) return;
-        long moved = EnergyStorageUtil.move(pool, module, PortalEnergy.MAX_INPUT, null);
+        long moved = Moves.move(pool, module, Energy.E, Math.min(PortalEnergy.MAX_INPUT, pool.getAmount()));
         record(server, moved);
     }
 

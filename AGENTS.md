@@ -49,7 +49,7 @@ Current state (update this as features land):
   without counting: with the end modes in the state, 31,250 states per block needed more than 4 GB on the client. Now there are 1,458.
 - Tanks of the same tier join (`PipeBlock.PROPERTY_BY_DIRECTION` on `TankBlock`): the multipart blockstate draws frame
   and glass only on the group's outline, and `TankRenderer` hides faces shared with a joined tank. `TankGroup` is the
-  storage `FluidStorage.SIDED` and buckets see: it fills the lowest layer with room (evenly across it) and drains the
+  storage `BlockStorages.FLUIDS` and buckets see: it fills the lowest layer with room (evenly across it) and drains the
   highest, so only one layer changes per operation. Each tank still saves its own share. The group is a flood fill over
   loaded chunks, cached on its members and invalidated by `updateShape`, `setRemoved` and `clearRemoved`; a newly
   joined group spreads its fluid over its layers once (`TankGroup.settle`, outside transactions). `getUpdateTag`
@@ -58,9 +58,9 @@ Current state (update this as features land):
 - `BusSystem.convert` changes tiers in place and keeps sides, order, filter, access, and cargo.
   `client/render/ConversionHologram` draws its options, and `MouseHandlerMixin` redirects the scroll wheel to it.
 - The engine is generic over `TransferKind`. `ItemTransferKind`, `FluidTransferKind` and `EnergyTransferKind` implement it. Fluid amounts are
-  Fabric droplets (`FluidConstants.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
+  Fabric droplets (`FluidStorage.BUCKET` per bucket), and `TransferKind.format` and `unit` turn them into buckets for
   display. Entities have no kind: portals move them (below).
-- Energy (Team Reborn Energy, `EnergyStorage.SIDED`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
+- Energy (Team Reborn Energy, `BlockStorages.ENERGY`) is an `instant()` kind: `TransferEngine.deliver` moves it from source
   to destination in one transaction, so cables hold nothing. Instant kinds poll every tick,
   back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
   Rates read as E/t (`TransferKind.unit`). Filter meshes do not attach to cables (`filterable()`).
@@ -77,7 +77,7 @@ Current state (update this as features land):
   type and one menu type, and the menu carries the `TransferType`. Batteries reuse that menu and screen through
   `NetworkLinked`; `NetworkControllerMenu.batteryCapacity()` above zero hides the mode and order. The registry IDs still say `item_network_controller`
   so old saves load.
-- `TankBlock` and `PumpBlock` expose `FluidStorage.SIDED`. Pumps scan their area a slice per tick from a saved cursor and
+- `TankBlock` and `PumpBlock` expose `BlockStorages.FLUIDS`. Pumps scan their area a slice per tick from a saved cursor and
   skip unloaded chunks. A pump pays `ENERGY_PER_BUCKET` in the same transaction as each bucket, and takes energy on every
   side except its nozzle. `PumpMenu` is read-only and sends `PumpState` to its viewer when it changes.
   `client/render/PumpAreaRenderer` draws pump areas only while the player sneaks, as tinted volumes in two depth passes:
@@ -127,6 +127,12 @@ Current state (update this as features land):
   false for anything mounted, so it is skipped for mounts and riders. The tag `transpo:portal_blocked` keeps bosses out.
 - `PortalPower` spends the module first, then the batteries of the network in the frame, which also charge the module.
 - `network/ControllerNetworking` and `network/BusNetworking` validate every client request on the server.
+- Only `platform/` and `storage/` may name a loader's classes, plus the entrypoints and mixins. Events, menus with data, registration, teleporting,
+  mod names and client hooks go through `platform/`.
+- `storage/` holds our own `Storage`, `Transaction` and resource keys (`ItemKey`, `FluidKey`, `Energy`), which the engine and all blocks use.
+  `BlockStorages` finds the storages of other mods and shows ours to them. On Fabric, transactions are Fabric's own. A loader without
+  transactions wraps foreign storages as `Storage.Immediate`, so real changes must go through `Moves` or `Endpoint`, and an own
+  `Transaction` around a foreign storage is only for trying something out.
 - Packets are records. `network/Packets` names each by its place in the order of registration and `RecordCodec` turns it into bytes from
   its component types, so register packets in common code only. `platform/PacketTransport` is the only class that knows the loader's network.
 - Screens are built from our own components in `client/ui` (their shapes follow owo-lib, which the mod no longer uses). `Canvas` is
@@ -238,7 +244,7 @@ When reasoning about a change or answering a question about impact, work through
   separate client and server code. Keep client-only code (screens, renderers, keybinds,
   HUD) out of anything a dedicated server can reach. If server code reaches a
   client-only class, the server fails with `NoClassDefFoundError`. Mark client-only
-  classes with `@Environment(EnvType.CLIENT)` to make the intent explicit.
+  classes with our own `platform/ClientOnly` to make the intent explicit. It is only a note, because each loader has a different annotation.
 - **Client setup**: `client/TranspoClient` is the `client` entrypoint. Reach client code only from it.
 - **Test both sides**: Singleplayer runs the server inside the client JVM, so it hides
   dedicated-server failures. See Tooling Rules for the launch tasks.

@@ -1,8 +1,8 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
 import com.github.drewchase.fabric.transpo.block.ControllerBlock;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;

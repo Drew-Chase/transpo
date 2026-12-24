@@ -1,4 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
+import com.github.drewchase.fabric.transpo.platform.Events;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.*;
 import com.github.drewchase.fabric.transpo.block.*;
 import com.github.drewchase.fabric.transpo.block.entity.*;
@@ -9,8 +12,6 @@ import com.github.drewchase.fabric.transpo.persistence.*;
 import com.github.drewchase.fabric.transpo.portal.*;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.*;
-import net.fabricmc.fabric.api.entity.FakePlayer;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.*;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.Connection;
@@ -23,7 +24,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
-import team.reborn.energy.api.EnergyStorage;
 import java.util.*;
 public class PortalTests extends TestRig {
     static final Block F = TranspoRegistries.ENTITY_PORTAL_FRAME, C = TranspoRegistries.ENTITY_PORTAL_CONTROLLER, M = TranspoRegistries.ENTITY_PORTAL_POWER_MODULE;
@@ -61,7 +61,7 @@ public class PortalTests extends TestRig {
             w.removeBlock(s.frame().get(3), false); check("missing.one", key(w, p.below()).equals("missing.one"), key(w, p.below())); set(w, s.frame().get(3), M); check("two modules", key(w, p.below()).equals("two_modules"), ""); set(w, s.frame().get(3), F); set(w, p, Blocks.STONE); check("blocked", key(w, p.below()).equals("blocked"), key(w, p.below())); check("obstacle closes it", q.shape() == null, ""); });
     }
 
-    static boolean brk(BlockPos p, net.minecraft.world.entity.player.Player u) { return net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(w, u, p, w.getBlockState(p), w.getBlockEntity(p)); }
+    static boolean brk(BlockPos p, net.minecraft.world.entity.player.Player u) { return Events.mayBreak(w, u, p, w.getBlockState(p)); }
     static void link(Portal p, Network n) { sys().link(p, n, player); }
 
     static void trips() {
@@ -82,7 +82,7 @@ public class PortalTests extends TestRig {
     }
 
     static void power() {
-        { var x = std(w, next().offset(6, 0, 6), Axis.X); var e = mod(x); try (var t = Transaction.openOuter()) { eq("module takes 512 at once", 512, e.insert(10_000, t)); eq("and no more in that tick", 0, e.insert(10_000, t)); eq("cannot be drained", 0, e.extract(100, t)); } eq("rolled back", 0, e.getAmount()); check("module found by cables", EnergyStorage.SIDED.find(w, x.shape().module(), Direction.EAST) == e, "");
+        { var x = std(w, next().offset(6, 0, 6), Axis.X); var e = mod(x); try (var t = Transaction.openOuter()) { eq("module takes 512 at once", 512, e.insert(10_000, t)); eq("and no more in that tick", 0, e.insert(10_000, t)); eq("cannot be drained", 0, e.extract(100, t)); } eq("rolled back", 0, e.getAmount()); check("module found by cables", BlockStorages.ENERGY.find(w, x.shape().module(), Direction.EAST) == e, "");
             var m = x.shape().module(); set(w, m.above(), Blocks.AIR); BlockPos side = m.above(); var src = cell(w, m.north(2), 1 << 30, 1 << 30, false, true); w.setBlockAndUpdate(m.north(), cable(4).defaultBlockState()); mode(w, m.north(), Direction.NORTH, FaceMode.PULL); mode(w, m.north(), Direction.SOUTH, FaceMode.PUSH); at(100, () -> { near("cable charges at 512 E/t", 100 * 512, e.getAmount(), 2600); eq("charge is conserved", 1 << 30, src.amount + e.getAmount()); }); }
         int kase = 0; for (String what : new String[]{"network", "both", "empty", "input"}) { BlockPos a = next(), b = next(); var x = std(w, a.offset(6, 0, 6), Axis.X); var y = std(w, b.offset(6, 0, 6), Axis.X); var n = net(TransferType.ENTITY); link(y, n); link(x, n); var en = net(TransferType.ENERGY); var ctl = kase++ == 1 ? TranspoRegistries.UNIVERSAL_CONTROLLER : TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK;
             BlockPos spot = what.equals("both") ? x.shape().frame().get(3) : x.shape().module(); w.setBlockAndUpdate(spot, ((ControllerBlock) ctl).withMode(ctl.defaultBlockState(), TransferType.ENERGY, what.equals("input") ? ControllerMode.INPUT : ControllerMode.OUTPUT)); NetworkControllerBlock.link(w, spot, en, player); check(what + ": controller in the frame", x.shape() != null && spot.equals(x.shape().network()), x.shape());
@@ -96,7 +96,7 @@ public class PortalTests extends TestRig {
     static void rules() throws Exception {
         { var x = std(w, next().offset(6, 0, 6), Axis.X); var y = std(w, next().offset(6, 0, 6), Axis.X); var n = net(TransferType.ENTITY); link(y, n); link(x, n); fill(x); x.setAllowed(Allowed.PLAYERS); var pig = spawn(w, EntityType.PIG, x); var wither = spawn(w, EntityType.WITHER, x); at(10, () -> { into(pig, x); into(wither, x); }); at(20, () -> { check("players only", near(pig, x), ""); x.setAllowed(Allowed.ENTITIES); }); at(50, () -> { check("entities allowed", near(find(pig.getUUID()), y), ""); check("bosses never", wither.position().distanceTo(x.shape().center()) < 12 && !wither.isRemoved(), wither + " " + x.shape().center()); wither.discard(); });
             var z = std(w, next().offset(6, 0, 6), Axis.X); fill(z); link(z, n); at(60, () -> { w.removeBlock(y.controller().pos(), false); check("destination outlives its exit", sys().exit(n.getId()) == null && sys().entrances(n.getId()).size() == 2 && TranspoNetworks.get(server).network(n.getId()) != null, ""); link(z, n); check("an entrance can become the exit", sys().exit(n.getId()) == z && sys().entrances(n.getId()).equals(List.of(x)), ""); }); }
-        { var x = std(w, next().offset(6, 0, 6), Axis.X); var me = (ServerPlayer) player; var other = FakePlayer.get(w, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "other")); x.setAccess(Access.of(me).withPublic(false)); var f = x.shape().frame().get(5);
+        { var x = std(w, next().offset(6, 0, 6), Axis.X); var me = (ServerPlayer) player; var other = TestPlatform.player(w, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "other")); x.setAccess(Access.of(me).withPublic(false)); var f = x.shape().frame().get(5);
             check("stranger cannot break the frame", !brk(f, other) && brk(f, me), ""); var be = (EntityPortalControllerBlockEntity) w.getBlockEntity(x.controller().pos()); other.setPos(x.shape().center()); me.setPos(x.shape().center()); check("stranger has no menu", !new EntityPortalMenu(1, be, x, f).stillValid(other), ""); var m = new EntityPortalMenu(1, be, x, f); check("owner has", m.stillValid(me), "");
             var n = net(TransferType.ENTITY); var item = net(TransferType.ITEM); WirelessControllerTests.call("link", new ControllerPackets.LinkNetwork(item.getId()), me, m); check("item networks are refused", sys().link(x) == null, ""); int before = TranspoNetworks.get(server).size(); WirelessControllerTests.call("create", new ControllerPackets.CreateNetwork(TransferType.ENTITY, "Hub", new ResourceLocation("ender_pearl"), 11, true), me, m); check("creating links as exit", TranspoNetworks.get(server).size() == before + 1 && sys().destination(x).getName().equals("Hub") && sys().link(x).mode() == ControllerMode.OUTPUT, ""); at(30, () -> check("takes the destination's color", w.getBlockState(x.shape().min()).getValue(EntityPortalBlock.COLOR) == DyeColor.BLUE, w.getBlockState(x.shape().min())));
             at(40, () -> { x.setColor(DyeColor.LIME); sys().changed(x); check("own color", w.getBlockState(x.shape().min()).getValue(EntityPortalBlock.COLOR) == DyeColor.LIME, ""); x.blocked().add(new ResourceLocation("creeper")); x.setAllowed(Allowed.ENTITIES); NodeIndex.get(server); fill(x);
@@ -111,7 +111,7 @@ public class PortalTests extends TestRig {
     static void joined(Portal q, PortalShape s, String n, int more) { boolean on = q.shape() != null; int sum = s.frame().stream().mapToInt(c -> sides(w, c)).sum(); int len = s.frame().size(); eq(n + (on ? " joined" : " plain"), on ? 2 * len + more : 0, sum); }
     static void shared() { BlockPos p = next(); var x = frame(w, p, Axis.Z, 2, 3, M); var t = new PortalShape(Axis.Z, p.east(3), 2, 3, p, null, null); for (var e : t.frame()) if (e.getX() > p.getX() + 2) set(w, e, F); var e2 = t.frame(); set(w, e2.get(3), M); set(w, e2.get(2), C); var y = ix().portal(GlobalPos.of(w.dimension(), e2.get(2))); joined(y, t, "after", 2); eq("T where they meet", 3, sides(w, p.east(2).below())); eq("shared side joins along itself", 2, sides(w, p.east(2).above())); check("two portals share a side", x.shape() != null && y.shape() != null, x.shape() + " " + y.shape()); var wall = p.east(2).above(); w.removeBlock(wall, false); check("breaking it closes both", x.shape() == null && y.shape() == null && w.getBlockState(p).isAir() && w.getBlockState(p.east(3)).isAir(), ""); set(w, wall, F); check("and both open again", x.shape() != null && y.shape() != null, ""); w.removeBlock(y.controller().pos(), false); check("the shared side goes to the other", ix().at(w.dimension(), wall) == x && x.shape() != null, "");
         w.explode(null, p.getX() + 1, p.getY() + 1, p.getZ() + 2, 6, Level.ExplosionInteraction.TNT); check("explosions leave it alone", x.shape() != null && w.getBlockState(p).is(TranspoRegistries.ENTITY_PORTAL), ""); }
-    static void sealed() { net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_ENTITY_CHANGE_WORLD.register((a, b, c, d) -> { if (b instanceof Mob m) m.removeFreeWill(); }); for (int k = 0; k < 8; k++) { int kk = k; var x = std(w, next().offset(6, 0, 6), Axis.X); BlockPos q = new BlockPos(8000 + 208 * k + k, 60, 8000 + k); force(nether, q, 8); for (int a = -5; a <= 6; a++) for (int b = -5; b <= 6; b++) for (int c = -2; c <= 6; c++) set(nether, q.offset(a, c, b), Blocks.STONE); for (int a = -4; a <= 5; a++) for (int b = -4; b <= 5; b++) for (int c = 0; c <= 5; c++) set(nether, q.offset(a, c, b), Blocks.AIR); var y = frame(nether, q, Axis.Z, 2, 3, M);
+    static void sealed() { TestPlatform.changedDimension(b -> { if (b instanceof Mob m) m.removeFreeWill(); }); for (int k = 0; k < 8; k++) { int kk = k; var x = std(w, next().offset(6, 0, 6), Axis.X); BlockPos q = new BlockPos(8000 + 208 * k + k, 60, 8000 + k); force(nether, q, 8); for (int a = -5; a <= 6; a++) for (int b = -5; b <= 6; b++) for (int c = -2; c <= 6; c++) set(nether, q.offset(a, c, b), Blocks.STONE); for (int a = -4; a <= 5; a++) for (int b = -4; b <= 5; b++) for (int c = 0; c <= 5; c++) set(nether, q.offset(a, c, b), Blocks.AIR); var y = frame(nether, q, Axis.Z, 2, 3, M);
             if (k % 2 == 1) for (int u = 0; u < 2; u++) for (int v = 0; v < 3; v++) { set(nether, y.shape().cell(u, v).north(), Blocks.STONE); set(nether, y.shape().cell(u, v).south(), Blocks.STONE); } fill(x); fill(y); var n = net(TransferType.ENTITY); link(y, n); link(x, n); for (int i = -8; i <= 8; i += 8) for (int j = -8; j <= 8; j += 8) nether.setChunkForced((q.getX() + i) >> 4, (q.getZ() + j) >> 4, false); var pig = spawn(w, EntityType.PIG, x); var id = pig.getUUID();
             at(150, () -> { check("sealed " + kk + " unloaded", nether.getChunkSource().getChunkNow(q.getX() >> 4, q.getZ() >> 4) == null, ""); into(pig, x); }); for (int t = 210; t <= 250; t += 20) { int tt = t; at(t, () -> { nether.getChunk(q); var e = find(id); check("sealed " + kk + " still there at " + tt, near(e, y), e); }); } at(251, () -> { eq("sealed " + kk + " one trip", 96_000, mod(x).getAmount()); eq("sealed " + kk + " no trip back", 100_000, mod(y).getAmount()); find(id).discard(); }); } }
     static void inside() { var x = std(w, next().offset(6, 0, 6), Axis.X); var y = std(w, next().offset(6, 0, 6), Axis.X); var n = net(TransferType.ENTITY); link(y, n); link(x, n); fill(x); var e = spawn(w, EntityType.ARMOR_STAND, x); e.discard(); var f = EntityType.ARMOR_STAND.create(w); f.setInvulnerable(true); into(f, x); w.addFreshEntity(f);

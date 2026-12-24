@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 
 /** What a layout draws behind its children. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 @FunctionalInterface
 public interface Surface {
     Surface NONE = (canvas, component) -> {

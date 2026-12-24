@@ -1,20 +1,13 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
+import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2LongMap;
-import it.unimi.dsi.fastutil.objects.Object2LongMaps;
-import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -24,14 +17,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
-import java.util.function.Predicate;
 
-public final class FluidTransferKind implements TransferKind<FluidVariant> {
+public final class FluidTransferKind implements TransferKind<FluidKey> {
     public static final FluidTransferKind INSTANCE = new FluidTransferKind();
     private static final int SPILL_RADIUS = 8;
     private static final int SPILL_SEARCH = 4096;
@@ -41,8 +32,8 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
 
     public static String buckets(long amount) {
         if (amount == 0) return "0 B";
-        if (amount < FluidConstants.BUCKET) return amount * 1000 / FluidConstants.BUCKET + " mB";
-        double buckets = (double) amount / FluidConstants.BUCKET;
+        if (amount < FluidStorage.BUCKET) return amount * 1000 / FluidStorage.BUCKET + " mB";
+        double buckets = (double) amount / FluidStorage.BUCKET;
         if (buckets >= 1_000_000) return String.format(Locale.ROOT, "%.1fM B", buckets / 1_000_000);
         if (buckets >= 10_000) return String.format(Locale.ROOT, "%.1fk B", buckets / 1000);
         return (buckets == Math.rint(buckets) ? Long.toString((long) buckets) : String.format(Locale.ROOT, "%.1f", buckets)) + " B";
@@ -55,12 +46,12 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
 
     @Override
     public long amount(BusTier tier) {
-        return tier.amount() * FluidConstants.BUCKET;
+        return tier.amount() * FluidStorage.BUCKET;
     }
 
     @Override
     public long unit() {
-        return FluidConstants.BUCKET;
+        return FluidStorage.BUCKET;
     }
 
     @Override
@@ -69,24 +60,8 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
     }
 
     @Override
-    public Endpoint<FluidVariant> endpoint(ServerLevel level, BlockPos pos, Direction side) {
-        return new FluidEndpoint(BlockApiCache.create(FluidStorage.SIDED, level, pos), side);
-    }
-
-    @Override
-    public boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode) {
-        Storage<FluidVariant> storage = FluidStorage.SIDED.find(level, pos, side);
-        if (storage == null) return false;
-        return switch (mode) {
-            case IGNORE -> true;
-            case PULL -> storage.supportsExtraction();
-            case PUSH -> storage.supportsInsertion();
-        };
-    }
-
-    @Override
-    public boolean exposes(Level level, BlockPos pos, Direction side) {
-        return FluidStorage.SIDED.find(level, pos, side) != null;
+    public BlockStorages.Lookup<Storage<FluidKey>> lookup() {
+        return BlockStorages.FLUIDS;
     }
 
     @Override
@@ -95,19 +70,19 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
     }
 
     @Override
-    public CompoundTag save(FluidVariant resource) {
-        return resource.toNbt();
+    public CompoundTag save(FluidKey resource) {
+        return resource.save();
     }
 
     @Override
-    public @Nullable FluidVariant load(CompoundTag tag) {
-        FluidVariant variant = FluidVariant.fromNbt(tag);
+    public @Nullable FluidKey load(CompoundTag tag) {
+        FluidKey variant = FluidKey.load(tag);
         return variant.isBlank() ? null : variant;
     }
 
     @Override
-    public void drop(ServerLevel level, BlockPos pos, FluidVariant resource, long amount) {
-        long blocks = amount / FluidConstants.BUCKET;
+    public void drop(ServerLevel level, BlockPos pos, FluidKey resource, long amount) {
+        long blocks = amount / FluidStorage.BUCKET;
         BlockState fluid = resource.getFluid().defaultFluidState().createLegacyBlock();
         if (blocks <= 0 || fluid.isAir()) return;
         if (level.dimensionType().ultraWarm() && resource.getFluid().is(FluidTags.WATER)) {
@@ -135,52 +110,18 @@ public final class FluidTransferKind implements TransferKind<FluidVariant> {
     }
 
     @Override
-    public void passed(ServerLevel level, BlockPos controller, FluidVariant resource) {
+    public void passed(ServerLevel level, BlockPos controller, FluidKey resource) {
         if (level.getBlockEntity(controller) instanceof NetworkControllerBlockEntity blockEntity) blockEntity.display(icon(resource));
     }
 
     @Override
-    public boolean matches(BusFilter filter, FluidVariant resource) {
+    public boolean matches(BusFilter filter, FluidKey resource) {
         return filter.allows(icon(resource));
     }
 
     @Override
-    public Item icon(FluidVariant resource) {
+    public Item icon(FluidKey resource) {
         Item bucket = resource.getFluid().getBucket();
         return bucket == Items.AIR ? Items.BUCKET : bucket;
-    }
-
-    private record FluidEndpoint(BlockApiCache<Storage<FluidVariant>, Direction> cache, Direction side) implements Endpoint<FluidVariant> {
-        @Override
-        public Object2LongMap<FluidVariant> contents(long limit, Predicate<FluidVariant> filter) {
-            Storage<FluidVariant> storage = cache.find(side);
-            if (storage == null || !storage.supportsExtraction()) return Object2LongMaps.emptyMap();
-            Object2LongLinkedOpenHashMap<FluidVariant> contents = null;
-            try (Transaction transaction = Transaction.openOuter()) {
-                for (StorageView<FluidVariant> view : storage.nonEmptyViews()) {
-                    FluidVariant resource = view.getResource();
-                    if (!filter.test(resource)) continue;
-                    long found = contents == null ? 0 : contents.getLong(resource);
-                    if (found >= limit) continue;
-                    long extracted = view.extract(resource, limit - found, transaction);
-                    if (extracted <= 0) continue;
-                    if (contents == null) contents = new Object2LongLinkedOpenHashMap<>();
-                    contents.addTo(resource, extracted);
-                }
-            }
-            return contents == null ? Object2LongMaps.emptyMap() : contents;
-        }
-
-        @Override
-        public long extract(FluidVariant resource, long amount, TransactionContext transaction) {
-            Storage<FluidVariant> storage = cache.find(side);
-            return storage == null ? 0 : storage.extract(resource, amount, transaction);
-        }
-
-        @Override
-        public long insert(FluidVariant resource, long amount, TransactionContext transaction) {
-            Storage<FluidVariant> storage = cache.find(side);
-            return storage == null || !storage.supportsInsertion() ? 0 : storage.insert(resource, amount, transaction);
-        }
     }
 }

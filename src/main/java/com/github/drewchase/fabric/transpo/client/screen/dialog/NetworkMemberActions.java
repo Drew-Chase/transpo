@@ -4,12 +4,11 @@ import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.AddMember;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RemoveMember;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.RequestMembers;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 
 import java.util.UUID;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 record NetworkMemberActions(NetworkScreen<?> screen, UUID list) implements MemberActions {
     @Override
     public boolean editable() {

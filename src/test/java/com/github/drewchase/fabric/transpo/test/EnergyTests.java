@@ -1,4 +1,6 @@
 package com.github.drewchase.fabric.transpo.test;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.*;
 import com.github.drewchase.fabric.transpo.persistence.*;
 import com.github.drewchase.fabric.transpo.bus.*;
@@ -11,8 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
 public class EnergyTests extends TestRig {
     static final long BIG = 1_000_000_000_000L;
     static final long[] RATE = {256, 2048, 16384, 131072};
@@ -41,16 +41,15 @@ public class EnergyTests extends TestRig {
             mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); int[] first = {-1}; for (int i = 0; i < 150; i++) { int now = i; at(i, () -> { if (first[0] < 0 && !((ChestBlockEntity) w.getBlockEntity(p.east(4))).isEmpty()) first[0] = now; }); }
             at(150, () -> near("item hold unchanged tier " + tier, tier == 1 ? 61 : 4, first[0], 3)); at(215, () -> eq("items all arrive tier " + tier, 16, ((ChestBlockEntity) w.getBlockEntity(p.east(4))).countItem(Items.IRON_INGOT))); }
         { BlockPos p = next(); w.setBlockAndUpdate(p, TranspoRegistries.TANKS.get(0).defaultBlockState()); w.setBlockAndUpdate(p.east(4), TranspoRegistries.TANKS.get(1).defaultBlockState()); Block bus = TransferBusBlock.of(FluidTransferKind.INSTANCE, BusTier.TIER_1); line(w, p.east(), bus, bus, bus);
-            var water = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(net.minecraft.world.level.material.Fluids.WATER); long B = 81000;
-            var S = net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED;
-            at(1, () -> { try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) { S.find(w, p, Direction.UP).insert(water, 5 * B, tx); tx.commit(); } mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); });
-            at(200, () -> eq("fluid arrives", 5 * B, S.find(w, p.east(4), Direction.UP).iterator().next().getAmount())); }
+            var water = net.minecraft.world.level.material.Fluids.WATER; long B = 81000;
+            at(1, () -> { TestPlatform.insertFluid(w, p, Direction.UP, water, 5 * B, true); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); });
+            at(200, () -> eq("fluid arrives", 5 * B, TestPlatform.fluid(w, p.east(4), Direction.UP))); }
         { BlockPos p = next(); Block gen = block("techreborn:solid_fuel_generator"), furnace = block("techreborn:electric_furnace"), store = block("techreborn:low_voltage_su");
             for (Block b : new Block[]{gen, furnace, store}) System.out.println("RIG block " + b); w.setBlockAndUpdate(p, gen.defaultBlockState()); w.setBlockAndUpdate(p.east(2), furnace.defaultBlockState()); w.setBlockAndUpdate(p.east().south(), store.defaultBlockState());
             line(w, p.east(), cable(1)); cable(1).setPlacedBy(w, p.east(), w.getBlockState(p.east()), player, new ItemStack(cable(1))); BusSystem sys = BusSystem.get(server);
             check("auto side generator", sys.mode(w, p.east(), Direction.WEST) == FaceMode.PULL, sys.mode(w, p.east(), Direction.WEST)); check("auto side machine", sys.mode(w, p.east(), Direction.EAST) == FaceMode.PUSH, sys.mode(w, p.east(), Direction.EAST)); check("auto side storage output face", sys.mode(w, p.east(), Direction.SOUTH) == FaceMode.PULL, sys.mode(w, p.east(), Direction.SOUTH));
-            for (Direction d : Direction.values()) for (BlockPos q : new BlockPos[]{p, p.east(2)}) { EnergyStorage s = EnergyStorage.SIDED.find(w, q, d); System.out.println("RIG info " + w.getBlockState(q).getBlock() + " " + d + " " + (s == null ? null : s.supportsInsertion() + "/" + s.supportsExtraction())); }
-            ((net.minecraft.world.Container) w.getBlockEntity(p)).setItem(0, new ItemStack(Items.COAL, 8)); at(200, () -> { EnergyStorage s = EnergyStorage.SIDED.find(w, p.east(2), Direction.WEST); check("TR generator powers TR furnace", s != null && s.getAmount() > 0, s == null ? "none" : s.getAmount()); }); }
+            for (Direction d : Direction.values()) for (BlockPos q : new BlockPos[]{p, p.east(2)}) { EnergyStorage s = BlockStorages.ENERGY.find(w, q, d); System.out.println("RIG info " + w.getBlockState(q).getBlock() + " " + d + " " + (s == null ? null : s.supportsInsertion() + "/" + s.supportsExtraction())); }
+            ((net.minecraft.world.Container) w.getBlockEntity(p)).setItem(0, new ItemStack(Items.COAL, 8)); at(200, () -> { EnergyStorage s = BlockStorages.ENERGY.find(w, p.east(2), Direction.WEST); check("TR generator powers TR furnace", s != null && s.getAmount() > 0, s == null ? "none" : s.getAmount()); }); }
     }
     static Block block(String id) { return BuiltInRegistries.BLOCK.get(new ResourceLocation(id)); }
 }

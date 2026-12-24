@@ -6,9 +6,10 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
+import com.github.drewchase.fabric.transpo.platform.Travel;
+import com.github.drewchase.fabric.transpo.storage.Moves;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
-import net.fabricmc.fabric.api.dimension.v1.FabricDimensions;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +30,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -243,7 +243,7 @@ public final class PortalTravel {
         for (Entity member : party) {
             visits.put(member.getUUID(), new Visit(to, null, now));
             float yaw = arrival.yaw(member.getYRot());
-            Entity arrived = FabricDimensions.teleport(member, destination, new PortalInfo(arrival.pos, arrival.speed(member.getDeltaMovement()), yaw, member.getXRot()));
+            Entity arrived = Travel.teleport(member, destination, arrival.pos, arrival.speed(member.getDeltaMovement()), yaw, member.getXRot());
             if (arrived == null) continue;
             arrived.fallDistance = 0;
             moved.put(member, arrived);

@@ -4,8 +4,8 @@ import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusFilter;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import com.github.drewchase.fabric.transpo.platform.Events;
+import com.github.drewchase.fabric.transpo.platform.Menus;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,7 +17,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -47,7 +46,7 @@ public class FilterMeshItem extends Item {
     }
 
     public static void register() {
-        UseBlockCallback.EVENT.register(FilterMeshItem::useOnBlock);
+        Events.useBlock(FilterMeshItem::useOnBlock);
     }
 
     private static InteractionResult useOnBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
@@ -80,7 +79,7 @@ public class FilterMeshItem extends Item {
     }
 
     private static void open(Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer) player.openMenu(new MenuFactory(hand, player.getItemInHand(hand).getHoverName()));
+        Menus.open(player, new MenuFactory(hand, player.getItemInHand(hand).getHoverName()));
     }
 
     @Override
@@ -130,14 +129,14 @@ public class FilterMeshItem extends Item {
         tooltip.add(Component.translatable("item.transpo.filter_mesh.attach").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private record MenuFactory(InteractionHand hand, Component title) implements ExtendedScreenHandlerFactory {
+    private record MenuFactory(InteractionHand hand, Component title) implements Menus.Provider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;
         }
 
         @Override
-        public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
+        public void write(FriendlyByteBuf buffer) {
             buffer.writeEnum(hand);
         }
 

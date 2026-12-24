@@ -16,9 +16,8 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.RenamePortal;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalColor;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalPublic;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetPortalTimes;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.Network;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -30,7 +29,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** The color of a portal and who may change it. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class PortalDialog extends ControllerDialog {
     private static final int WIDTH = 224;
     private static final int NAME_X = 40;

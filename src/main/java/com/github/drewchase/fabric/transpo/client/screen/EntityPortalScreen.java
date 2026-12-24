@@ -35,6 +35,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.PowerState;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.RemovePortalMember;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetAllowed;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.portal.Allowed;
 import com.github.drewchase.fabric.transpo.portal.Portal;
 import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
@@ -43,8 +44,6 @@ import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.transfer.Sprite;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -62,7 +61,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** The screen of a portal: its destinations, who may enter, and the energy trips use. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
     private static final ResourceLocation BACKGROUND = Transpo.id("textures/gui/entity_portal.png");
     private static final ResourceLocation PLAYER_FACE = new ResourceLocation("textures/entity/player/wide/steve.png");

@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -19,7 +18,7 @@ import net.minecraft.world.level.Level;
 /**
  * Draws the item passing through the controller as a slowly spinning, bobbing item in the open core.
  */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class NetworkControllerRenderer implements BlockEntityRenderer<NetworkControllerBlockEntity> {
     private static final float SPIN_DEGREES_PER_TICK = 3.0F;
     private static final float BOB_AMPLITUDE = 0.04F;

@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 
 /** Puts its children on top of each other. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class StackLayout extends ParentComponent {
     public StackLayout(Sizing horizontal, Sizing vertical) {
         super(horizontal, vertical);

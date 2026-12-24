@@ -3,12 +3,14 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.InsertionOnlyStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Energy;
+import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.ItemKey;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.SimpleEnergyStorage;
+import com.github.drewchase.fabric.transpo.storage.Storage;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -16,13 +18,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.EnergyStorageUtil;
-import team.reborn.energy.api.base.LimitingEnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
-
-import java.util.Collections;
-import java.util.Iterator;
 
 public class VoidGeneratorBlockEntity extends BlockEntity {
     private static final int SECOND = 20;
@@ -37,10 +32,10 @@ public class VoidGeneratorBlockEntity extends BlockEntity {
             last = amount;
         }
     };
-    private final EnergyStorage output = new LimitingEnergyStorage(energy, 0, Long.MAX_VALUE);
-    private final Storage<ItemVariant> input = new Input();
+    private final EnergyStorage output = energy.extractOnly();
+    private final Storage<ItemKey> input = new Input();
     @SuppressWarnings("unchecked")
-    private final BlockApiCache<EnergyStorage, Direction>[] outputs = new BlockApiCache[DIRECTIONS.length];
+    private final BlockStorages.Cache<EnergyStorage>[] outputs = new BlockStorages.Cache[DIRECTIONS.length];
     private long last;
     private long made;
     private long sent;
@@ -56,7 +51,7 @@ public class VoidGeneratorBlockEntity extends BlockEntity {
         return output;
     }
 
-    public Storage<ItemVariant> items(Direction side) {
+    public Storage<ItemKey> items(Direction side) {
         return input;
     }
 
@@ -88,10 +83,10 @@ public class VoidGeneratorBlockEntity extends BlockEntity {
             if (energy.amount <= 0) return;
             BlockPos target = pos.relative(direction);
             if (level.getBlockState(target).getBlock() instanceof TransferBusBlock) continue;
-            BlockApiCache<EnergyStorage, Direction> cache = outputs[direction.ordinal()];
-            if (cache == null) cache = outputs[direction.ordinal()] = BlockApiCache.create(EnergyStorage.SIDED, level, target);
+            BlockStorages.Cache<EnergyStorage> cache = outputs[direction.ordinal()];
+            if (cache == null) cache = outputs[direction.ordinal()] = BlockStorages.ENERGY.cache(level, target);
             EnergyStorage found = cache.find(direction.getOpposite());
-            if (found != null && found.supportsInsertion()) EnergyStorageUtil.move(energy, found, Long.MAX_VALUE, null);
+            if (found != null && found.supportsInsertion()) Moves.move(energy, found, Energy.E, energy.amount);
         }
     }
 
@@ -108,17 +103,22 @@ public class VoidGeneratorBlockEntity extends BlockEntity {
     }
 
     /** Takes only as many items as there is room for their energy, so none are destroyed for nothing. */
-    private final class Input implements InsertionOnlyStorage<ItemVariant> {
+    private final class Input implements Storage<ItemKey> {
         @Override
-        public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+        public boolean supportsExtraction() {
+            return false;
+        }
+
+        @Override
+        public long insert(ItemKey resource, long maxAmount, Transaction transaction) {
             long items = Math.min(maxAmount, (energy.capacity - energy.amount) / VoidGeneratorBlock.ENERGY_PER_ITEM);
             if (resource.isBlank() || items <= 0) return 0;
             return energy.insert(items * VoidGeneratorBlock.ENERGY_PER_ITEM, transaction) / VoidGeneratorBlock.ENERGY_PER_ITEM;
         }
 
         @Override
-        public Iterator<StorageView<ItemVariant>> iterator() {
-            return Collections.emptyIterator();
+        public long extract(ItemKey resource, long maxAmount, Transaction transaction) {
+            return 0;
         }
     }
 }

@@ -1,14 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.github.drewchase.fabric.transpo.platform.ClientEvents;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.player.LocalPlayer;
 
 /** The waves of a nether portal: they grow while the player waits in an entity portal, and fade out after every trip. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class PortalWaitEffect {
     private static final int FADE_TICKS = 30;
 
@@ -20,7 +19,7 @@ public final class PortalWaitEffect {
     }
 
     public static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(PortalWaitEffect::tick);
+        ClientEvents.tick(PortalWaitEffect::tick);
     }
 
     /** Starts a wait of this many ticks, or ends it with zero. */

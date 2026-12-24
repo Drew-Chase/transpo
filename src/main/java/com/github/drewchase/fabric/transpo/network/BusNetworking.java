@@ -11,11 +11,11 @@ import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.*;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -59,7 +59,7 @@ public final class BusNetworking {
         Packets.toServer(PreviewConversion.class, (packet, player) -> preview(player, packet.pos()));
         Packets.toServer(ConvertBus.class, (packet, player) -> convert(player, packet.pos(), packet.wholeLine()));
 
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
+        Events.serverTick(server -> {
             if (server.getTickCount() % REFRESH_TICKS != 0) return;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 Viewer viewer = Viewer.of(player);

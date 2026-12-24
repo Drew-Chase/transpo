@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 
 /** Puts its children one after the other, in a row or a column. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class FlowLayout extends ParentComponent {
     private final boolean vertical;
     private int gap;

@@ -2,8 +2,8 @@ package com.github.drewchase.fabric.transpo.menu;
 
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import com.github.drewchase.fabric.transpo.storage.ItemKey;
+import com.github.drewchase.fabric.transpo.storage.Moves;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -61,11 +61,7 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
     public void broadcastChanges() {
         ItemStack stack = feed.getItem(0);
         if (generator != null && !stack.isEmpty()) {
-            try (Transaction transaction = Transaction.openOuter()) {
-                long taken = generator.items(null).insert(ItemVariant.of(stack), stack.getCount(), transaction);
-                transaction.commit();
-                stack.shrink((int) taken);
-            }
+            stack.shrink((int) Moves.insert(generator.items(null), ItemKey.of(stack), stack.getCount()));
             feed.setChanged();
         }
         super.broadcastChanges();

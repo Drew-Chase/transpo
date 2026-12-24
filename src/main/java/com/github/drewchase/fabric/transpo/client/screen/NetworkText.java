@@ -2,9 +2,8 @@ package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,7 @@ import org.apache.commons.lang3.text.WordUtils;
 
 import java.util.Locale;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class NetworkText {
     static final String KEY = "screen.transpo.item_network_controller.";
 

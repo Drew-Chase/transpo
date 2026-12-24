@@ -4,12 +4,11 @@ import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankGroup;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import com.github.drewchase.fabric.transpo.storage.FluidContainers;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
+import com.github.drewchase.fabric.transpo.storage.FluidTraits;
+import com.github.drewchase.fabric.transpo.storage.SimpleFluidStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -93,7 +92,7 @@ public class TankBlock extends Block implements EntityBlock {
     }
 
     public long capacity() {
-        return CAPACITY[tier.ordinal()] * FluidConstants.BUCKET;
+        return CAPACITY[tier.ordinal()] * FluidStorage.BUCKET;
     }
 
     @Override
@@ -105,19 +104,19 @@ public class TankBlock extends Block implements EntityBlock {
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
-        boolean container = ContainerItemContext.forPlayerInteraction(player, hand).find(FluidStorage.ITEM) != null;
+        boolean container = FluidContainers.isHeld(player, hand);
         if (!held.isEmpty() && !container) return InteractionResult.PASS;
         if (level.isClientSide || !(level.getBlockEntity(pos) instanceof TankBlockEntity tank)) return InteractionResult.SUCCESS;
         TankGroup group = tank.group();
-        if (container) FluidStorageUtil.interactWithFluidStorage(group, player, hand);
+        if (container) FluidContainers.use(group, player, hand);
         else player.displayClientMessage(describe(group.getResource(), group.getAmount(), group.getCapacity()), true);
         return InteractionResult.CONSUME;
     }
 
-    public static Component describe(FluidVariant fluid, long amount, long capacity) {
+    public static Component describe(FluidKey fluid, long amount, long capacity) {
         String stored = FluidTransferKind.buckets(amount) + " / " + FluidTransferKind.buckets(capacity);
         if (fluid.isBlank() || amount <= 0) return Component.translatable("message.transpo.tank.empty", stored);
-        return Component.translatable("message.transpo.tank", FluidVariantAttributes.getName(fluid), stored);
+        return Component.translatable("message.transpo.tank", FluidTraits.name(fluid), stored);
     }
 
     @Override
@@ -145,9 +144,8 @@ public class TankBlock extends Block implements EntityBlock {
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         CompoundTag data = BlockItem.getBlockEntityData(stack);
-        FluidVariant fluid = data == null ? FluidVariant.blank() : FluidVariant.fromNbt(data.getCompound("Fluid").getCompound("variant"));
-        long amount = data == null ? 0 : data.getCompound("Fluid").getLong("amount");
-        tooltip.add(describe(fluid, amount, capacity()).copy().withStyle(ChatFormatting.GRAY));
+        SimpleFluidStorage.Content content = SimpleFluidStorage.read(data == null ? new CompoundTag() : data);
+        tooltip.add(describe(content.fluid(), content.amount(), capacity()).copy().withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.tank.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

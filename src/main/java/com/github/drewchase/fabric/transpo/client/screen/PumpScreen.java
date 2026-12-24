@@ -9,31 +9,27 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Components;
 import com.github.drewchase.fabric.transpo.client.ui.Containers;
 import com.github.drewchase.fabric.transpo.client.ui.FlowLayout;
-import com.github.drewchase.fabric.transpo.client.ui.HorizontalAlignment;
 import com.github.drewchase.fabric.transpo.client.ui.Insets;
 import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
-import com.github.drewchase.fabric.transpo.client.ui.VerticalAlignment;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PumpState;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.github.drewchase.fabric.transpo.platform.FluidLook;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidTraits;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.NotNull;
 
 import java.text.DecimalFormat;
 import java.util.List;
 import java.util.Locale;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class PumpScreen extends PanelScreen<PumpMenu> {
     private static final String KEY = "screen.transpo.pump.";
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
@@ -48,7 +44,7 @@ public class PumpScreen extends PanelScreen<PumpMenu> {
     private final LabelComponent status = Components.label(Component.empty());
     private final Gauge tank = new Gauge(TANK_WIDTH);
     private final Gauge energy = new Gauge(ENERGY_WIDTH);
-    private FluidVariant fluid = FluidVariant.blank();
+    private FluidKey fluid = FluidKey.BLANK;
 
     public PumpScreen(PumpMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -88,10 +84,10 @@ public class PumpScreen extends PanelScreen<PumpMenu> {
     public void show(PumpState state) {
         PumpBlock pump = menu.pump();
         if (pump == null || !state.pos().equals(menu.pos())) return;
-        fluid = FluidVariant.of(BuiltInRegistries.FLUID.byId(state.fluid()));
+        fluid = FluidKey.of(BuiltInRegistries.FLUID.byId(state.fluid()));
         tank.fill = (double) state.amount() / pump.buffer();
         energy.fill = (double) state.energy() / pump.energyCapacity();
-        Component name = fluid.isBlank() ? Component.translatable(KEY + "empty") : FluidVariantAttributes.getName(fluid);
+        Component name = fluid.isBlank() ? Component.translatable(KEY + "empty") : FluidTraits.name(fluid);
         tank.tooltip(List.of(name, Component.literal(FluidTransferKind.buckets(state.amount()) + " / " + FluidTransferKind.buckets(pump.buffer())).withStyle(ChatFormatting.GRAY)));
         energy.tooltip(List.of(Component.translatable(KEY + "energy"), Component.literal(EnergyTransferKind.energy(state.energy()) + " / " + EnergyTransferKind.energy(pump.energyCapacity())).withStyle(ChatFormatting.GRAY)));
         Status shown = Status.values()[state.status()];
@@ -127,9 +123,9 @@ public class PumpScreen extends PanelScreen<PumpMenu> {
         }
 
         private void drawFluid(Canvas graphics, int left, int top, int right, int bottom) {
-            TextureAtlasSprite sprite = fluid.isBlank() || top >= bottom ? null : FluidVariantRendering.getSprite(fluid);
+            TextureAtlasSprite sprite = fluid.isBlank() || top >= bottom ? null : FluidLook.sprite(fluid);
             if (sprite == null) return;
-            int color = FluidVariantRendering.getColor(fluid);
+            int color = FluidLook.color(fluid, null, null);
             graphics.enableScissor(left, top, right, bottom);
             for (int tileY = bottom - TILE; tileY > top - TILE; tileY -= TILE) {
                 for (int tileX = left; tileX < right; tileX += TILE) {

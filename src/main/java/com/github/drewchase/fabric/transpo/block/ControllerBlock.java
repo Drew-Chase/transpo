@@ -2,10 +2,11 @@ package com.github.drewchase.fabric.transpo.block;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -53,7 +54,7 @@ public abstract class ControllerBlock extends Block implements EntityBlock, Netw
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) player.openMenu(NetworkMenuFactory.block(controller, types, 0, getName()));
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) Menus.open(player, NetworkMenuFactory.block(controller, types, 0, getName()));
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

@@ -1,6 +1,5 @@
 package com.github.drewchase.fabric.transpo.registry;
 
-import com.github.drewchase.fabric.transpo.platform.PacketTransport;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
@@ -40,19 +39,18 @@ import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
 import com.github.drewchase.fabric.transpo.network.BusNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
+import com.github.drewchase.fabric.transpo.platform.Menus;
+import com.github.drewchase.fabric.transpo.platform.PacketTransport;
+import com.github.drewchase.fabric.transpo.platform.Registrar;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.recipe.UpgradeRecipe;
 import com.github.drewchase.fabric.transpo.server.TranspoCommands;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -64,7 +62,6 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import team.reborn.energy.api.EnergyStorage;
 
 import java.util.Arrays;
 import java.util.List;
@@ -87,22 +84,22 @@ public final class TranspoRegistries {
     public static final Block UNIVERSAL_CONTROLLER = register(BuiltInRegistries.BLOCK, "universal_controller", new UniversalControllerBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.STONE).noOcclusion()));
     public static final Item UNIVERSAL_CONTROLLER_ITEM = register(BuiltInRegistries.ITEM, "universal_controller", new NetworkControllerItem(UNIVERSAL_CONTROLLER, new Item.Properties()));
     public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "item_network_controller", BlockEntityType.Builder.of(NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER).build(null));
-    public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
+    public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", Menus.withData((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
     public static final List<Block> NETWORK_BATTERIES = Arrays.stream(BusTier.values()).map(tier -> registerBlock("network_battery_tier_" + tier.level(), new NetworkBatteryBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<NetworkBatteryBlockEntity> NETWORK_BATTERY_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "network_battery", BlockEntityType.Builder.of(NetworkBatteryBlockEntity::new, NETWORK_BATTERIES.toArray(Block[]::new)).build(null));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
     public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "transfer_bus", BlockEntityType.Builder.of(TransferBusBlockEntity::new, Stream.of(ITEM_TRANSFER_BUSES, FLUID_TRANSFER_BUSES, ENERGY_CABLES).flatMap(List::stream).toArray(Block[]::new)).build(null));
-    public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
+    public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", Menus.withData((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
     public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), new TankBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_tank", BlockEntityType.Builder.of(TankBlockEntity::new, TANKS.toArray(Block[]::new)).build(null));
     public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), new PumpBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "fluid_pump", BlockEntityType.Builder.of(PumpBlockEntity::new, PUMPS.toArray(Block[]::new)).build(null));
-    public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
+    public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", Menus.withData((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
     public static final Block VOID_GENERATOR = registerBlock("void_generator", new VoidGeneratorBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
     public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "void_generator", BlockEntityType.Builder.of(VoidGeneratorBlockEntity::new, VOID_GENERATOR).build(null));
-    public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", new MenuType<>(VoidGeneratorMenu::new, FeatureFlags.VANILLA_SET));
+    public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", Menus.plain(VoidGeneratorMenu::new));
     public static final Block ENTITY_PORTAL_FRAME = registerBlock("entity_portal_frame", new EntityPortalPartBlock(portalPart()));
     public static final Block ENTITY_PORTAL_CONTROLLER = registerBlock("entity_portal_controller", new EntityPortalControllerBlock(portalPart().noOcclusion()));
     public static final BlockEntityType<EntityPortalControllerBlockEntity> ENTITY_PORTAL_CONTROLLER_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "entity_portal_controller", BlockEntityType.Builder.of(EntityPortalControllerBlockEntity::new, ENTITY_PORTAL_CONTROLLER).build(null));
@@ -110,14 +107,14 @@ public final class TranspoRegistries {
     public static final BlockEntityType<EntityPortalPowerModuleBlockEntity> ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY = register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "entity_portal_power_module", BlockEntityType.Builder.of(EntityPortalPowerModuleBlockEntity::new, ENTITY_PORTAL_POWER_MODULE).build(null));
     /** The surface of a portal. It has no item, because only a finished frame makes it. */
     public static final Block ENTITY_PORTAL = register(BuiltInRegistries.BLOCK, "entity_portal", new EntityPortalBlock(BlockBehaviour.Properties.of().strength(-1, 3_600_000).sound(SoundType.GLASS).noCollission().noOcclusion().noLootTable().randomTicks().lightLevel(state -> 11).pushReaction(PushReaction.BLOCK)));
-    public static final MenuType<EntityPortalMenu> ENTITY_PORTAL_MENU = register(BuiltInRegistries.MENU, "entity_portal", new MenuType<>((syncId, inventory) -> new EntityPortalMenu(syncId), FeatureFlags.VANILLA_SET));
+    public static final MenuType<EntityPortalMenu> ENTITY_PORTAL_MENU = register(BuiltInRegistries.MENU, "entity_portal", Menus.plain((syncId, inventory) -> new EntityPortalMenu(syncId)));
     public static final Item WRENCH = register(BuiltInRegistries.ITEM, "wrench", new WrenchItem(new Item.Properties().stacksTo(1)));
     public static final Item WIRELESS_ITEM_CONTROLLER = registerWireless("item", TransferType.ITEM);
     public static final Item WIRELESS_FLUID_CONTROLLER = registerWireless("fluid", TransferType.FLUID);
     public static final Item WIRELESS_ENERGY_CONTROLLER = registerWireless("energy", TransferType.ENERGY);
     public static final Item WIRELESS_UNIVERSAL_CONTROLLER = registerWireless("universal", UniversalControllerBlock.TYPES.toArray(TransferType[]::new));
     public static final Item FILTER_MESH = register(BuiltInRegistries.ITEM, "filter_mesh", new FilterMeshItem(new Item.Properties()));
-    public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", new ExtendedScreenHandlerType<>((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
+    public static final MenuType<FilterMenu> FILTER_MENU = register(BuiltInRegistries.MENU, "filter", Menus.withData((syncId, inventory, buffer) -> new FilterMenu(syncId, inventory, buffer.readEnum(InteractionHand.class))));
     /** Crafting components. Each core is made from the one before it, and marks the tier of what it goes into. */
     public static final List<Item> TRANSFER_CORES = Arrays.stream(BusTier.values()).map(tier -> registerItem("transfer_core_tier_" + tier.level())).toList();
     public static final Item ITEM_COUPLER = registerItem("item_coupler");
@@ -128,7 +125,7 @@ public final class TranspoRegistries {
     public static final RecipeSerializer<UpgradeRecipe> UPGRADE_RECIPE = register(BuiltInRegistries.RECIPE_SERIALIZER, "upgrade", new UpgradeRecipe.Serializer());
     public static final CreativeModeTab MAIN_TAB =
             register(BuiltInRegistries.CREATIVE_MODE_TAB, "main",
-                    FabricItemGroup.builder()
+                    Registrar.tab()
                             .icon(() -> new ItemStack(ITEM_NETWORK_CONTROLLER_BLOCK))
                             .title(Component.translatable("itemGroup.transpo.main"))
                             .displayItems((parameters, output) -> {
@@ -173,12 +170,12 @@ public final class TranspoRegistries {
         BusSystem.register();
         PortalSystem.register();
         FilterMeshItem.register();
-        FluidStorage.SIDED.registerForBlockEntity((tank, side) -> tank.group(), TANK_BLOCK_ENTITY);
-        FluidStorage.SIDED.registerForBlockEntity(PumpBlockEntity::storage, PUMP_BLOCK_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity(PumpBlockEntity::energy, PUMP_BLOCK_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::energy, VOID_GENERATOR_BLOCK_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity((module, side) -> module.energy(), ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY);
-        ItemStorage.SIDED.registerForBlockEntity(VoidGeneratorBlockEntity::items, VOID_GENERATOR_BLOCK_ENTITY);
+        BlockStorages.FLUIDS.register(TANK_BLOCK_ENTITY, (tank, side) -> tank.group());
+        BlockStorages.FLUIDS.register(PUMP_BLOCK_ENTITY, PumpBlockEntity::storage);
+        BlockStorages.ENERGY.register(PUMP_BLOCK_ENTITY, PumpBlockEntity::energy);
+        BlockStorages.ENERGY.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::energy);
+        BlockStorages.ENERGY.register(ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY, (module, side) -> module.energy());
+        BlockStorages.ITEMS.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::items);
     }
 
     /** Portals stand up to creepers, since a trip should not end in a hole. */
@@ -207,6 +204,6 @@ public final class TranspoRegistries {
     }
 
     private static <T, R extends T> R register(Registry<T> registry, String path, R value) {
-        return Registry.register(registry, Transpo.id(path), value);
+        return Registrar.register(registry, path, value);
     }
 }

@@ -3,7 +3,7 @@ package com.github.drewchase.fabric.transpo.item;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,14 +61,11 @@ public class WrenchItem extends Item {
     /** Breaks the block as a player would, so protection mods can refuse, but hands over the drops. The loot table keeps the contents. */
     private static boolean pickUp(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, blockEntity)) {
-            PlayerBlockBreakEvents.CANCELED.invoker().onBlockBreakCanceled(level, player, pos, state, blockEntity);
-            return false;
-        }
+        if (!Events.mayBreak(level, player, pos, state)) return false;
         List<ItemStack> drops = Block.getDrops(state, level, pos, blockEntity, player, player.getMainHandItem());
         if (!level.removeBlock(pos, false)) return false;
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, blockEntity);
+        Events.broken(level, player, pos, state, blockEntity);
         for (ItemStack drop : drops) player.getInventory().placeItemBackInInventory(drop);
         return true;
     }

@@ -8,7 +8,9 @@ import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.Energy;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.ChatFormatting;
@@ -82,7 +84,7 @@ public class NetworkBatteryBlock extends Block implements EntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery) player.openMenu(NetworkMenuFactory.block(battery, TYPES, capacity(), getName()));
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof NetworkBatteryBlockEntity battery) Menus.open(player, NetworkMenuFactory.block(battery, TYPES, capacity(), getName()));
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

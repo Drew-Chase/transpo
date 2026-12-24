@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.ui;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -10,7 +9,7 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.List;
 
 /** Text, which wraps at a fixed width or at its maximum width. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public class LabelComponent extends BaseComponent {
     private final Font font = Minecraft.getInstance().font;
     private Component text;

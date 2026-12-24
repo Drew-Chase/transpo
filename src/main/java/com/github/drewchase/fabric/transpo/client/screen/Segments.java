@@ -5,15 +5,14 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.function.IntConsumer;
 
 /** A row of options of which one is on. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 final class Segments extends BaseComponent {
     static final int HEIGHT = 14;
 

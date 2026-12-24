@@ -8,9 +8,8 @@ import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.loader.api.FabricLoader;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
+import com.github.drewchase.fabric.transpo.platform.Mods;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-@Environment(EnvType.CLIENT)
+@ClientOnly
 public final class IconPickerDialog extends ControllerDialog {
     private final NetworkScreen<?> screen;
     private static final int WIDTH = 224;
@@ -126,7 +125,7 @@ public final class IconPickerDialog extends ControllerDialog {
         if (cell < 0) return List.of();
         Item item = visible[cell].getItem();
         String namespace = BuiltInRegistries.ITEM.getKey(item).getNamespace();
-        String mod = FabricLoader.getInstance().getModContainer(namespace).map(container -> container.getMetadata().getName()).orElse(namespace);
+        String mod = Mods.name(namespace);
         return List.of(item.getDescription(), Component.literal(mod).withStyle(ChatFormatting.BLUE));
     }
 

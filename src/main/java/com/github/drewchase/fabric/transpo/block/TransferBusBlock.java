@@ -7,16 +7,16 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
+import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
+import com.github.drewchase.fabric.transpo.storage.Moves;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -329,7 +329,7 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
                 BusSystem.deny(player);
                 return InteractionResult.CONSUME;
             }
-            player.openMenu(new MenuFactory(serverLevel, pos, getName()));
+            Menus.open(player, new MenuFactory(serverLevel, pos, getName()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -390,14 +390,14 @@ public class TransferBusBlock extends Block implements EntityBlock, SimpleWaterl
         if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
     }
 
-    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements ExtendedScreenHandlerFactory {
+    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements Menus.Provider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;
         }
 
         @Override
-        public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
+        public void write(FriendlyByteBuf buffer) {
             buffer.writeBlockPos(pos);
         }
 

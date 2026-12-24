@@ -7,12 +7,11 @@ import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
+import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorageUtil;
+import com.github.drewchase.fabric.transpo.storage.Energy;
+import com.github.drewchase.fabric.transpo.storage.FluidContainers;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -96,7 +95,7 @@ public class PumpBlock extends Block implements EntityBlock {
     }
 
     public long buffer() {
-        return BUFFER[tier.ordinal()] * FluidConstants.BUCKET;
+        return BUFFER[tier.ordinal()] * FluidStorage.BUCKET;
     }
 
     /** Energy per tick at full speed. */
@@ -166,8 +165,8 @@ public class PumpBlock extends Block implements EntityBlock {
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).getItem() instanceof BlockItem item && (item.getBlock() instanceof TransferBusBlock || item.getBlock() instanceof PumpBlock)) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof PumpBlockEntity pump)) return InteractionResult.SUCCESS;
-        if (ContainerItemContext.forPlayerInteraction(player, hand).find(FluidStorage.ITEM) != null) FluidStorageUtil.interactWithFluidStorage(pump.storage(null), player, hand);
-        else player.openMenu(new MenuFactory(server, pos, getName()));
+        if (FluidContainers.isHeld(player, hand)) FluidContainers.use(pump.storage(null), player, hand);
+        else Menus.open(player, new MenuFactory(server, pos, getName()));
         return InteractionResult.CONSUME;
     }
 
@@ -202,14 +201,14 @@ public class PumpBlock extends Block implements EntityBlock {
         tooltip.add(Component.translatable("block.transpo.pump.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements ExtendedScreenHandlerFactory {
+    private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements Menus.Provider {
         @Override
         public @NotNull Component getDisplayName() {
             return title;
         }
 
         @Override
-        public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buffer) {
+        public void write(FriendlyByteBuf buffer) {
             buffer.writeBlockPos(pos);
         }
 

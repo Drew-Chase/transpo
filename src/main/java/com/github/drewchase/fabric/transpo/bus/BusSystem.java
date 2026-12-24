@@ -5,10 +5,11 @@ import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
-import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
+import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
@@ -17,12 +18,6 @@ import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongList;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -96,27 +91,26 @@ public final class BusSystem {
     }
 
     public static void register() {
-        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !(level instanceof ServerLevel serverLevel) || mayBreak(serverLevel, pos, state, player));
-        ServerLifecycleEvents.SERVER_STARTED.register(BusSystem::get);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> instance = null);
-        ServerTickEvents.END_SERVER_TICK.register(server -> get(server).tick());
-        ServerWorldEvents.LOAD.register((server, level) -> {
-            if (instance != null && instance.server == server) instance.attach(level);
+        Events.beforeBlockBreak((level, player, pos, state) -> mayBreak(level, pos, state, player));
+        Events.serverStarted(BusSystem::get);
+        Events.serverStopped(server -> instance = null);
+        Events.serverTick(server -> get(server).tick());
+        Events.levelLoaded(level -> {
+            if (instance != null && instance.server == level.getServer()) instance.attach(level);
         });
-        ServerWorldEvents.UNLOAD.register((server, level) -> {
-            if (instance != null && instance.server == server && server.isRunning()) instance.detach(level);
+        Events.levelUnloaded(level -> {
+            if (instance != null && instance.server == level.getServer() && level.getServer().isRunning()) instance.detach(level);
         });
-        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
-            if (blockEntity instanceof TransferBusBlockEntity bus && !bus.held(bus.kind()).isEmpty()) get(level.getServer()).engine(bus).attach(level, bus);
-        });
-        ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
-            if (blockEntity instanceof TransferBusBlockEntity bus && instance != null && instance.server == level.getServer()) instance.engine(bus).detach(bus);
-        });
-        ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
-            if (instance != null && instance.server == level.getServer()) {
-                for (TransferEngine<?> engine : instance.engines.values()) engine.chunkLoaded(level, chunk.getPos().toLong());
-            }
-        });
+    }
+
+    /** A bus with cargo was loaded with its chunk. */
+    public static void loaded(ServerLevel level, TransferBusBlockEntity bus) {
+        get(level.getServer()).engine(bus).attach(level, bus);
+    }
+
+    /** A bus was removed, or unloaded with its chunk. */
+    public static void unloaded(ServerLevel level, TransferBusBlockEntity bus) {
+        if (instance != null && instance.server == level.getServer()) instance.engine(bus).detach(bus);
     }
 
     public static BusSystem get(MinecraftServer server) {

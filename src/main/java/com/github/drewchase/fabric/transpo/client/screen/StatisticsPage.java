@@ -7,15 +7,14 @@ import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.Watch;
 import com.github.drewchase.fabric.transpo.network.NodePackets;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 /** One large graph for a whole network. */
-@Environment(EnvType.CLIENT)
+@ClientOnly
 final class StatisticsPage extends NetworkPage {
     private static final int SWITCH_STEP = 42;
     private static final int STATS_HEIGHT = 30;
