@@ -175,7 +175,8 @@ public abstract class ServerTest extends DefaultTask {
 				passed = Integer.parseInt(result.group(1));
 				failed = Integer.parseInt(result.group(2));
 			}
-			if (OUR_DATA.matcher(line).find()) {
+			// Before 1.20.5 the update of old items says this about blocks of mods, and leaves their contents alone.
+			if (OUR_DATA.matcher(line).find() && !line.contains("Unable to resolve BlockEntity")) {
 				broken++;
 				problems.add("Data did not load: " + line);
 			}
@@ -194,6 +195,10 @@ public abstract class ServerTest extends DefaultTask {
 				String name = System.getProperty("os.name").startsWith("Windows") ? "win_args.txt" : "unix_args.txt";
 				for (Path version : versions) if (Files.exists(version.resolve(name))) return List.of("@" + server.relativize(version.resolve(name)));
 			}
+		}
+		// Forge 1.20.3 comes with nothing but a jar.
+		try (DirectoryStream<Path> shims = Files.newDirectoryStream(server, "forge-*-shim.jar")) {
+			for (Path shim : shims) return List.of("-jar", shim.getFileName().toString());
 		}
 		return List.of("-jar", "fabric-server-launch.jar");
 	}

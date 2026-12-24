@@ -48,7 +48,8 @@ public class TranspoPlugin implements Plugin<Project> {
 		});
 		project.getTasks().withType(ProcessResources.class).configureEach(task -> {
 			Map<String, Object> values = Map.of("version", project.getVersion().toString(), "minecraft", minecraft,
-				"mixins", compare(minecraft, "1.20.5") >= 0 ? "\"SavedBlockItemsMixin\"" : "");
+				"mixins", compare(minecraft, "1.20.5") >= 0 ? "\"SavedBlockItemsMixin\"" : "",
+				"clientMixins", loader.equals("forge") && compare(minecraft, "1.20.5") >= 0 ? "\"HudMixin\"" : "");
 			task.getInputs().properties(values);
 			// Design drafts, not used by the game.
 			task.exclude("references/**");

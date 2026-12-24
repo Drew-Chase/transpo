@@ -3,6 +3,9 @@ plugins {
 	id("net.fabricmc.fabric-loom-remap") version "1.20.2" apply false
 	id("net.neoforged.moddev.legacyforge") version "2.0.151" apply false
 	id("net.neoforged.moddev") version "2.0.151" apply false
+	id("net.neoforged.gradle.userdev") version "7.1.39" apply false
+	id("net.minecraftforge.gradle") version "7.0.42" apply false
+	id("net.minecraftforge.renamer") version "1.2.0" apply false
 }
 
 stonecutter active "1.20.1-fabric"
@@ -68,6 +71,9 @@ stonecutter parameters {
 		replace("net.minecraftforge.event.", "net.neoforged.neoforge.event.")
 		replace("net.minecraftforge.fluids.", "net.neoforged.neoforge.fluids.")
 		replace("net.minecraftforge.items.", "net.neoforged.neoforge.items.")
+		replace("net.minecraftforge.common.capabilities.ForgeCapabilities", "com.github.drewchase.fabric.transpo.storage.ForgeCapabilities")
+		replace("net.minecraftforge.common.capabilities.", "net.neoforged.neoforge.common.capabilities.")
+		replace("net.minecraftforge.network.", "net.neoforged.neoforge.network.")
 		replace("net.minecraftforge.registries.", "net.neoforged.neoforge.registries.")
 		replace("IForgeMenuType.create", "IMenuTypeExtension.create")
 		replace("MinecraftForge.EVENT_BUS", "NeoForge.EVENT_BUS")

@@ -190,6 +190,8 @@ final class Launcher {
 
 		List<String> command = new ArrayList<>(List.of(java));
 		command.addAll(jvm);
+		// Forge 1.20.3 looks for the libraries in the game folder, where the normal launcher has them.
+		if (version.startsWith("1.20.3-forge")) command.add("-DlibraryDirectory=" + root.resolve("libraries"));
 		for (Map<String, Object> source : List.of(parent, json)) command.addAll(arguments(source, "jvm", values));
 		command.add(json.get("mainClass").toString());
 		for (Map<String, Object> source : List.of(parent, json)) command.addAll(arguments(source, "game", values));
