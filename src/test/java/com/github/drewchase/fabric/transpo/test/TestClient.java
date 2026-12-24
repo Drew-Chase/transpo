@@ -7,6 +7,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.Difficulty;
@@ -35,7 +36,9 @@ import net.minecraft.world.phys.Vec3;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Queue;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -44,18 +47,24 @@ import java.util.function.Consumer;
  */
 public class TestClient  {
     private static final int SETTLE = 12;
+    /** How long a slow computer may take for what usually happens within {@link #SETTLE}. */
+    private static final int PATIENCE = 200;
 
     private final Queue<Step> steps = new ArrayDeque<>();
     private Minecraft client;
     private boolean created;
     private int wait = 40;
+    private int waited;
     private int shots;
     private int missing;
 
     public void start() {
         if (!System.getProperty("transpo.test", "").equals("client")) return;
-        commands("gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "time set noon", "gamerule doDaylightCycle false",
-                "gamerule doMobSpawning false", "gamerule doWeatherCycle false");
+        server(server -> {
+            for (String rule : List.of("sendCommandFeedback", "logAdminCommands", "doDaylightCycle", "doMobSpawning", "doWeatherCycle")) Game.rule(server, rule, false);
+        });
+        // The first animals can be there before the rule is.
+        commands("time set noon", "kill @e[type=!player]");
         client = Minecraft.getInstance();
         ClientSteps.script(this);
         com.github.drewchase.fabric.transpo.platform.ClientEvents.tick(ignored -> tick());
@@ -67,7 +76,19 @@ public class TestClient  {
             createWorld();
         }
         if (client.player == null || client.level == null || wait-- > 0) return;
-        Step step = steps.poll();
+        Step step = steps.peek();
+        if (step != null && !step.ready().getAsBoolean() && waited++ < PATIENCE) {
+            wait = 0;
+            return;
+        }
+        // Whatever took long is given the usual time as well.
+        if (step != null && waited > 0 && waited < PATIENCE) {
+            waited = PATIENCE;
+            wait = SETTLE;
+            return;
+        }
+        waited = 0;
+        steps.poll();
         if (step == null) {
             System.out.println("RIG DONE passed=" + shots + " failed=" + missing);
             client.stop();
@@ -109,7 +130,12 @@ public class TestClient  {
     }
 
     private TestClient then(int wait, Runnable action) {
-        steps.add(new Step(wait, action));
+        return then(() -> true, wait, action);
+    }
+
+    /** Does something as soon as it is possible. */
+    private TestClient then(BooleanSupplier ready, int wait, Runnable action) {
+        steps.add(new Step(ready, wait, action));
         return this;
     }
 
@@ -136,7 +162,9 @@ public class TestClient  {
 
     TestClient hold(String item) {
         commands("item replace entity @a weapon.mainhand with " + item);
-        return this;
+        String id = item.contains(":") ? item : "minecraft:" + item;
+        return then(() -> Game.id(id).equals(BuiltInRegistries.ITEM.getKey(client.player.getMainHandItem().getItem())), 0, () -> {
+        });
     }
 
     /** Right-clicks a block with whatever is held. The next picture fails if that opens no screen. */
@@ -208,8 +236,8 @@ public class TestClient  {
 
     /** Takes a picture. Its name says whether a screen must be open: pictures of the world start with "world". */
     TestClient shot(String name) {
-        return then(4, () -> {
-            boolean world = name.startsWith("world");
+        boolean world = name.startsWith("world");
+        return then(() -> world == (client.screen == null), 4, () -> {
             if (world == (client.screen != null)) fail(name, "screen " + client.screen);
             else shots++;
             Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), /*? if >=1.21.6 {*//*1, *//*?}*/message -> {
@@ -234,6 +262,6 @@ public class TestClient  {
         });
     }
 
-    private record Step(int ticks, Runnable action) {
+    private record Step(BooleanSupplier ready, int ticks, Runnable action) {
     }
 }

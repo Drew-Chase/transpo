@@ -272,7 +272,7 @@ final class Game {
     /** Takes the names of 1.20.1. */
     static void rule(MinecraftServer server, String name, boolean value) {
         //? if >=1.21.11 {
-        /*String rule = java.util.Map.of("doMobSpawning", "spawn_mobs", "doTileDrops", "block_drops").get(name);
+        /*String rule = java.util.Map.of("doMobSpawning", "spawn_mobs", "doTileDrops", "block_drops", "doDaylightCycle", "advance_time", "doWeatherCycle", "advance_weather", "sendCommandFeedback", "send_command_feedback", "logAdminCommands", "log_admin_commands").get(name);
         *///?} else
         String rule = name;
         server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
