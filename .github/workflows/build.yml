@@ -122,7 +122,7 @@ jobs:
       - uses: ./.github/actions/gradle
         with:
           arguments: -Pbuilt=built -Ptargets=${{ matrix.group.targets }}
-      # No drivers for Vulkan: the game takes none that run without a graphics card, and uses OpenGL then.
+      # No drivers for Vulkan: 26.4 takes none that run without a graphics card, and 26.3 would use them without a word if OpenGL fails.
       - run: sudo apt-get update && sudo apt-get install --yes xvfb libgl1-mesa-dri libglx-mesa0
       - uses: actions/download-artifact@v7
         with:
@@ -133,6 +133,8 @@ jobs:
         run: |
           Xvfb :99 -screen 0 1920x1080x24 &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          # From 26.3 on, the game wants a window with sRGB colors. Without a graphics card there is none, and it waits forever in an error message.
+          echo "SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER=0" >> "$GITHUB_ENV"
       # Compiling for some targets decompiles Minecraft. Together with a running game, that is too much for the memory of a runner.
       - run: $GRADLE testJars -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}"
       - run: $GRADLE testClients -Pbuilt=built "-Ptargets=${{ matrix.group.targets }}" -PtestClients=1

@@ -388,6 +388,9 @@ When reasoning about a change or answering a question about impact, work through
   more (`rebuild`), because up to 1.21.5 Minecraft can lose see-through blocks after a teleport: an old sort ends after the new blocks were built.
 - From 26.4 on, Minecraft prefers Vulkan, but only with a graphics card. GitHub has none, so it tests OpenGL there. Only a run on a computer with a card tests Vulkan:
   run `just test-client` for the newest version on one before a release.
+- From 26.3 on, Minecraft opens its window with SDL and wants one with sRGB colors. A screen of a computer without a graphics card has none. The log then says
+  "Couldn't find matching GLX visual", and the client waits in an error message until the time limit. So `build.yml` sets `SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER=0`.
+  To get such a screen on a computer with a card, hide `/dev/dri` from the X server as well, not only from the game.
 - `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
 - Click blocks in `ClientSteps` with `press`, which goes through the whole client, and check the world with `expect`: water next to a tank is no error by itself.
 - Test code runs with production names, so never look up a Minecraft method by its name.
