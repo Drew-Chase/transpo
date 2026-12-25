@@ -17,7 +17,7 @@ runs:
         ARGUMENTS: ${{ inputs.arguments }}
       run: |
         $GRADLE -q help $ARGUMENTS > /dev/null && exit
-        for wait in 30 90; do
+        for wait in 30 90 240 480; do
           echo "::warning::The build could not be set up. Trying again in $wait seconds."
           sleep "$wait"
           $GRADLE -q help $ARGUMENTS --refresh-dependencies > /dev/null && exit
