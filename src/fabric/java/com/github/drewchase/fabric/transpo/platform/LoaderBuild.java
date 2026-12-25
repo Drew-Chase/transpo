@@ -15,4 +15,9 @@ public final class LoaderBuild implements Build {
     public void startClient() {
         TranspoClient.start();
     }
+
+    @Override
+    public Object configScreen(Object parent) {
+        return ClientSetup.configScreen(parent);
+    }
 }

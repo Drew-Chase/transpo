@@ -5,6 +5,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -15,6 +16,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 /*import net.neoforged.neoforge.event.tick.ServerTickEvent;
 *///?} else
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -96,6 +98,13 @@ public final class Events {
 
     public static void beforeBlockBreak(BlockBreakListener listener) {
         cancel(BlockEvent.BreakEvent.class, event -> event.getLevel() instanceof ServerLevel level && !listener.allows(level, event.getPlayer(), event.getPos(), event.getState()));
+    }
+
+    /** A player is in the world and can be sent packets. */
+    public static void playerJoined(Consumer<ServerPlayer> listener) {
+        on(PlayerEvent.PlayerLoggedInEvent.class, event -> {
+            listener.accept((ServerPlayer) event./*? if >=1.19 {*/getEntity/*?} else {*//*getPlayer*//*?}*/());
+        });
     }
 
     /** Runs on both sides. */

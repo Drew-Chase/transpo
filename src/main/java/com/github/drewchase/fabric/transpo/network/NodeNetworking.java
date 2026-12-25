@@ -112,7 +112,7 @@ public final class NodeNetworking {
         return new NodeGraph(network, watch.node(), watch.stored(), watch.range(), values, (float) (graph.average() * scale), (float) (graph.peak() * scale), graph.total());
     }
 
-    static List<Node> nodes(MinecraftServer server, Network network) {
+    public static List<Node> nodes(MinecraftServer server, Network network) {
         NodeIndex index = NodeIndex.get(server);
         ControllerIndex controllers = ControllerIndex.get(server);
         BatteryIndex batteries = BatteryIndex.get(server);
@@ -142,6 +142,6 @@ public final class NodeNetworking {
         return network.canEdit(player) || player.getUUID().equals(node.linkedBy());
     }
 
-    record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier) {
+    public record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier) {
     }
 }

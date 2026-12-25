@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.platform.ClientEvents;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -91,7 +92,7 @@ public final class PumpAreaRenderer {
     private static void render(Matrix4f pose, Vec3 camera, float delta) {
         Minecraft client = Minecraft.getInstance();
         Level level = client.level;
-        if (level == null || client.player == null) return;
+        if (level == null || client.player == null || Settings.PUMP_AREA.get() == 0) return;
         if (level.dimension() != dimension) {
             clear();
             dimension = level.dimension();
@@ -130,7 +131,7 @@ public final class PumpAreaRenderer {
         //?}
         for (int pass = 0; pass < 2; pass++) {
             boolean hidden = pass == 0;
-            float alpha = hidden ? HIDDEN_ALPHA : 1F;
+            float alpha = (hidden ? HIDDEN_ALPHA : 1F) * Settings.PUMP_AREA.get() / 100F;
             //? if <1.21.5
             RenderSystem.depthFunc(hidden ? GL11.GL_GREATER : GL11.GL_LEQUAL);
             //? if >=26.2 {

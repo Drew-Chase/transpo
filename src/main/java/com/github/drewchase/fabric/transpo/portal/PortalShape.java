@@ -15,7 +15,8 @@ import java.util.List;
  * The axis is the one entities cross, so a flat portal has the axis Y.
  */
 public record PortalShape(Direction.Axis axis, BlockPos min, int width, int height, BlockPos controller, @Nullable BlockPos module, @Nullable BlockPos network) {
-    public static final int MAX_SIZE = 21;
+    /** No setting allows more. What a save holds is only checked against this, so a lower setting closes no portal. */
+    public static final int LARGEST = 64;
 
     public Direction across() {
         return axis == Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
@@ -85,7 +86,7 @@ public record PortalShape(Direction.Axis axis, BlockPos min, int width, int heig
         Direction.Axis axis = Direction.Axis.byName(tag.getString("axis"));
         int width = tag.getInt("width");
         int height = tag.getInt("height");
-        if (axis == null || width < 1 || height < 1 || width > MAX_SIZE || height > MAX_SIZE) return null;
+        if (axis == null || width < 1 || height < 1 || width > LARGEST || height > LARGEST) return null;
         return new PortalShape(axis, BlockPos.of(tag.getLong("min")), width, height, controller,
                 tag.contains("module") ? BlockPos.of(tag.getLong("module")) : null,
                 tag.contains("network") ? BlockPos.of(tag.getLong("network")) : null);

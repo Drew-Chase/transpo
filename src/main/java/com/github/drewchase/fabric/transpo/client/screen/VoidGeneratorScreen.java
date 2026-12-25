@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.network.chat.Component;
@@ -30,7 +31,7 @@ public class VoidGeneratorScreen extends SlotScreen<VoidGeneratorMenu> {
     @Override
     protected void drawForeground(Canvas canvas, int mouseX, int mouseY) {
         if (isHovering(GAUGE_X, GAUGE_Y, GAUGE_WIDTH, GAUGE_HEIGHT, mouseX, mouseY)) {
-            canvas.tooltip(font, List.of(Component.literal(EnergyTransferKind.energy(menu.energy()) + " / " + EnergyTransferKind.energy(VoidGeneratorBlock.CAPACITY))), mouseX, mouseY);
+            canvas.tooltip(font, List.of(Component.literal(EnergyTransferKind.energy(menu.energy()) + " / " + EnergyTransferKind.energy(VoidGeneratorBlock.capacity()))), mouseX, mouseY);
         }
     }
 
@@ -44,18 +45,18 @@ public class VoidGeneratorScreen extends SlotScreen<VoidGeneratorMenu> {
         graphics.fill(left, top, right, bottom, 0xFF373737);
         graphics.fill(left + 1, top + 1, right, bottom, 0xFFFFFFFF);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xFF1E1E22);
-        int filled = (int) ((GAUGE_HEIGHT - 2L) * menu.energy() / VoidGeneratorBlock.CAPACITY);
+        int filled = (int) Math.min(GAUGE_HEIGHT - 2, (GAUGE_HEIGHT - 2L) * menu.energy() / VoidGeneratorBlock.capacity());
         if (menu.energy() > 0) graphics.fillGradient(left + 1, bottom - 1 - Math.max(1, filled), right - 1, bottom - 1, 0xFFFF5A40, 0xFFA01005);
         drawValues(graphics);
     }
 
     private void drawValues(Canvas graphics) {
-        boolean full = menu.energy() + VoidGeneratorBlock.ENERGY_PER_ITEM > VoidGeneratorBlock.CAPACITY;
-        String status = full ? "full" : menu.itemsPerSecond() > 0 ? "working" : "idle";
+        boolean full = menu.energy() + Settings.GENERATOR_ENERGY.get() > VoidGeneratorBlock.capacity();
+        String status = !Settings.VOID_GENERATOR.on() ? "disabled" : full ? "full" : menu.itemsPerSecond() > 0 ? "working" : "idle";
         Widgets.text(graphics, Component.translatable(KEY + status), leftPos + TEXT_X, topPos + 20, full ? 0xA0620A : menu.itemsPerSecond() > 0 ? 0x2E7D32 : Widgets.MUTED);
         row(graphics, "input", menu.itemsPerSecond() + "/s", 34);
         row(graphics, "output", menu.energyPerTick() + " E/t", 45);
-        row(graphics, "worth", VoidGeneratorBlock.ENERGY_PER_ITEM + " E", 56);
+        row(graphics, "worth", Settings.GENERATOR_ENERGY.get() + " E", 56);
     }
 
     private void row(Canvas graphics, String key, String value, int y) {

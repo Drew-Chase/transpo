@@ -45,6 +45,7 @@ public final class TranspoClient {
         PacketTransport.Client.register();
         ControllerClientNetworking.register();
         BusClientNetworking.register();
+        ClientConfig.register();
         ConversionHologram.register();
         PumpAreaRenderer.register();
         PortalWaitEffect.register();

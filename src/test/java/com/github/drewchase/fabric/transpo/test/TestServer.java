@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.test;
-import com.github.drewchase.fabric.transpo.platform.Events;
+
+import com.github.drewchase.fabric.transpo.config.Settings;import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -11,13 +12,7 @@ public class TestServer extends TestRig {
     int t = -1, begin = -1;
     /** On a busy computer the engine leaves lines for the next tick, which changes their rates. */
     private static void unlimited() {
-        try {
-            var budget = com.github.drewchase.fabric.transpo.bus.BusSystem.class.getDeclaredField("tickBudgetNanos");
-            budget.setAccessible(true);
-            if (MODE.isEmpty()) budget.setLong(null, 1_000_000_000);
-        } catch (ReflectiveOperationException e) {
-            check("budget", false, e);
-        }
+        if (MODE.isEmpty()) Settings.change(java.util.Map.of(Settings.TICK_BUDGET, Settings.TICK_BUDGET.most()));
     }
     /** Loads the chunks the checks use, and waits until all of them tick. Otherwise rates depend on how fast the computer loads them. */
     private boolean ready(net.minecraft.server.MinecraftServer sv) {

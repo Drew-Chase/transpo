@@ -58,6 +58,8 @@ dependencies {
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
 	// Only used if another mod brings it. See TeamRebornEnergy.
 	modImplementation("teamreborn:energy:${dep("energy")}")
+	// Only for ModMenuEntry. It uses nothing that differs between versions, so one is enough for all.
+	compileOnly("maven.modrinth:modmenu:7.2.2") { isTransitive = false }
 
 	// Companions for development runs. The mod does not need them, and -Pcompanions=false leaves them out.
 	if (providers.gradleProperty("companions").orNull != "false") for (name in listOf("modmenu", "techreborn", "reborncore", "emi", "jade", "cloth-config"))

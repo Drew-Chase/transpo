@@ -61,6 +61,11 @@ public class TranspoNetworks extends ModSavedData {
         return added;
     }
 
+    public void setOwner(Network network, UUID player, String name) {
+        network.setOwner(player, name);
+        setDirty();
+    }
+
     public void removeMember(MinecraftServer server, Network network, UUID player) {
         if (!network.removeMember(player)) return;
         unlinkRevoked(server, network);

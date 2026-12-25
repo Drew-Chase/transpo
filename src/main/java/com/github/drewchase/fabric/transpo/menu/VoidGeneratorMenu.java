@@ -96,7 +96,7 @@ public class VoidGeneratorMenu extends AbstractContainerMenu {
         @Override
         public int get(int index) {
             int value = switch (index / 2) {
-                case 0 -> (int) generator.energyAmount();
+                case 0 -> (int) Math.min(Integer.MAX_VALUE, generator.energyAmount());
                 case 1 -> generator.itemsPerSecond();
                 default -> generator.energyPerTick();
             };

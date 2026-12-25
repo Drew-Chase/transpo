@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.compat.ChunkTicket;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -37,12 +39,11 @@ import java.util.UUID;
 public final class TransferEngine<R> {
     private static final ChunkTicket TICKET = new ChunkTicket("transpo_transfer", 100);
     private static final int TICKET_REFRESH = 20;
-    private static final int MAX_IDLE_DELAY = 20;
-    private static final int MAX_INSTANT_IDLE_DELAY = 5;
+    /** The longest pauses, as powers of two in ticks. The settings limit them further. */
+    private static final int MAX_IDLE = 11;
+    private static final int MAX_RETRIES = 10;
     private static final int LOADING_DELAY = 5;
-    private static final int LOADING_TIMEOUT = 200;
     private static final long MEASURE = 1L << 40;
-    private static final int MAX_HELD_DELAY = 100;
     private static final int MAX_TRANSIT = 72000;
     private static final int UPKEEP_INTERVAL = 1200;
     private static final int CARRIER_INTERVAL = 40;
@@ -76,6 +77,72 @@ public final class TransferEngine<R> {
 
     public int inFlight() {
         return arrivals.size();
+    }
+
+    /** Adds the sources, those asleep, those that lead nowhere, and the cargo. */
+    void count(int[] counts) {
+        counts[0] += sources.size();
+        for (Long2ObjectMap<List<Source>> chunks : asleep.values()) for (List<Source> chunk : chunks.values()) counts[1] += chunk.size();
+        for (Source source : sources.values()) if (source.stalled) counts[2]++;
+        counts[3] += arrivals.size();
+    }
+
+    /** Tries out what the next poll of a source would do, without moving anything. */
+    List<Reason> explain(Face face) {
+        List<Reason> reasons = new ArrayList<>();
+        Source source = sources.get(face);
+        ServerLevel level = system.server().getLevel(face.dimension());
+        if (!kind.enabled()) reasons.add(new Reason("off", 0));
+        if (source == null || level == null || !level.shouldTickBlocksAt(ChunkPos.asLong(face.pos())) || !BusSystem.loaded(level, face.pos())) {
+            reasons.add(new Reason("not_loaded", 0));
+            return reasons;
+        }
+        if (level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus && kind.instant() && !bus.held(kind).isEmpty()) reasons.add(new Reason("rest", 0));
+        BusFilter filter = system.filter(face);
+        long limit = kind.amount(source.tier);
+        Object2LongMap<R> all = endpoint(level, face).contents(limit, resource -> true);
+        Object2LongMap<R> offered = filter == null ? all : endpoint(level, face).contents(limit, resource -> kind.matches(filter, resource));
+        if (!kind.supports(level, face.pos(), face.side(), FaceMode.PULL)) reasons.add(new Reason("no_storage", 0));
+        else if (all.isEmpty()) reasons.add(new Reason("empty", 0));
+        else if (offered.isEmpty()) reasons.add(new Reason("filtered", 0));
+        List<RouteNode> ends = new ArrayList<>();
+        collect(system.router().route(face), ends);
+        boolean charging = kind.instant() && Settings.BATTERIES.on() && system.router().reached(face).keySet().stream().map(batteries::pool).anyMatch(pool -> pool != null && pool.getAmount() < pool.getCapacity() && pool.supplies(face.dimension()));
+        if (ends.isEmpty() && !charging) reasons.add(new Reason(chargeable(system.router().reached(face)) ? "batteries_full" : "no_target", 0));
+        Map<String, Integer> problems = new LinkedHashMap<>();
+        int open = charging ? 1 : 0;
+        if (!offered.isEmpty()) for (RouteNode end : ends) {
+            String problem = problem(face, level, end, offered);
+            if (problem == null) open++;
+            else problems.merge(problem, 1, Integer::sum);
+        }
+        problems.forEach((problem, count) -> reasons.add(new Reason(problem, count)));
+        if (open > 0 && kind.enabled() && !offered.isEmpty()) reasons.add(new Reason("ready", open));
+        return reasons;
+    }
+
+    private static void collect(RouteNode node, List<RouteNode> ends) {
+        if (node.face != null) ends.add(node);
+        for (RouteNode child : node.children) collect(child, ends);
+    }
+
+    /** Why a target takes nothing of this, or null if it does. */
+    private @Nullable String problem(Face source, ServerLevel from, RouteNode end, Object2LongMap<R> offered) {
+        Face face = end.face;
+        if (face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(kind.partner(from, source.pos())))) return "target_same";
+        if (face.dimension() != source.dimension() && !Settings.BETWEEN_DIMENSIONS.on()) return "target_dimension";
+        ServerLevel level = system.server().getLevel(face.dimension());
+        if (level == null) return "target_dimension";
+        BusFilter filter = system.filter(face);
+        if (filter != null && !anyMatch(filter, offered)) return "target_filtered";
+        // The engine loads it when it has something to deliver.
+        if (!BusSystem.loaded(level, face.pos())) return "target_not_loaded";
+        if (!kind.supports(level, face.pos(), face.side(), FaceMode.PUSH)) return "target_no_storage";
+        return accept(level, face, target(face), offered, filter, kind.amount(end.tier)).isEmpty() ? "target_full" : null;
+    }
+
+    /** One line of an explanation, and how many targets it is about. The key ends a translation key. */
+    public record Reason(String key, int count) {
     }
 
     void attach(ServerLevel level, TransferBusBlockEntity bus) {
@@ -212,6 +279,10 @@ public final class TransferEngine<R> {
             drains.remove(drain.network);
             return;
         }
+        if (!kind.enabled() || !Settings.BATTERIES.on()) {
+            schedule(drain, Settings.CABLE_IDLE_DELAY.asInt());
+            return;
+        }
         long moved = 0;
         List<RouteNode> outputs = pool.getAmount() > 0 ? system.router().storageRoute(drain.network).children : List.of();
         for (int i = 0; i < outputs.size() && pool.getAmount() > 0; i++) {
@@ -223,16 +294,17 @@ public final class TransferEngine<R> {
             moved += dispatch.moved;
         }
         drain.cursor++;
-        drain.idle = moved > 0 ? 0 : Math.min(drain.idle + 1, 5);
-        schedule(drain, moved > 0 ? 1 : Math.min(MAX_INSTANT_IDLE_DELAY, 1 << drain.idle));
+        drain.idle = moved > 0 ? 0 : Math.min(drain.idle + 1, MAX_IDLE);
+        schedule(drain, moved > 0 ? 1 : Math.min(Settings.CABLE_IDLE_DELAY.asInt(), 1 << drain.idle));
     }
 
     /** Puts what the consumers left into the batteries of the networks the source reaches. */
     private void charge(Dispatch dispatch, Map<UUID, BusTier> reached) {
+        if (!Settings.BATTERIES.on()) return;
         for (Map.Entry<UUID, BusTier> entry : reached.entrySet()) {
             if (dispatch.remaining <= 0 || dispatch.offered.isEmpty()) return;
             BatteryIndex.Pool pool = batteries.pool(entry.getKey());
-            Endpoint<R> storage = pool == null ? null : kind.storage(pool);
+            Endpoint<R> storage = pool == null || !pool.supplies(dispatch.origin.face.dimension()) ? null : kind.storage(pool);
             if (storage == null || !move(storage, dispatch, null, Math.min(dispatch.remaining, kind.amount(entry.getValue())), null)) continue;
             if (dispatch.tier == null) dispatch.tier = entry.getValue();
         }
@@ -251,14 +323,14 @@ public final class TransferEngine<R> {
                     .computeIfAbsent(ChunkPos.asLong(pos), key -> new ArrayList<>()).add(source);
             return;
         }
-        if (!BusSystem.loaded(level, pos)) {
-            schedule(source, MAX_IDLE_DELAY);
+        if (!kind.enabled() || !BusSystem.loaded(level, pos)) {
+            schedule(source, Settings.IDLE_DELAY.asInt());
             return;
         }
         if (!system.verify(level, source.face.bus())) return;
         // A cable only holds energy that found no place. It takes no more before that is gone.
         if (kind.instant() && level.getBlockEntity(source.face.bus()) instanceof TransferBusBlockEntity bus && !bus.held(kind).isEmpty()) {
-            schedule(source, MAX_INSTANT_IDLE_DELAY);
+            schedule(source, Settings.CABLE_IDLE_DELAY.asInt());
             return;
         }
         RouteNode route = system.router().route(source.face);
@@ -285,8 +357,8 @@ public final class TransferEngine<R> {
         } else if (result == Result.LOADING) {
             schedule(source, LOADING_DELAY);
         } else {
-            source.idle = Math.min(source.idle + 1, 5);
-            schedule(source, Math.min(kind.instant() ? MAX_INSTANT_IDLE_DELAY : MAX_IDLE_DELAY, Math.max(kind.interval(source.tier), 1 << source.idle)));
+            source.idle = Math.min(source.idle + 1, MAX_IDLE);
+            schedule(source, Math.min((kind.instant() ? Settings.CABLE_IDLE_DELAY : Settings.IDLE_DELAY).asInt(), Math.max(kind.interval(source.tier), 1 << source.idle)));
         }
     }
 
@@ -319,6 +391,8 @@ public final class TransferEngine<R> {
         // Null when a network's batteries are the source.
         Face source = dispatch.origin == null ? null : dispatch.origin.face;
         if (source != null && face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(dispatch.partner))) return Result.REJECTED;
+        if (source != null && face.dimension() != source.dimension() && !Settings.BETWEEN_DIMENSIONS.on()) return Result.REJECTED;
+        if (dispatch.pool != null && !dispatch.pool.supplies(face.dimension())) return Result.REJECTED;
         // One operation shares one hold time, so it fills one tier. Instant kinds have no hold time.
         if (!kind.instant() && dispatch.tier != null && dispatch.tier != route.tier) return Result.REJECTED;
         ServerLevel level = system.server().getLevel(face.dimension());
@@ -400,7 +474,7 @@ public final class TransferEngine<R> {
     }
 
     private int hold(Face source, RouteNode route) {
-        return route.tier.hold() * system.router().length(source, route);
+        return kind.hold(route.tier) * system.router().length(source, route);
     }
 
     private boolean anyMatch(BusFilter filter, Object2LongMap<R> offered) {
@@ -457,7 +531,8 @@ public final class TransferEngine<R> {
 
     private Result load(ServerLevel level, Face face, Target<R> target) {
         if (now < target.retryAt) return Result.REJECTED;
-        if (target.loadBy == 0 || now > target.loadBy + LOADING_TIMEOUT) target.loadBy = now + LOADING_TIMEOUT;
+        int timeout = Settings.LOADING_TIMEOUT.asInt();
+        if (target.loadBy == 0 || now > target.loadBy + timeout) target.loadBy = now + timeout;
         if (now > target.loadBy) {
             target.loadBy = 0;
             target.fail(now);
@@ -575,8 +650,8 @@ public final class TransferEngine<R> {
             }
             if (result == Result.LOADING) return LOADING_DELAY;
         }
-        if (kind.instant()) return Math.min(MAX_INSTANT_IDLE_DELAY, 1 << Math.min(cargo.retries++, 3));
-        return Math.min(MAX_HELD_DELAY, 20 << Math.min(cargo.retries++, 3));
+        if (kind.instant()) return Math.min(Settings.CABLE_IDLE_DELAY.asInt(), 1 << Math.min(cargo.retries++, MAX_RETRIES));
+        return Math.min(Settings.RETRY_DELAY.asInt(), 20 << Math.min(cargo.retries++, MAX_RETRIES));
     }
 
     private static <R> Object2LongMap<R> single(Cargo<R> cargo) {

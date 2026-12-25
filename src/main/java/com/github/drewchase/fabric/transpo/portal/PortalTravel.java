@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.portal;
 import com.github.drewchase.fabric.transpo.compat.ChunkTicket;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.network.Packets;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalTrip;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalWait;
@@ -165,9 +166,11 @@ public final class PortalTravel {
     private Route route(Portal from, Entity root) {
         PortalSystem system = PortalSystem.get(server);
         ServerLevel level = system.level(from);
+        if (!Settings.PORTALS.on()) return Route.no(Result.TURNED_OFF);
         if (from.shape() == null || level == null || root.level() != level) return Route.no(Result.CLOSED);
         List<Entity> party = root.getSelfAndPassengers().toList();
         for (Entity member : party) {
+            if (member instanceof Player ? !Settings.PORTAL_PLAYERS.on() : !Settings.PORTAL_ENTITIES.on()) return Route.no(member instanceof Player ? Result.PLAYERS_OFF : Result.ENTITIES_OFF);
             // The game says no for everything mounted. They get off before they are moved, so it does not count here.
             boolean mounted = member.isPassenger() || member.isVehicle();
             //? if >=1.21 {
@@ -184,10 +187,26 @@ public final class PortalTravel {
         if (to == null) return Route.no(picked ? Result.NOT_PICKED : entering ? Result.NO_EXIT : Result.NO_RETURN);
         ServerLevel destination = system.level(to);
         if (to.shape() == null || destination == null) return Route.no(Result.CLOSED);
+        if (destination != level && !Settings.BETWEEN_DIMENSIONS.on()) return Route.no(Result.DIMENSIONS_OFF);
         int cost = PortalSystem.cost(from, to);
         PortalPower power = PortalPower.of(level, from.shape());
         if (power.stored() < cost) return Route.no(Result.NO_ENERGY);
         return new Route(null, to, destination, link.network(), power, cost, party, entering && to == system.exit(link.network()));
+    }
+
+    /** Puts a player in front of a portal, for free. False if its dimension is gone. */
+    public boolean bring(ServerPlayer player, Portal portal) {
+        ServerLevel level = PortalSystem.get(server).level(portal);
+        if (level == null) return false;
+        PortalShape shape = portal.shape();
+        BlockPos center = shape == null ? portal.controller().pos() : Vanilla.blockAt(shape.center());
+        TICKET.load(level, new ChunkPos(center.getX() >> 4, center.getZ() >> 4), TICKET_RADIUS);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.getChunk((center.getX() >> 4) + x, (center.getZ() >> 4) + z);
+        player.stopRiding();
+        Arrival arrival = shape == null ? new Arrival(Vec3.atBottomCenterOf(center.above()), 0, null) : Arrival.find(shape, shape, level, List.of(player));
+        if (shape != null) visits.put(player.getUUID(), new Visit(portal, null, null, server.getTickCount()));
+        Travel.teleport(player, level, arrival.pos, Vec3.ZERO, arrival.yaw(player.getYRot()), player.getXRot());
+        return true;
     }
 
     private static void load(Route route) {
@@ -264,7 +283,8 @@ public final class PortalTravel {
     }
 
     private enum Result {
-        DONE, LOADING, NOT_ALLOWED, NOT_LINKED, NO_EXIT, NO_RETURN, CLOSED, NO_ENERGY, NOT_PICKED
+        DONE, LOADING, NOT_ALLOWED, NOT_LINKED, NO_EXIT, NO_RETURN, CLOSED, NO_ENERGY, NOT_PICKED,
+        TURNED_OFF, PLAYERS_OFF, ENTITIES_OFF, DIMENSIONS_OFF
     }
 
     /** Without a problem, everything a trip needs. */

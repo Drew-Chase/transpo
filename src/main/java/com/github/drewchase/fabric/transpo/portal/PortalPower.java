@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -29,6 +30,7 @@ public record PortalPower(@Nullable PortalEnergy module, @Nullable BatteryIndex.
         if (link == null) return new PortalPower(module, null, port, null, NetworkState.UNLINKED);
         if (link.mode() != ControllerMode.OUTPUT) return new PortalPower(module, null, port, link.network(), NetworkState.INPUT);
         BatteryIndex.Pool pool = BatteryIndex.get(server).pool(link.network());
+        if (pool != null && !pool.supplies(level.dimension())) pool = null;
         return new PortalPower(module, pool, port, link.network(), pool == null ? NetworkState.NO_BATTERIES : NetworkState.READY);
     }
 
@@ -56,7 +58,7 @@ public record PortalPower(@Nullable PortalEnergy module, @Nullable BatteryIndex.
     /** Fills the module from the network. */
     public void charge(MinecraftServer server) {
         if (module == null || pool == null || module.getAmount() >= module.getCapacity()) return;
-        long moved = Moves.move(pool, module, Energy.E, Math.min(PortalEnergy.MAX_INPUT, pool.getAmount()), pool::putBack);
+        long moved = Moves.move(pool, module, Energy.E, Math.min(Settings.PORTAL_INPUT.get(), pool.getAmount()), pool::putBack);
         record(server, moved);
     }
 

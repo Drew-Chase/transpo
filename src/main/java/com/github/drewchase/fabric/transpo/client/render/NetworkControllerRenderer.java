@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -26,7 +27,7 @@ public class NetworkControllerRenderer extends BlockDrawer<NetworkControllerBloc
     protected void draw(NetworkControllerBlockEntity blockEntity, float partialTick, PoseStack poseStack, Shapes shapes, int light, int overlay) {
         ItemStack stack = blockEntity.getDisplayedItem();
         Level level = blockEntity.getLevel();
-        if (stack.isEmpty() || level == null) {
+        if (stack.isEmpty() || level == null || !Settings.CONTROLLER_ITEMS.on()) {
             return;
         }
 

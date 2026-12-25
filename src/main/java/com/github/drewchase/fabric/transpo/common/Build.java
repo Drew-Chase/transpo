@@ -10,4 +10,7 @@ public interface Build {
     /** After that on a client, where the loader starts clients separately. */
     default void startClient() {
     }
+
+    /** The settings screen, which leads back to the given one. Both are objects, because this must not name a class of the game. */
+    Object configScreen(Object parent);
 }

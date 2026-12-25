@@ -178,6 +178,16 @@ public final class BusRouter extends ModSavedData {
         if (dependents != null) List.copyOf(dependents).forEach(this::invalidate);
     }
 
+    /** Forgets every route. Returns how many there were. */
+    int invalidateAll() {
+        int count = plans.size();
+        new HashSet<>(plans.values()).forEach(this::invalidate);
+        storagePlans.values().forEach(this::forget);
+        storagePlans.clear();
+        setDirty();
+        return count;
+    }
+
     private void invalidate(Plan plan) {
         forget(plan);
         if (plan.root.network != null) storagePlans.remove(plan.root.network, plan);

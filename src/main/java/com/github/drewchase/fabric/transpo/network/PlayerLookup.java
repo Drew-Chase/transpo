@@ -8,17 +8,17 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
-final class PlayerLookup {
+public final class PlayerLookup {
     private static final Pattern NAME = Pattern.compile("[!-~]{1,16}");
 
     private PlayerLookup() {
     }
 
-    record Found(UUID id, String name) {
+    public record Found(UUID id, String name) {
     }
 
     /** Calls back on the server thread. Asks Mojang if the player is not online, which takes a moment. */
-    static void find(MinecraftServer server, String name, Consumer<@Nullable Found> result) {
+    public static void find(MinecraftServer server, String name, Consumer<@Nullable Found> result) {
         ServerPlayer online = server.getPlayerList().getPlayerByName(name);
         if (online != null) result.accept(new Found(online.getUUID(), online.getScoreboardName()));
         else if (!NAME.matcher(name).matches()) result.accept(null);

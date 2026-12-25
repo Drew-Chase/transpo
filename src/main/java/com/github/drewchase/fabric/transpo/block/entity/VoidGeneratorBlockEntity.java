@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.Energy;
@@ -23,7 +24,7 @@ public class VoidGeneratorBlockEntity extends ModBlockEntity {
     private static final int SECOND = 20;
     private static final Direction[] DIRECTIONS = Direction.values();
 
-    private final SimpleEnergyStorage energy = new SimpleEnergyStorage(VoidGeneratorBlock.CAPACITY, Long.MAX_VALUE, Long.MAX_VALUE) {
+    private final SimpleEnergyStorage energy = new SimpleEnergyStorage(VoidGeneratorBlock::capacity, Long.MAX_VALUE, Long.MAX_VALUE) {
         @Override
         protected void onFinalCommit() {
             setChanged();
@@ -72,7 +73,7 @@ public class VoidGeneratorBlockEntity extends ModBlockEntity {
         if (energy.amount > 0) push(level, pos);
         if (++age < SECOND) return;
         age = 0;
-        itemsPerSecond = (int) (made / VoidGeneratorBlock.ENERGY_PER_ITEM);
+        itemsPerSecond = (int) (made / Settings.GENERATOR_ENERGY.get());
         energyPerTick = (int) ((sent + SECOND - 1) / SECOND);
         made = sent = 0;
         if (state.getValue(VoidGeneratorBlock.LIT) != itemsPerSecond > 0) level.setBlock(pos, state.setValue(VoidGeneratorBlock.LIT, itemsPerSecond > 0), Block.UPDATE_CLIENTS);
@@ -99,7 +100,7 @@ public class VoidGeneratorBlockEntity extends ModBlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        energy.amount = last = Math.max(0, Math.min(energy.capacity, tag.getLong("Energy")));
+        energy.amount = last = Math.max(0, tag.getLong("Energy"));
     }
 
     /** Takes only as many items as there is room for their energy, so none are destroyed for nothing. */
@@ -111,9 +112,10 @@ public class VoidGeneratorBlockEntity extends ModBlockEntity {
 
         @Override
         public long insert(ItemKey resource, long maxAmount, Transaction transaction) {
-            long items = Math.min(maxAmount, (energy.capacity - energy.amount) / VoidGeneratorBlock.ENERGY_PER_ITEM);
-            if (resource.isBlank() || items <= 0) return 0;
-            return energy.insert(items * VoidGeneratorBlock.ENERGY_PER_ITEM, transaction) / VoidGeneratorBlock.ENERGY_PER_ITEM;
+            long worth = Settings.GENERATOR_ENERGY.get();
+            long items = Math.min(maxAmount, (energy.getCapacity() - energy.amount) / worth);
+            if (resource.isBlank() || items <= 0 || !Settings.VOID_GENERATOR.on()) return 0;
+            return energy.insert(items * worth, transaction) / worth;
         }
 
         @Override

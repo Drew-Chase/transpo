@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.platform.ClientEvents;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import net.minecraft.client.Minecraft;
@@ -48,6 +49,7 @@ public final class PortalWaitEffect {
             if (!(client.screen instanceof ReceivingLevelScreen)) fade--;
         }
         if (total > 0) intensity = Math.max(intensity, Math.min(1, (float) ++elapsed / total));
+        intensity *= Settings.PORTAL_WAVES.get() / 100F;
         //? if >=1.21.5 {
         /*player.portalEffectIntensity = Math.max(player.portalEffectIntensity, intensity);
         *///?} elif >=1.20 {

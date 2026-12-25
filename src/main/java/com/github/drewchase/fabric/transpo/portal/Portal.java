@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.portal;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -25,10 +26,6 @@ public final class Portal {
     /** What a portal looks like until it is linked or gets a color. */
     public static final DyeColor DEFAULT_COLOR = DyeColor.PURPLE;
 
-    public static final int DEFAULT_DELAY = 2;
-    public static final int MAX_DELAY = 10;
-    public static final int DEFAULT_COOLDOWN = 5;
-    public static final int MAX_COOLDOWN = 60;
 
     private final GlobalPos controller;
     private final Set<ResourceLocation> blocked = new LinkedHashSet<>();
@@ -38,8 +35,8 @@ public final class Portal {
     private Allowed allowed = Allowed.BOTH;
     private Routing routing = Routing.SHARED;
     private @Nullable GlobalPos target;
-    private int delay = DEFAULT_DELAY;
-    private int cooldown = DEFAULT_COOLDOWN;
+    private int delay = Settings.PORTAL_DELAY.asInt();
+    private int cooldown = Settings.PORTAL_COOLDOWN.asInt();
     private @Nullable Access access;
     private @Nullable Trip lastTrip;
     /** The color its surface was last painted in. Not saved. */
@@ -109,17 +106,17 @@ public final class Portal {
 
     /** The seconds travelers stay in this portal before it takes them. */
     public int delay() {
-        return delay;
+        return Math.min(delay, Settings.PORTAL_MAX_DELAY.asInt());
     }
 
     /** The seconds until any portal takes someone again who used this one. */
     public int cooldown() {
-        return cooldown;
+        return Math.min(cooldown, Settings.PORTAL_MAX_COOLDOWN.asInt());
     }
 
     public void setTimes(int delay, int cooldown) {
-        this.delay = Vanilla.clamp(delay, 0, MAX_DELAY);
-        this.cooldown = Vanilla.clamp(cooldown, 0, MAX_COOLDOWN);
+        this.delay = Vanilla.clamp(delay, 0, Settings.PORTAL_MAX_DELAY.asInt());
+        this.cooldown = Vanilla.clamp(cooldown, 0, Settings.PORTAL_MAX_COOLDOWN.asInt());
     }
 
     public Set<ResourceLocation> blocked() {
@@ -181,7 +178,9 @@ public final class Portal {
         routing = Routing.fromId(tag.getString("routing"));
         ResourceLocation world = tag.contains("target") ? ResourceLocation.tryParse(tag.getString("targetWorld")) : null;
         target = world == null ? null : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, world), BlockPos.of(tag.getLong("target")));
-        setTimes(tag.contains("delay") ? tag.getInt("delay") : DEFAULT_DELAY, tag.contains("cooldown") ? tag.getInt("cooldown") : DEFAULT_COOLDOWN);
+        // Not limited here, so a higher limit brings back what a player chose.
+        delay = Math.max(0, tag.contains("delay") ? tag.getInt("delay") : Settings.PORTAL_DELAY.asInt());
+        cooldown = Math.max(0, tag.contains("cooldown") ? tag.getInt("cooldown") : Settings.PORTAL_COOLDOWN.asInt());
         blocked.clear();
         for (Tag element : tag.getList("blocked", Tag.TAG_STRING)) {
             ResourceLocation type = ResourceLocation.tryParse(Vanilla.text(element));

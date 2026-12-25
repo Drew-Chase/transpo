@@ -13,6 +13,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Insets;
 import com.github.drewchase.fabric.transpo.client.ui.LabelComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PumpState;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
@@ -39,7 +40,7 @@ public class PumpScreen extends PanelScreen<PumpMenu> {
     private static final int ENERGY_WIDTH = 14;
     private static final int INFO_WIDTH = PANEL_WIDTH - 16 - TANK_WIDTH - ENERGY_WIDTH - 12;
     private static final int TILE = 16;
-    private static final int[] STATUS_COLORS = {Widgets.MUTED, 0x2E7D32, 0xA0620A, Widgets.ERROR};
+    private static final int[] STATUS_COLORS = {Widgets.MUTED, 0x2E7D32, 0xA0620A, Widgets.ERROR, Widgets.MUTED};
 
     private final LabelComponent status = Components.label(Component.empty());
     private final Gauge tank = new Gauge(TANK_WIDTH);
@@ -59,7 +60,7 @@ public class PumpScreen extends PanelScreen<PumpMenu> {
         info.child(status);
         info.child(row("area", pump.size()));
         info.child(row("speed", Component.translatable(KEY + "speed.value", NUMBER.format(pump.bucketsPerSecond()))));
-        info.child(row("cost", Component.translatable(KEY + "cost.value", PumpBlock.ENERGY_PER_BUCKET)));
+        info.child(row("cost", Component.translatable(KEY + "cost.value", Settings.PUMP_ENERGY.get())));
         info.child(row("use", Component.translatable(KEY + "use.value", NUMBER.format(pump.energyUse()))));
 
         FlowLayout body = Containers.horizontalFlow(Sizing.content(), Sizing.content());

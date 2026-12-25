@@ -1,10 +1,9 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
-import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
-import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
 import net.minecraft.core.BlockPos;
@@ -62,7 +61,7 @@ final class LoaderApiTests {
         BlockPos pos = next();
         w.setBlockAndUpdate(pos, TranspoRegistries.VOID_GENERATOR.defaultBlockState());
         VoidGeneratorBlockEntity generator = (VoidGeneratorBlockEntity) w.getBlockEntity(pos);
-        long worth = VoidGeneratorBlock.ENERGY_PER_ITEM;
+        long worth = Settings.GENERATOR_ENERGY.get();
         eq("api: trying an item burns nothing", 5, TestPlatform.insertItem(w, pos, Direction.UP, Items.DIRT, 5, false));
         eq("api: and makes nothing", 0, generator.energyAmount());
         eq("api: generator takes items", 60, TestPlatform.insertItem(w, pos, Direction.UP, Items.DIRT, 60, true));
@@ -75,10 +74,10 @@ final class LoaderApiTests {
     private static void module() {
         BlockPos pos = next();
         w.setBlockAndUpdate(pos, TranspoRegistries.ENTITY_PORTAL_POWER_MODULE.defaultBlockState());
-        eq("api: trying does not use up the module's rate", PortalEnergy.MAX_INPUT, TestPlatform.insertEnergy(w, pos, Direction.UP, 1L << 30, false));
-        eq("api: module takes its rate", PortalEnergy.MAX_INPUT, TestPlatform.insertEnergy(w, pos, Direction.UP, 1L << 30, true));
+        eq("api: trying does not use up the module's rate", Settings.PORTAL_INPUT.get(), TestPlatform.insertEnergy(w, pos, Direction.UP, 1L << 30, false));
+        eq("api: module takes its rate", Settings.PORTAL_INPUT.get(), TestPlatform.insertEnergy(w, pos, Direction.UP, 1L << 30, true));
         eq("api: from all sides together", 0, TestPlatform.insertEnergy(w, pos, Direction.EAST, 1L << 30, true));
         eq("api: module gives nothing", 0, TestPlatform.extractEnergy(w, pos, Direction.UP, 10, true));
-        check("api: module shows its energy", TestPlatform.energy(w, pos, Direction.UP) == PortalEnergy.MAX_INPUT, "");
+        check("api: module shows its energy", TestPlatform.energy(w, pos, Direction.UP) == Settings.PORTAL_INPUT.get(), "");
     }
 }

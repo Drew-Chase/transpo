@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.block.entity;
 
 import com.github.drewchase.fabric.transpo.block.TankBlock;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
 import com.github.drewchase.fabric.transpo.storage.FluidTraits;
@@ -54,6 +55,8 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
     /** Whether the layers fill in order, which lets insert and extract skip full and empty layers. */
     private boolean settled;
     private boolean valid = true;
+    /** The settings its capacity comes from. */
+    private final int revision = Settings.revision();
 
     private TankGroup(List<TankBlockEntity> found, long memberCapacity) {
         found.sort(Comparator.comparingInt(tank -> tank.getBlockPos().getY()));
@@ -106,7 +109,7 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
     }
 
     boolean valid() {
-        return valid;
+        return valid && revision == Settings.revision();
     }
 
     void invalidate() {
@@ -132,10 +135,11 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
 
     /**
      * Spreads the group's fluid over its layers in fill order, so joined tanks behave as one. Runs once per group, on
-     * the server and outside transactions, writing only the tanks whose share changes.
+     * the server and outside transactions, writing only the tanks whose share changes. Waits while the group holds more than
+     * it has room for, which happens after its capacity was lowered.
      */
     public void settle() {
-        if (settled || !valid || Transaction.isOpen() || !(members[0].getLevel() instanceof ServerLevel)) return;
+        if (settled || !valid() || amount > getCapacity() || Transaction.isOpen() || !(members[0].getLevel() instanceof ServerLevel)) return;
         settled = true;
         if (mixed || fluid.isBlank()) return;
         boolean gas = gas(fluid);
@@ -154,14 +158,15 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
         if (resource.isBlank() || !fluid.isBlank() && !fluid.equals(resource)) return 0;
         boolean gas = gas(resource);
         boolean ordered = settled && !mixed;
-        long left = maxAmount;
+        long allowed = Math.min(maxAmount, getCapacity() - amount);
+        long left = allowed;
         int count = layers.length - 1;
         for (int k = 0; k < count && left > 0; k++) {
             int layer = gas ? count - 1 - k : k;
             if (ordered && before(layer, gas) + size(layer) * memberCapacity <= amount) continue;
             left -= spread(layer, resource, left, transaction, true);
         }
-        long moved = maxAmount - left;
+        long moved = allowed - left;
         if (moved > 0) {
             updateSnapshots(transaction);
             fluid = resource;

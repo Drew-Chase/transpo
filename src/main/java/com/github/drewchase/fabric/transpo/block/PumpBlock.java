@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.PumpMenu;
 import com.github.drewchase.fabric.transpo.platform.DataMenuProvider;
 import com.github.drewchase.fabric.transpo.platform.Menus;
@@ -56,14 +57,8 @@ import java.util.List;
 
 public class PumpBlock extends ModBlock implements EntityBlock {
     public static final /*? if >=1.21.2 {*//*net.minecraft.world.level.block.state.properties.EnumProperty<Direction>*//*?} else {*/DirectionProperty/*?}*/ FACING = BlockStateProperties.FACING;
-    public static final long ENERGY_PER_BUCKET = 100;
     private static final int ENERGY_TICKS = 80;
     private static final long MIN_ENERGY = 1000;
-    private static final int[] RADIUS = {1, 5, 16, 64};
-    private static final int[] INTERVAL = {20, 4, 1, 1};
-    private static final int[] BLOCKS = {1, 1, 4, 64};
-    private static final int[] SCAN = {9, 1024, 4096, 16384};
-    private static final long[] BUFFER = {4, 16, 64, 1024};
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
 
     private final BusTier tier;
@@ -79,36 +74,37 @@ public class PumpBlock extends ModBlock implements EntityBlock {
     }
 
     public int radius() {
-        return RADIUS[tier.ordinal()];
+        return Settings.pumpRadius(tier);
     }
 
     public int depth() {
-        return tier == BusTier.TIER_1 ? 1 : 2 * radius() + 1;
+        return Settings.pumpDepth(tier);
     }
 
     public int interval() {
-        return INTERVAL[tier.ordinal()];
+        return Settings.pumpInterval(tier);
     }
 
     public int blocks() {
-        return BLOCKS[tier.ordinal()];
+        return Settings.pumpBlocks(tier);
     }
 
     public int scan() {
-        return SCAN[tier.ordinal()];
+        return Settings.pumpScan(tier);
     }
 
     public long buffer() {
-        return BUFFER[tier.ordinal()] * FluidStorage.BUCKET;
+        return Settings.pumpBuffer(tier) * FluidStorage.BUCKET;
     }
 
     /** Energy per tick at full speed. */
     public long energyUse() {
-        return ENERGY_PER_BUCKET * blocks() / interval();
+        return Settings.PUMP_ENERGY.get() * blocks() / interval();
     }
 
+    /** Always enough for a bucket, whatever that costs. */
     public long energyCapacity() {
-        return Math.max(MIN_ENERGY, energyUse() * ENERGY_TICKS);
+        return Math.max(Math.max(MIN_ENERGY, 2 * Settings.PUMP_ENERGY.get()), energyUse() * ENERGY_TICKS);
     }
 
     public double bucketsPerSecond() {

@@ -31,6 +31,12 @@ public final class Vanilla {
         return player.hasPermissions(2);
     }
 
+    /** Whether the world runs on this player's computer. */
+    public static boolean host(net.minecraft.server.level.ServerPlayer player) {
+        net.minecraft.server.MinecraftServer server = player.server;
+        return !server.isDedicatedServer() && server.isSingleplayerOwner(player./*? if >=1.21.9 {*//*nameAndId*//*?} else {*/getGameProfile/*?}*/());
+    }
+
     /** The RGB color of a text color, or white if it only changes the style. */
     public static int rgb(net.minecraft.ChatFormatting format) {
         var color = net.minecraft.network.chat.TextColor.fromLegacyFormat(format);

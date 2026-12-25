@@ -1,5 +1,8 @@
 package com.github.drewchase.fabric.transpo.registry;
 
+import com.github.drewchase.fabric.transpo.config.ConfigFile;
+import com.github.drewchase.fabric.transpo.network.ConfigNetworking;
+import com.github.drewchase.fabric.transpo.platform.Mods;
 import net.minecraft.world.level.ItemLike;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -164,10 +167,12 @@ public final class TranspoRegistries {
      */
     public static void register() {
         Transpo.LOGGER.debug("Registered Transpo content");
+        ConfigFile.start(Mods.configFolder());
         TranspoCommands.registerCommands();
         ControllerNetworking.register();
         PacketTransport.register();
         BusNetworking.register();
+        ConfigNetworking.register();
         BusSystem.register();
         PortalSystem.register();
         FilterMeshItem.register();

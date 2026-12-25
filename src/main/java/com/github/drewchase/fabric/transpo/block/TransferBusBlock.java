@@ -390,7 +390,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.throughput." + kind.type().id(), Component.literal(NUMBER.format(kind.perSecond(tier))).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
-        if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(tier.holdSeconds())).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(kind.hold(tier) / 20.0)).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
     }
 
     private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements DataMenuProvider {

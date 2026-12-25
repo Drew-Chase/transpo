@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.persistence;
 
 import com.github.drewchase.fabric.transpo.compat.ModSavedData;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,8 +36,6 @@ import java.util.function.Consumer;
  * that leaves the pool takes a share that matches its part of the capacity.
  */
 public class BatteryIndex extends ModSavedData {
-    private static final long[] CAPACITY = {1_000_000, 16_000_000, 128_000_000, 1_000_000_000};
-
     private final Map<GlobalPos, Battery> batteries = new HashMap<>();
     private final Map<UUID, Pool> pools = new HashMap<>();
     private Consumer<UUID> listener = network -> {
@@ -46,7 +46,7 @@ public class BatteryIndex extends ModSavedData {
     }
 
     public static long capacity(BusTier tier) {
-        return CAPACITY[tier.ordinal()];
+        return Settings.batteryCapacity(tier);
     }
 
     /** Called with a network when batteries join or leave it. */
@@ -104,7 +104,7 @@ public class BatteryIndex extends ModSavedData {
     public void fill(GlobalPos pos, long energy) {
         Battery battery = batteries.get(pos);
         if (battery == null || battery.network != null) return;
-        battery.energy = Math.max(0, Math.min(capacity(battery.tier), energy));
+        battery.energy = Math.max(0, energy);
         setDirty();
     }
 
@@ -136,8 +136,9 @@ public class BatteryIndex extends ModSavedData {
         battery.network = null;
         battery.linkedBy = null;
         pool.amount -= battery.energy;
-        pool.capacity -= capacity(battery.tier);
+        pool.tiers[battery.tier.ordinal()]--;
         pool.members.remove(pos);
+        pool.dimensions.computeIfPresent(pos.dimension(), (dimension, count) -> count == 1 ? null : count - 1);
         if (pool.members.isEmpty()) pools.remove(network);
         changed(network);
     }
@@ -195,7 +196,7 @@ public class BatteryIndex extends ModSavedData {
             CompoundTag entry = (CompoundTag) element;
             ResourceLocation dimension = ResourceLocation.tryParse(entry.getString("dimension"));
             int tier = entry.getInt("tier");
-            if (dimension == null || tier < 1 || tier > CAPACITY.length) continue;
+            if (dimension == null || tier < 1 || tier > BusTier.values().length) continue;
             GlobalPos pos = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(entry.getLong("pos")));
             Battery battery = new Battery(BusTier.byOrdinal(tier - 1));
             if (entry.hasUUID("network") && entry.hasUUID("linkedBy")) {
@@ -203,14 +204,14 @@ public class BatteryIndex extends ModSavedData {
                 battery.linkedBy = entry.getUUID("linkedBy");
                 index.pools.computeIfAbsent(battery.network, id -> index.new Pool()).join(pos, battery);
             } else {
-                battery.energy = Math.max(0, Math.min(capacity(battery.tier), entry.getLong("energy")));
+                battery.energy = Math.max(0, entry.getLong("energy"));
             }
             index.batteries.put(pos, battery);
         }
         for (Tag element : tag.getList("networks", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
             Pool pool = entry.hasUUID("network") ? index.pools.get(entry.getUUID("network")) : null;
-            if (pool != null) pool.amount = Math.max(0, Math.min(pool.capacity, entry.getLong("energy")));
+            if (pool != null) pool.amount = Math.max(0, entry.getLong("energy"));
         }
         return index;
     }
@@ -230,22 +231,32 @@ public class BatteryIndex extends ModSavedData {
     /** The energy of all batteries on one network. */
     public final class Pool extends SnapshotParticipant<Long> implements EnergyStorage {
         private final Set<GlobalPos> members = new LinkedHashSet<>();
+        /** How many members are in each dimension. */
+        private final Map<ResourceKey<Level>, Integer> dimensions = new HashMap<>();
+        /** How many batteries of each tier are members. */
+        private final int[] tiers = new int[BusTier.values().length];
+        /** More than the capacity after that was lowered. Nothing is lost then. */
         private long amount;
-        private long capacity;
 
         private void join(GlobalPos pos, Battery battery) {
             members.add(pos);
-            capacity += BatteryIndex.capacity(battery.tier);
+            dimensions.merge(pos.dimension(), 1, Integer::sum);
+            tiers[battery.tier.ordinal()]++;
+        }
+
+        /** Whether the batteries work with something in that dimension. */
+        public boolean supplies(ResourceKey<Level> dimension) {
+            return Settings.BATTERIES.on() && (Settings.BETWEEN_DIMENSIONS.on() || dimensions.containsKey(dimension));
         }
 
         /** Rounds down. What rounding leaves stays in the pool, so the last battery to leave takes it. */
         private long share(Battery battery) {
-            return BigInteger.valueOf(amount).multiply(BigInteger.valueOf(BatteryIndex.capacity(battery.tier))).divide(BigInteger.valueOf(capacity)).longValue();
+            return BigInteger.valueOf(amount).multiply(BigInteger.valueOf(BatteryIndex.capacity(battery.tier))).divide(BigInteger.valueOf(getCapacity())).longValue();
         }
 
         @Override
         public long insert(long maxAmount, Transaction transaction) {
-            long inserted = Math.min(maxAmount, capacity - amount);
+            long inserted = Math.min(maxAmount, getCapacity() - amount);
             if (inserted <= 0) return 0;
             updateSnapshots(transaction);
             amount += inserted;
@@ -261,6 +272,12 @@ public class BatteryIndex extends ModSavedData {
             return extracted;
         }
 
+        /** For commands. */
+        public void set(long energy) {
+            amount = energy;
+            setDirty();
+        }
+
         /** Takes back what a machine refused after all, also above the capacity. */
         public void putBack(long rest) {
             amount += rest;
@@ -274,6 +291,8 @@ public class BatteryIndex extends ModSavedData {
 
         @Override
         public long getCapacity() {
+            long capacity = 0;
+            for (int i = 0; i < tiers.length; i++) capacity += tiers[i] * BatteryIndex.capacity(BusTier.byOrdinal(i));
             return capacity;
         }
 

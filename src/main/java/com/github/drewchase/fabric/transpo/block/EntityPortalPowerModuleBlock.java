@@ -3,7 +3,7 @@ package com.github.drewchase.fabric.transpo.block;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
-import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.Energy;
 import net.minecraft.ChatFormatting;
@@ -46,6 +46,6 @@ public class EntityPortalPowerModuleBlock extends EntityPortalPartBlock implemen
         super.appendHoverText(stack, level, tooltip, flag);
         CompoundTag tag = StackData.block(stack);
         long energy = tag == null ? 0 : tag.getLong("Energy");
-        tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(energy), EnergyTransferKind.energy(PortalEnergy.CAPACITY)).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(energy), EnergyTransferKind.energy(Settings.PORTAL_CAPACITY.get())).withStyle(ChatFormatting.GRAY));
     }
 }

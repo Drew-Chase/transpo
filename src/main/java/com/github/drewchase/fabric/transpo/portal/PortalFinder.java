@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalPowerModuleBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkPort;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,7 +22,7 @@ import java.util.Set;
 
 /** Looks for a frame around a portal controller, and explains what is wrong with one that is not finished. */
 public final class PortalFinder {
-    private static final int MAX_PARTS = 4 * PortalShape.MAX_SIZE + 64;
+    private static final int MAX_PARTS = 4 * PortalShape.LARGEST + 64;
     private static final Direction.Axis[] AXES = Direction.Axis.values();
 
     private PortalFinder() {
@@ -80,7 +81,7 @@ public final class PortalFinder {
     private static int run(ServerLevel level, BlockPos start, Direction direction) {
         int length = 0;
         while (isOpen(level, start.relative(direction, length + 1))) {
-            if (++length >= PortalShape.MAX_SIZE) return -1;
+            if (++length >= Settings.PORTAL_SIZE.get()) return -1;
         }
         return length;
     }
@@ -148,7 +149,8 @@ public final class PortalFinder {
         PortalShape box = new PortalShape(axis, min.immutable(), 1, 1, start, null, null);
         int width = size[box.across().getAxis().ordinal()] - 2;
         int height = size[box.along().getAxis().ordinal()] - 2;
-        if (width > PortalShape.MAX_SIZE || height > PortalShape.MAX_SIZE) return problem("too_large", PortalShape.MAX_SIZE);
+        int most = Settings.PORTAL_SIZE.asInt();
+        if (width > most || height > most) return problem("too_large", most);
         if (width < 1 || height < (axis == Direction.Axis.Y ? 1 : 2)) return problem("too_small");
         PortalShape shape = new PortalShape(axis, box.cell(1, 1), width, height, start, null, null);
         List<BlockPos> missing = shape.frame().stream().filter(pos -> !isPart(level.getBlockState(pos))).toList();

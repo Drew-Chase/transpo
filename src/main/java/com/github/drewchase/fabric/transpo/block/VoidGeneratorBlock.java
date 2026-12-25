@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.VoidGeneratorBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.VoidGeneratorMenu;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.Energy;
@@ -39,12 +40,15 @@ import java.util.List;
 /** Destroys items for energy. Every item is worth the same, so only the number of items counts. */
 public class VoidGeneratorBlock extends ModBlock implements EntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    public static final long ENERGY_PER_ITEM = 1;
-    public static final long CAPACITY = 10_000;
 
     public VoidGeneratorBlock(Properties properties) {
         super(properties);
         registerDefaultState(getStateDefinition().any().setValue(LIT, false));
+    }
+
+    /** Always enough for one item, whatever that is worth. */
+    public static long capacity() {
+        return Math.max(Settings.GENERATOR_CAPACITY.get(), Settings.GENERATOR_ENERGY.get());
     }
 
     @Override
@@ -76,9 +80,9 @@ public class VoidGeneratorBlock extends ModBlock implements EntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.rate", ENERGY_PER_ITEM).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.rate", Settings.GENERATOR_ENERGY.get()).withStyle(ChatFormatting.GRAY));
         var tag = StackData.block(stack);
-        if (tag != null && tag.getLong("Energy") > 0) tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(tag.getLong("Energy")), EnergyTransferKind.energy(CAPACITY)).withStyle(ChatFormatting.GRAY));
+        if (tag != null && tag.getLong("Energy") > 0) tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(tag.getLong("Energy")), EnergyTransferKind.energy(capacity())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.void_generator.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -30,10 +30,17 @@ public class WirelessControllerItem extends ModItem {
         this.types = types;
     }
 
+    /** Spelled out, because Fabric gives every item a Settings of its own in newer versions. */
+    private static boolean turnedOn() {
+        return com.github.drewchase.fabric.transpo.config.Settings.WIRELESS_CONTROLLERS.on();
+    }
+
     @Override
     public @NotNull /*? if >=1.21.2 {*//*InteractionResult*//*?} else {*/InteractionResultHolder<ItemStack>/*?}*/ use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide()) Menus.open(player, new NetworkMenuFactory(null, types, 0, stack.getHoverName(), user -> user.isAlive() && user.getItemInHand(hand).is(this)));
+        if (!turnedOn()) {
+            if (!level.isClientSide()) Vanilla.tell(player, Component.translatable("message.transpo.wireless_off").withStyle(ChatFormatting.RED));
+        } else if (!level.isClientSide()) Menus.open(player, new NetworkMenuFactory(null, types, 0, stack.getHoverName(), user -> user.isAlive() && turnedOn() && user.getItemInHand(hand).is(this)));
         return Vanilla.used(stack, level.isClientSide());
     }
 

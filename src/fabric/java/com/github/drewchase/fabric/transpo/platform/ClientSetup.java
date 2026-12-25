@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.platform;
 
 import com.github.drewchase.fabric.transpo.client.render.BlockDrawer;
+import com.github.drewchase.fabric.transpo.client.screen.ConfigScreen;
 //? if >=26.1 {
 //?} elif >=1.21.6 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
@@ -32,6 +33,11 @@ import java.util.function.ToIntFunction;
 @ClientOnly
 public final class ClientSetup {
     private ClientSetup() {
+    }
+
+    /** What the list of mods opens. */
+    static Screen configScreen(Object parent) {
+        return new ConfigScreen((Screen) parent);
     }
 
     public static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(MenuType<M> type, MenuScreens.ScreenConstructor<M, S> screen) {

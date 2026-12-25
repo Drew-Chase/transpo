@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
@@ -45,8 +46,23 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
     }
 
     @Override
+    public boolean enabled() {
+        return Settings.FLUIDS.on();
+    }
+
+    @Override
     public long amount(BusTier tier) {
-        return tier.amount() * FluidStorage.BUCKET;
+        return Settings.fluidAmount(tier) * FluidStorage.BUCKET / 1000;
+    }
+
+    @Override
+    public int interval(BusTier tier) {
+        return Settings.fluidInterval(tier);
+    }
+
+    @Override
+    public int hold(BusTier tier) {
+        return Settings.fluidHold(tier);
     }
 
     @Override

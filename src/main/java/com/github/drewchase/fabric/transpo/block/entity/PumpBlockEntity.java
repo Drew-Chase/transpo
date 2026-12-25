@@ -3,6 +3,7 @@ package com.github.drewchase.fabric.transpo.block.entity;
 import com.github.drewchase.fabric.transpo.compat.ModBlockEntity;
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.Energy;
@@ -53,7 +54,7 @@ public class PumpBlockEntity extends ModBlockEntity {
 
     public PumpBlockEntity(BlockPos pos, BlockState state) {
         super(TranspoRegistries.PUMP_BLOCK_ENTITY, pos, state);
-        energy = new SimpleEnergyStorage(((PumpBlock) state.getBlock()).energyCapacity(), Long.MAX_VALUE, Long.MAX_VALUE) {
+        energy = new SimpleEnergyStorage(((PumpBlock) state.getBlock())::energyCapacity, Long.MAX_VALUE, Long.MAX_VALUE) {
             @Override
             protected void onFinalCommit() {
                 setChanged();
@@ -80,7 +81,8 @@ public class PumpBlockEntity extends ModBlockEntity {
     }
 
     public Status status() {
-        return energy.amount < PumpBlock.ENERGY_PER_BUCKET ? Status.NO_POWER : status;
+        if (!Settings.PUMPS.on()) return Status.DISABLED;
+        return energy.amount < Settings.PUMP_ENERGY.get() ? Status.NO_POWER : status;
     }
 
     public @Nullable FluidStorage storage(@Nullable Direction side) {
@@ -93,7 +95,7 @@ public class PumpBlockEntity extends ModBlockEntity {
         cooldown = 0;
         Direction facing = state.getValue(PumpBlock.FACING);
         if (sleep > 0) sleep -= block.interval();
-        else pump(level, pos, facing, block);
+        else if (Settings.PUMPS.on()) pump(level, pos, facing, block);
         if (!storage.isEmpty()) push(level, pos, facing);
     }
 
@@ -111,7 +113,8 @@ public class PumpBlockEntity extends ModBlockEntity {
     }
 
     private void pump(ServerLevel level, BlockPos pos, Direction facing, PumpBlock block) {
-        if (energy.amount < PumpBlock.ENERGY_PER_BUCKET) return;
+        long cost = Settings.PUMP_ENERGY.get();
+        if (energy.amount < cost) return;
         int radius = block.radius();
         int side = 2 * radius + 1;
         int layer = side * side;
@@ -145,7 +148,7 @@ public class PumpBlockEntity extends ModBlockEntity {
                     status = Status.FULL;
                     return;
                 }
-                if (energy.extract(PumpBlock.ENERGY_PER_BUCKET, transaction) != PumpBlock.ENERGY_PER_BUCKET) {
+                if (energy.extract(cost, transaction) != cost) {
                     cursor--;
                     return;
                 }
@@ -172,10 +175,10 @@ public class PumpBlockEntity extends ModBlockEntity {
     public void load(CompoundTag tag) {
         super.load(tag);
         storage.load(tag);
-        energy.amount = Math.max(0, Math.min(energy.capacity, tag.getLong("Energy")));
+        energy.amount = Math.max(0, tag.getLong("Energy"));
     }
 
     public enum Status {
-        IDLE, WORKING, FULL, NO_POWER
+        IDLE, WORKING, FULL, NO_POWER, DISABLED
     }
 }

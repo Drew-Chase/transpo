@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.portal;
 
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
@@ -7,10 +8,6 @@ import java.util.function.LongSupplier;
 
 /** The buffer of a power module. Everything around it can fill it, at a limited rate, but only trips empty it. */
 public final class PortalEnergy extends SnapshotParticipant<PortalEnergy.State> implements EnergyStorage {
-    public static final long CAPACITY = 100_000;
-    /** Per tick, from all sides together. */
-    public static final long MAX_INPUT = 512;
-
     private final LongSupplier time;
     private final Runnable onChange;
     private State state = new State(0, 0, Long.MIN_VALUE);
@@ -21,14 +18,14 @@ public final class PortalEnergy extends SnapshotParticipant<PortalEnergy.State> 
     }
 
     public void load(long amount) {
-        state = new State(Math.max(0, Math.min(CAPACITY, amount)), 0, Long.MIN_VALUE);
+        state = new State(Math.max(0, amount), 0, Long.MIN_VALUE);
     }
 
     @Override
     public long insert(long maxAmount, Transaction transaction) {
         long now = time.getAsLong();
         long received = state.tick == now ? state.received : 0;
-        long inserted = Math.min(maxAmount, Math.min(MAX_INPUT - received, CAPACITY - state.amount));
+        long inserted = Math.min(maxAmount, Math.min(Settings.PORTAL_INPUT.get() - received, getCapacity() - state.amount));
         if (inserted <= 0) return 0;
         updateSnapshots(transaction);
         state = new State(state.amount + inserted, received + inserted, now);
@@ -60,7 +57,7 @@ public final class PortalEnergy extends SnapshotParticipant<PortalEnergy.State> 
 
     @Override
     public long getCapacity() {
-        return CAPACITY;
+        return Settings.PORTAL_CAPACITY.get();
     }
 
     @Override

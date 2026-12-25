@@ -7,10 +7,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,6 +48,11 @@ public final class Events {
 
     public static void beforeBlockBreak(BlockBreakListener listener) {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !(level instanceof ServerLevel server) || listener.allows(server, player, pos, state));
+    }
+
+    /** A player is in the world and can be sent packets. */
+    public static void playerJoined(Consumer<ServerPlayer> listener) {
+        ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> listener.accept(connection.getPlayer()));
     }
 
     /** Runs on both sides. */

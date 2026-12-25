@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.platform;
 
 import com.github.drewchase.fabric.transpo.client.render.BlockDrawer;
+import com.github.drewchase.fabric.transpo.client.screen.ConfigScreen;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,13 +19,17 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 //? if neoforge && >=1.20.5 && <26.4
 /*import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;*/
+//? if >=1.19 && (forge || <1.20.5)
+import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 //? if >=26.4 {
 /*import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraftforge.registries.RegisterEvent;
 *///?}
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -49,6 +54,25 @@ public final class ClientSetup {
     private static final List<Consumer<BlockColors>> TINTS = new ArrayList<>();
 
     private ClientSetup() {
+    }
+
+    /** What the list of mods opens. */
+    static Screen configScreen(Object parent) {
+        return new ConfigScreen((Screen) parent);
+    }
+
+    /** Adds the Config button in the list of mods. */
+    static void addConfigButton(@Nullable Object context) {
+        //? if neoforge && >=1.21 {
+        /*ModLoadingContext.get().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, () -> (container, parent) -> configScreen(parent));
+        *///?} elif neoforge && >=1.20.5 {
+        /*ModLoadingContext.get().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class, () -> (client, parent) -> configScreen(parent));
+        *///?} elif <1.19 {
+        /*ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.client.ConfigGuiHandler.ConfigGuiFactory.class, () -> new net.minecraftforge.client.ConfigGuiHandler.ConfigGuiFactory((client, parent) -> configScreen(parent)));
+        *///?} elif forge && >=26.4 {
+        /*((ModLoadingContext) context).registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () -> new ConfigScreenHandler.ConfigScreenFactory((client, parent) -> configScreen(parent)));
+        *///?} else
+        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () -> new ConfigScreenHandler.ConfigScreenFactory((client, parent) -> configScreen(parent)));
     }
 
     static void listen(IEventBus bus) {

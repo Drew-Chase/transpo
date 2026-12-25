@@ -200,7 +200,7 @@ public final class ControllerNetworking {
         syncMembers(viewer.player.server, network);
     }
 
-    private static void syncMembers(MinecraftServer server, Network network) {
+    public static void syncMembers(MinecraftServer server, Network network) {
         NetworkMembers members = members(network);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.containerMenu instanceof NetworkControllerMenu && network.canEdit(player)) Packets.send(player, members);
@@ -213,7 +213,7 @@ public final class ControllerNetworking {
         return new NetworkMembers(network.getId(), members);
     }
 
-    private static @Nullable String cleanName(String name) {
+    public static @Nullable String cleanName(String name) {
         String cleaned = /*? if >=1.20.5 {*//*StringUtil*//*?} else {*/SharedConstants/*?}*/.filterText(name).strip();
         if (cleaned.length() > Network.MAX_NAME_LENGTH) cleaned = cleaned.substring(0, Network.MAX_NAME_LENGTH).strip();
         return cleaned.isEmpty() ? null : cleaned;

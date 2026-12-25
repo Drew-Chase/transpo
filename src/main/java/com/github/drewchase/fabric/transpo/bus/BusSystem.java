@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -36,6 +37,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -46,13 +49,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.LongStream;
 
 public final class BusSystem {
     private static final List<TransferKind<?>> KINDS = List.of(ItemTransferKind.INSTANCE, FluidTransferKind.INSTANCE, EnergyTransferKind.INSTANCE);
     private static final Direction[] DIRECTIONS = Direction.values();
-    private static long tickBudgetNanos = 10_000_000;
     private static final int AUDITS_PER_TICK = 32;
-    private static final int MAX_CONVERSIONS = 4096;
+    /** How many ticks {@link #stats()} looks back. */
+    public static final int MEASURED_TICKS = 100;
+    private static final int MAX_PULLING = 5;
 
     private static @Nullable BusSystem instance;
 
@@ -67,6 +72,8 @@ public final class BusSystem {
     private Iterator<Port> controllerAudit = Collections.emptyIterator();
     private Iterator<GlobalPos> batteryAudit = Collections.emptyIterator();
     private boolean converting;
+    private final long[] nanos = new long[MEASURED_TICKS];
+    private int measured;
 
     private BusSystem(MinecraftServer server) {
         this.server = server;
@@ -377,7 +384,7 @@ public final class BusSystem {
         BusGraph graph = graph(level);
         int[] replaced = new int[BusTier.values().length];
         LongList found = graph.convertible(origin.asLong(), block.tier(), wholeLine ? Integer.MAX_VALUE : 1);
-        int remaining = Math.min(available, MAX_CONVERSIONS);
+        int remaining = Math.min(available, Settings.UPGRADE_BLOCKS.asInt());
         converting = true;
         try {
             for (int i = 0; i < found.size() && remaining > 0; i++) {
@@ -448,8 +455,14 @@ public final class BusSystem {
     }
 
     private void tick() {
+        long started = System.nanoTime();
+        work();
+        nanos[measured++ % MEASURED_TICKS] = System.nanoTime() - started;
+    }
+
+    private void work() {
         long now = server.overworld().getGameTime();
-        long deadline = System.nanoTime() + tickBudgetNanos;
+        long deadline = System.nanoTime() + Settings.TICK_BUDGET.get() * 1_000_000;
         int waiting = engines.size();
         for (TransferEngine<?> engine : engines.values()) {
             long start = System.nanoTime();
@@ -459,6 +472,49 @@ public final class BusSystem {
         auditBattery();
         for (ServerLevel level : server.getAllLevels()) audits.computeIfAbsent(level.dimension(), key -> new Audit()).advance(this, level);
         if (now % 20 == 0) for (ServerLevel level : server.getAllLevels()) showOutdated(level);
+    }
+
+    /** Finds every route again. Returns how many there were. */
+    public int reroute() {
+        return router.invalidateAll();
+    }
+
+    public Stats stats() {
+        int buses = 0;
+        int lines = 0;
+        for (BusGraph graph : graphs.values()) {
+            buses += graph.positions().length;
+            lines += graph.lineCount();
+        }
+        int[] counts = new int[4];
+        for (TransferEngine<?> engine : engines.values()) engine.count(counts);
+        int ticks = Math.max(1, Math.min(measured, MEASURED_TICKS));
+        return new Stats(buses, lines, counts[0], counts[1], counts[2], counts[3], router.planCount(), LongStream.of(nanos).sum() / 1e6 / ticks, LongStream.of(nanos).max().orElse(0) / 1e6);
+    }
+
+    /** Why the sides of a bus that pull move nothing, or null if there is no bus. */
+    public @Nullable Diagnosis diagnose(ServerLevel level, BlockPos pos) {
+        BusGraph graph = graph(level);
+        int node = graph.node(pos.asLong());
+        if (node == 0) return null;
+        Map<Direction, List<TransferEngine.Reason>> sides = new EnumMap<>(Direction.class);
+        for (Direction direction : DIRECTIONS) {
+            if (BusGraph.mode(node, direction) == FaceMode.PULL) sides.put(direction, engines.get(BusGraph.type(node)).explain(Face.ofBus(level.dimension(), pos, direction)));
+        }
+        List<BlockPos> pulling = new ArrayList<>();
+        if (sides.isEmpty()) for (long end : graph.lineAt(pos.asLong()).ends) {
+            int other = graph.node(end);
+            if (pulling.size() < MAX_PULLING && Arrays.stream(DIRECTIONS).anyMatch(direction -> BusGraph.mode(other, direction) == FaceMode.PULL)) pulling.add(BlockPos.of(end));
+        }
+        return new Diagnosis(sides, pulling);
+    }
+
+    /** The reasons for each side that pulls. Without one, some of the buses on the line that do. */
+    public record Diagnosis(Map<Direction, List<TransferEngine.Reason>> sides, List<BlockPos> pulling) {
+    }
+
+    /** The sources are sides that pull. Asleep means that their chunks do not tick, stalled that they lead nowhere. */
+    public record Stats(int buses, int lines, int sources, int asleep, int stalled, int cargo, int routes, double averageMillis, double longestMillis) {
     }
 
     /** Sets the sides of buses from an older mod version again, once their chunks are loaded. */

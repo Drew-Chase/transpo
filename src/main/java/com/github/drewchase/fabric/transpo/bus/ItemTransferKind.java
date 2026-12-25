@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.ItemKey;
 import com.github.drewchase.fabric.transpo.storage.Storage;
@@ -24,6 +25,26 @@ public final class ItemTransferKind implements TransferKind<ItemKey> {
     @Override
     public TransferType type() {
         return TransferType.ITEM;
+    }
+
+    @Override
+    public boolean enabled() {
+        return Settings.ITEMS.on();
+    }
+
+    @Override
+    public long amount(BusTier tier) {
+        return Settings.itemAmount(tier);
+    }
+
+    @Override
+    public int interval(BusTier tier) {
+        return Settings.itemInterval(tier);
+    }
+
+    @Override
+    public int hold(BusTier tier) {
+        return Settings.itemHold(tier);
     }
 
     @Override

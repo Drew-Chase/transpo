@@ -46,6 +46,15 @@ public class TextBoxComponent extends BaseComponent {
         box.setMaxLength(length);
     }
 
+    public void setEditable(boolean editable) {
+        box.setEditable(editable);
+    }
+
+    /** Without alpha, like all text colors here. */
+    public void setTextColor(int color) {
+        box.setTextColor(0xFF000000 | color);
+    }
+
     public void text(String text) {
         box.setValue(text);
         box.moveCursorToStart(/*? if >=1.20.2 {*//*false*//*?}*/);

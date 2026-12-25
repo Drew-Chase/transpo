@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.transfer;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -19,11 +20,10 @@ import java.util.UUID;
 
 public class Network {
     public static final int MAX_NAME_LENGTH = 32;
-    public static final int MAX_MEMBERS = 64;
 
     private final UUID id;
-    private final UUID owner;
-    private final String ownerName;
+    private UUID owner;
+    private String ownerName;
     private final TransferType type;
     private final Map<UUID, String> members = new LinkedHashMap<>();
     private String name;
@@ -51,8 +51,16 @@ public class Network {
     }
 
     public boolean addMember(UUID player, String playerName) {
-        if (player.equals(owner) || members.size() >= MAX_MEMBERS) return false;
+        if (player.equals(owner) || members.size() >= Settings.NETWORK_PLAYERS.get()) return false;
         return members.putIfAbsent(player, playerName) == null;
+    }
+
+    /** The former owner becomes a member, so nothing they linked is lost, even if there are more members than allowed then. */
+    public void setOwner(UUID player, String playerName) {
+        members.remove(player);
+        members.put(owner, ownerName);
+        owner = player;
+        ownerName = playerName;
     }
 
     public boolean removeMember(UUID player) {

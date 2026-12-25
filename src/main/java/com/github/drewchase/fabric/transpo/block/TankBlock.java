@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankGroup;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.FluidContainers;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
@@ -42,8 +43,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class TankBlock extends ModBlock implements EntityBlock {
-    private static final long[] CAPACITY = {32, 512, 8192, 1_048_576};
-
     private final BusTier tier;
 
     public TankBlock(Properties properties, BusTier tier) {
@@ -94,7 +93,7 @@ public class TankBlock extends ModBlock implements EntityBlock {
     }
 
     public long capacity() {
-        return CAPACITY[tier.ordinal()] * FluidStorage.BUCKET;
+        return Settings.tankCapacity(tier) * FluidStorage.BUCKET;
     }
 
     @Override
@@ -139,7 +138,7 @@ public class TankBlock extends ModBlock implements EntityBlock {
     @SuppressWarnings("deprecation")
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos/*? if >=1.21.9 {*//*, net.minecraft.core.Direction side*//*?}*/) {
         if (!(level.getBlockEntity(pos) instanceof TankBlockEntity tank) || tank.amount() <= 0) return 0;
-        return 1 + (int) (tank.amount() * 14 / capacity());
+        return 1 + (int) Math.min(14, tank.amount() * 14 / capacity());
     }
 
     @Override

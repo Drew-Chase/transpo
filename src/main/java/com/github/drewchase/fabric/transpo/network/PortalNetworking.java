@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.network;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
@@ -138,7 +139,7 @@ public final class PortalNetworking {
         Access access = portal == null ? null : portal.access();
         if (access != null && access.owner().equals(profile.id())) return MemberResult.OWNER;
         if (access != null && access.members().containsKey(profile.id())) return MemberResult.ALREADY_ADDED;
-        if (access != null && access.members().size() >= Network.MAX_MEMBERS) return MemberResult.FULL;
+        if (access != null && access.members().size() >= Settings.NETWORK_PLAYERS.get()) return MemberResult.FULL;
         return editAccess(viewer, current -> current.withMember(profile.id(), profile.name())) ? MemberResult.ADDED : MemberResult.NOT_FOUND;
     }
 

@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConversionPreview;
 import com.github.drewchase.fabric.transpo.network.BusPackets.ConvertBus;
 import com.github.drewchase.fabric.transpo.network.BusPackets.PreviewConversion;
@@ -73,7 +74,7 @@ public final class ConversionHologram {
     }
 
     private static boolean scroll(double amount) {
-        if (target == null || amount == 0) return false;
+        if (target == null || amount == 0 || !Settings.UPGRADE_HOLOGRAM.on()) return false;
         option = Math.floorMod(option - (int) Math.signum(amount), OPTIONS);
         return true;
     }
@@ -120,7 +121,8 @@ public final class ConversionHologram {
 
     private static void draw(Canvas graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (target == null || held == null || from.isEmpty() || client.player == null || client.options.hideGui || client.screen != null) return;
+        if (!Settings.UPGRADE_HOLOGRAM.on()) option = 0;
+        if (!Settings.UPGRADE_HOLOGRAM.on() || target == null || held == null || from.isEmpty() || client.player == null || client.options.hideGui || client.screen != null) return;
         if (!(from.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock bus)) return;
         Font font = client.font;
         boolean upgrade = bus.tier().ordinal() < held.tier().ordinal();

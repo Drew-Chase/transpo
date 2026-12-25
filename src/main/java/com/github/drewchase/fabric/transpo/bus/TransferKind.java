@@ -29,6 +29,9 @@ public interface TransferKind<R> {
 
     TransferType type();
 
+    /** Whether the settings let this kind move. */
+    boolean enabled();
+
     /** Whether transfers arrive in the tick they leave. Instant kinds never put cargo in a bus. */
     default boolean instant() {
         return false;
@@ -77,12 +80,15 @@ public interface TransferKind<R> {
 
     void passed(ServerLevel level, BlockPos controller, R resource);
 
-    default long amount(BusTier tier) {
-        return tier.amount();
-    }
+    /** The most one operation moves. */
+    long amount(BusTier tier);
 
-    default int interval(BusTier tier) {
-        return tier.interval();
+    /** The ticks from one operation to the next. */
+    int interval(BusTier tier);
+
+    /** The ticks it takes to pass one block. Instant kinds do not ask. */
+    default int hold(BusTier tier) {
+        return 0;
     }
 
     boolean matches(BusFilter filter, R resource);

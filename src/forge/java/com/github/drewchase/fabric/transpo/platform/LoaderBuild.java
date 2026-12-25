@@ -24,6 +24,14 @@ public final class LoaderBuild implements Build {
         /*StorageLookups.listen(bus);*/
         //? if neoforge && >=1.20.4
         /*PacketTransport.listen(bus);*/
-        if (FMLEnvironment./*? if neoforge && >=1.21.9 {*//*getDist()*//*?} else {*/dist/*?}*/ == Dist.CLIENT) ClientSetup.listen(bus);
+        if (FMLEnvironment./*? if neoforge && >=1.21.9 {*//*getDist()*//*?} else {*/dist/*?}*/ == Dist.CLIENT) {
+            ClientSetup.listen(bus);
+            ClientSetup.addConfigButton(context);
+        }
+    }
+
+    @Override
+    public Object configScreen(Object parent) {
+        return ClientSetup.configScreen(parent);
     }
 }

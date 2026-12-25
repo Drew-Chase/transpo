@@ -16,6 +16,9 @@
 		],
 		"client": [
 			"com.github.drewchase.fabric.transpo.fabric.FabricEntry"
+		],
+		"modmenu": [
+			"com.github.drewchase.fabric.transpo.fabric.ModMenuEntry"
 		]
 	},
 	"mixins": [

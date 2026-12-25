@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.*;
 import com.github.drewchase.fabric.transpo.persistence.*;
 import com.github.drewchase.fabric.transpo.portal.*;
 import com.github.drewchase.fabric.transpo.transfer.*;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import net.minecraft.core.*;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.*;
@@ -14,7 +15,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.phys.*;
 import java.util.*;
 public class PickedPortalTests extends PortalTests {
-    static Portal make(Network n) { var p = std(w, next().offset(6, 0, 6), Axis.X); p.setTimes(Portal.DEFAULT_DELAY, Portal.DEFAULT_COOLDOWN); if (n != null) link(p, n); fill(p); return p; }
+    static Portal make(Network n) { var p = std(w, next().offset(6, 0, 6), Axis.X); p.setTimes(Settings.PORTAL_DELAY.asInt(), Settings.PORTAL_COOLDOWN.asInt()); if (n != null) link(p, n); fill(p); return p; }
     static Object call(String m, Object... a) throws Exception { for (var x : PortalNetworking.class.getDeclaredMethods()) if (x.getName().equals(m)) { x.setAccessible(true); return x.invoke(null, a); } throw new RuntimeException(m); }
     static Object viewer(ServerPlayer p, Portal q) throws Exception { return NodeTests.viewer(p, new EntityPortalMenu(1, (EntityPortalControllerBlockEntity) w.getBlockEntity(q.controller().pos()), q, q.controller().pos())); }
     @SuppressWarnings("unchecked") static List<PortalPeer> peers(ServerPlayer p, Portal q) throws Exception { return (List<PortalPeer>) call("peers", sys(), q, viewer(p, q)); }
@@ -64,7 +65,7 @@ public class PickedPortalTests extends PortalTests {
         call("rename", new RenamePortal("  Deep Mine  "), viewer(me, mine)); check("named from its own screen", NodeIndex.get(server).name(mine.controller()).equals("Deep Mine") && peers(me, none).stream().anyMatch(p -> p.node().name().equals("Deep Mine") && p.picked()), ""); check("its screen gets the name", ((PortalState) call("state", sys(), mine, me)).name().equals("Deep Mine"), ""); call("rename", new RenamePortal(" "), viewer(me, mine)); check("an empty name removes it", NodeIndex.get(server).name(mine.controller()).isEmpty(), ""); var lone = make(null); call("rename", new RenamePortal("Lone"), viewer(me, lone)); check("works before linking", NodeIndex.get(server).name(lone.controller()).equals("Lone"), "");
         var locked = net(TransferType.ENTITY); var l1 = make(locked); var l2 = make(locked); l1.setRouting(Routing.PICKED); int lid = peers(me, l1).get(0).node().id(); locked.set("locked", net.minecraft.world.item.Items.STONE, net.minecraft.world.item.DyeColor.RED, false);
         check("private: a stranger sees nothing", !locked.isPublic() && peers(stranger, l1).isEmpty(), locked.isPublic()); call("pick", new PickPortal(lid), viewer(stranger, l1)); check("private: a stranger picks nothing", l1.target() == null, ""); call("pick", new PickPortal(lid), viewer(me, l1)); check("the owner does", sys().picked(l1) == l2, "");
-        none.setTimes(99, -3); check("times are limited", none.delay() == Portal.MAX_DELAY && none.cooldown() == 0, ""); var copy = new Portal(none.controller()); copy.loadSettings(none.saveSettings()); check("settings survive a save", copy.save().equals(copy.save()) && copy.saveSettings().equals(none.saveSettings()) && copy.target().equals(mine.controller()) && copy.routing() == Routing.PICKED && copy.delay() == 10, copy.saveSettings());
+        none.setTimes(99, -3); check("times are limited", none.delay() == Settings.PORTAL_MAX_DELAY.get() && none.cooldown() == 0, ""); var copy = new Portal(none.controller()); copy.loadSettings(none.saveSettings()); check("settings survive a save", copy.save().equals(copy.save()) && copy.saveSettings().equals(none.saveSettings()) && copy.target().equals(mine.controller()) && copy.routing() == Routing.PICKED && copy.delay() == 10, copy.saveSettings());
         var old = none.saveSettings(); for (var k : List.of("routing", "target", "targetWorld", "delay", "cooldown")) old.remove(k); copy.loadSettings(old); check("older portals get the defaults", copy.routing() == Routing.SHARED && copy.target() == null && copy.delay() == 2 && copy.cooldown() == 5, "");
         at(230, () -> { w.removeBlock(mine.controller().pos(), false); check("a broken portal is no longer picked", sys().picked(none) == null, ""); });
     }

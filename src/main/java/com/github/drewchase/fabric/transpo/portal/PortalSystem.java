@@ -6,6 +6,7 @@ import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -47,13 +48,11 @@ import java.util.function.Function;
 
 /** Forms and clears portals, keeps their surface painted, and knows how destinations connect them. Server only. */
 public final class PortalSystem {
-    private static final int BASE_COST = 800;
-    private static final int MAX_COST = 4_000;
     private static final int PAINT_TICKS = 20;
     /** The easiest to tell apart come first. */
     private static final List<DyeColor> COLORS = List.of(DyeColor.RED, DyeColor.LIME, DyeColor.BLUE, DyeColor.YELLOW, DyeColor.ORANGE, DyeColor.CYAN, DyeColor.MAGENTA, DyeColor.WHITE,
             DyeColor.BROWN, DyeColor.PINK, DyeColor.LIGHT_BLUE, DyeColor.GREEN, DyeColor.PURPLE, DyeColor.BLACK, DyeColor.GRAY, DyeColor.LIGHT_GRAY);
-    private static final int REACH = PortalShape.MAX_SIZE + 2;
+    private static final int REACH = PortalShape.LARGEST + 2;
 
     private static @Nullable PortalSystem instance;
 
@@ -162,6 +161,17 @@ public final class PortalSystem {
         }
     }
 
+    /** Closes a portal until someone clicks its frame. False if its dimension is gone. */
+    public boolean close(Portal portal) {
+        ServerLevel level = level(portal);
+        if (level == null) return false;
+        PortalShape shape = portal.shape();
+        // So nothing of the surface stays behind.
+        if (shape != null) for (BlockPos pos : shape.opening()) level.getChunk(pos);
+        collapse(level, portal);
+        return true;
+    }
+
     /** Forgets the portal of a controller block that is gone. */
     public void remove(ServerLevel level, BlockPos pos) {
         PortalIndex index = PortalIndex.get(server);
@@ -190,7 +200,6 @@ public final class PortalSystem {
         for (BlockPos pos : shape.opening()) level.setBlock(pos, surface, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
-    /** The color set on the portal, or else the one of its destination. */
     /** The color that stands for a portal. Linked portals without one get one that is still free. */
     public DyeColor color(Portal portal) {
         Network network = portal.color() == null ? destination(portal) : null;
@@ -287,9 +296,9 @@ public final class PortalSystem {
 
     /** The energy one trip takes. */
     public static int cost(Portal from, Portal to) {
-        if (from.controller().dimension() != to.controller().dimension()) return MAX_COST;
+        if (from.controller().dimension() != to.controller().dimension()) return Settings.PORTAL_MAX_COST.asInt();
         double distance = Math.sqrt(from.controller().pos().distSqr(to.controller().pos()));
-        return (int) Math.min(MAX_COST, BASE_COST + (long) distance);
+        return (int) Math.min(Settings.PORTAL_MAX_COST.get(), Settings.PORTAL_BASE_COST.get() + (long) (distance * Settings.PORTAL_BLOCK_COST.get()));
     }
 
     /** Whether the player may break this block, as far as portals are concerned. */

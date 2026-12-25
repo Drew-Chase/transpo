@@ -1,13 +1,20 @@
 package com.github.drewchase.fabric.transpo.storage;
 
+import java.util.function.LongSupplier;
+
 /** An energy buffer with limits per operation. */
 public class SimpleEnergyStorage extends SnapshotParticipant<Long> implements EnergyStorage {
-    public final long capacity;
+    private final LongSupplier capacity;
     public final long maxInsert;
     public final long maxExtract;
     public long amount;
 
     public SimpleEnergyStorage(long capacity, long maxInsert, long maxExtract) {
+        this(() -> capacity, maxInsert, maxExtract);
+    }
+
+    /** With a capacity that can change. What is stored stays, also if it becomes more than that. */
+    public SimpleEnergyStorage(LongSupplier capacity, long maxInsert, long maxExtract) {
         this.capacity = capacity;
         this.maxInsert = maxInsert;
         this.maxExtract = maxExtract;
@@ -25,7 +32,7 @@ public class SimpleEnergyStorage extends SnapshotParticipant<Long> implements En
 
     @Override
     public long insert(long maxAmount, Transaction transaction) {
-        long inserted = Math.min(maxInsert, Math.min(maxAmount, capacity - amount));
+        long inserted = Math.min(maxInsert, Math.min(maxAmount, getCapacity() - amount));
         if (inserted <= 0) return 0;
         updateSnapshots(transaction);
         amount += inserted;
@@ -54,7 +61,7 @@ public class SimpleEnergyStorage extends SnapshotParticipant<Long> implements En
 
     @Override
     public long getCapacity() {
-        return capacity;
+        return capacity.getAsLong();
     }
 
     @Override

@@ -8,10 +8,10 @@ import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Surface;
 import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberResult;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkMember;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
-import com.github.drewchase.fabric.transpo.transfer.Network;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -63,7 +63,7 @@ public final class MembersDialog extends ControllerDialog {
     public void show(UUID list, List<NetworkMember> shown) {
         if (!list.equals(actions.list())) return;
         members = shown;
-        count = members.size() + " / " + Network.MAX_MEMBERS;
+        count = members.size() + " / " + Settings.NETWORK_PLAYERS.get();
         scroll.content(members.size());
     }
 

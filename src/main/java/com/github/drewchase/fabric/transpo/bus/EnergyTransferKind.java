@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.Energy;
@@ -16,10 +17,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
-/** Moves Team Reborn energy (E). Transfers are instant, so a cable never holds any. */
+/** Moves Team Reborn energy (E). Transfers are instant, so a cable only holds what neither side took. */
 public final class EnergyTransferKind implements TransferKind<Energy> {
     public static final EnergyTransferKind INSTANCE = new EnergyTransferKind();
-    private static final long[] RATE = {256, 2_048, 16_384, 131_072};
     private static final int TICKS_PER_SECOND = 20;
 
     private EnergyTransferKind() {
@@ -38,6 +38,11 @@ public final class EnergyTransferKind implements TransferKind<Energy> {
     }
 
     @Override
+    public boolean enabled() {
+        return Settings.ENERGY.on();
+    }
+
+    @Override
     public boolean instant() {
         return true;
     }
@@ -49,7 +54,7 @@ public final class EnergyTransferKind implements TransferKind<Energy> {
 
     @Override
     public long amount(BusTier tier) {
-        return RATE[tier.ordinal()];
+        return Settings.cableRate(tier);
     }
 
     @Override

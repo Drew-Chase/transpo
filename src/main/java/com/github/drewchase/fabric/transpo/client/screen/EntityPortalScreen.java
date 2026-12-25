@@ -18,6 +18,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.StackLayout;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.LinkNetwork;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
@@ -39,7 +40,6 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.SetRouting;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.portal.Allowed;
 import com.github.drewchase.fabric.transpo.portal.Portal;
-import com.github.drewchase.fabric.transpo.portal.PortalEnergy;
 import com.github.drewchase.fabric.transpo.portal.PortalPower.NetworkState;
 import com.github.drewchase.fabric.transpo.portal.Routing;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
@@ -406,7 +406,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
                 long trips = power.stored() / state.cost();
                 lines.add(gray(text(trips == 1 ? "energy.enough.one" : "energy.enough", trips)));
             }
-            if (power.module()) lines.add(gray(text("energy.input", PortalEnergy.MAX_INPUT)));
+            if (power.module()) lines.add(gray(text("energy.input", Settings.PORTAL_INPUT.get())));
             if (power.network() == NetworkState.READY) lines.add(power.networkName().isEmpty() ? gray(text("power.ready.private")) : gray(text("power.ready", power.networkName())));
             else if (power.network() != NetworkState.NONE) lines.add(text("power." + power.network().name().toLowerCase(Locale.ROOT)).copy().withStyle(ChatFormatting.RED));
             context.tooltip(Widgets.font(), lines, mouseX, mouseY);
