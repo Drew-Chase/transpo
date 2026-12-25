@@ -101,7 +101,7 @@ final class UnlimitedTests extends TestRig {
         at(13, () -> {
             eq("tier 5: a full chest arrives at once", FULL, count(pos.east(4), Items.COBBLESTONE));
             eq("tier 5: and is gone from the first", 0, count(pos, Items.COBBLESTONE));
-            check("tier 5: nothing waits in a bus", !(w.getBlockEntity(pos.east()) instanceof TransferBusBlockEntity bus) || bus.held(ItemTransferKind.INSTANCE).isEmpty(), "");
+            check("tier 5: nothing waits in a bus", !(w.getBlockEntity(pos.east()) instanceof TransferBusBlockEntity bus) || bus.carrier().held(ItemTransferKind.INSTANCE).isEmpty(), "");
         });
         // Many kinds, more than there is room for.
         BlockPos other = next();
@@ -270,7 +270,7 @@ final class UnlimitedTests extends TestRig {
         BlockPos pos = next();
         w.setBlockAndUpdate(pos, ITEMS.defaultBlockState());
         for (Item item : new Item[]{Items.ENDER_PEARL, Items.SADDLE, Items.COBBLESTONE}) {
-            Buffer<ItemKey> buffer = new Buffer<>(TransferBusBlockEntity.at(w, pos), ItemTransferKind.INSTANCE, Direction.UP);
+            Buffer<ItemKey> buffer = new Buffer<>(TransferBusBlockEntity.at(w, pos).carrier(), ItemTransferKind.INSTANCE, Direction.UP);
             ItemKey key = ItemKey.of(new ItemStack(item));
             long first = Moves.insert(buffer, key, MUCH), last = first;
             for (int i = 0; i < 8; i++) {

@@ -53,7 +53,7 @@ final class CargoTests {
     }
 
     private static long held(BlockPos bus) {
-        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.held(ItemTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : -1;
+        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.carrier().held(ItemTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : -1;
     }
 
     private static int stored(BlockPos chest) {

@@ -175,7 +175,7 @@ final class StorageTests {
     }
 
     private static long energyIn(BlockPos cable) {
-        return w.getBlockEntity(cable) instanceof TransferBusBlockEntity entity ? entity.held(EnergyTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : 0;
+        return w.getBlockEntity(cable) instanceof TransferBusBlockEntity entity ? entity.carrier().held(EnergyTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : 0;
     }
 
     /** The target takes less than it promised, and the source does not take the rest back. */
@@ -254,7 +254,7 @@ final class StorageTests {
     }
 
     private static long held(BlockPos bus) {
-        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.held(ItemTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : 0;
+        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.carrier().held(ItemTransferKind.INSTANCE).stream().mapToLong(Cargo::amount).sum() : 0;
     }
 
     private static BlockPos line(BlockPos pos) {

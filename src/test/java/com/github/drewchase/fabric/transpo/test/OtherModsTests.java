@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import com.github.drewchase.fabric.transpo.block.ControllerBlock;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
@@ -11,6 +13,9 @@ import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.FluidKey;
 import com.github.drewchase.fabric.transpo.storage.FluidStorage;
 import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.Network;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -64,6 +69,12 @@ final class OtherModsTests extends TestRig {
                 pipeFirst(pipe, KINDS[i]);
                 outOf(pipe, KINDS[i]);
                 direct(pipe, KINDS[i]);
+                for (boolean universal : new boolean[]{false, true}) {
+                    intoController(pipe, KINDS[i], universal);
+                    outOfController(pipe, KINDS[i], universal);
+                }
+                throughControllers(pipe, KINDS[i]);
+                controllerLast(pipe, KINDS[i]);
             }
             for (int i = 0; STORAGES.containsKey(mod) && i < KINDS.length; i++) storage(mod + ":" + STORAGES.get(mod)[i], KINDS[i]);
         }
@@ -240,7 +251,7 @@ final class OtherModsTests extends TestRig {
                 ((Container) w.getBlockEntity(other)).setItem(0, new ItemStack(Items.GOLD_INGOT, 16));
             });
             String name = pipe + " brings two things to tier " + (tier + 1) + " from tick " + start;
-            at(end, () -> check(name, gold.getAsLong() >= least, gold.getAsLong() + " of 16, " + (w.getBlockEntity(other) instanceof Container chest ? chest.countItem(Items.GOLD_INGOT) : -1) + " left, " + TransferBusBlockEntity.at(w, pos.east(5)).buffer(ItemTransferKind.INSTANCE, Direction.WEST).total() + " wait"));
+            at(end, () -> check(name, gold.getAsLong() >= least, gold.getAsLong() + " of 16, " + (w.getBlockEntity(other) instanceof Container chest ? chest.countItem(Items.GOLD_INGOT) : -1) + " left, " + TransferBusBlockEntity.at(w, pos.east(5)).carrier().buffer(ItemTransferKind.INSTANCE, Direction.WEST).total() + " wait"));
         }
     }
 
@@ -258,6 +269,86 @@ final class OtherModsTests extends TestRig {
             extract(pos.east(4), Direction.WEST);
         });
         expect(pipe + " takes out of a line", pos, left, arrived);
+    }
+
+    private static void controller(BlockPos pos, String kind, boolean universal, ControllerMode mode, Network network) {
+        if (universal) {
+            w.setBlockAndUpdate(pos, UniversalControllerTests.U.withMode(UniversalControllerTests.U.defaultBlockState(), network.getType(), mode));
+            ControllerBlock.link(w, pos, network, player);
+        } else {
+            controller(w, pos, kind.equals("item") ? TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK : kind.equals("fluid") ? TranspoRegistries.FLUID_NETWORK_CONTROLLER_BLOCK : TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, mode, network);
+        }
+    }
+
+    private static Network network(String kind) {
+        return net(TransferType.fromId(kind));
+    }
+
+    /** source, their pipe, their pipe, Input controller ~ Output controller, bus, target */
+    private static void intoController(String pipe, String kind, boolean universal) {
+        BlockPos pos = next(), output = pos.south(4);
+        Network network = network(kind);
+        LongSupplier left = source(pos, kind), arrived = target(output.east(2), kind);
+        controller(pos.east(3), kind, universal, ControllerMode.INPUT, network);
+        controller(output, kind, universal, ControllerMode.OUTPUT, network);
+        w.setBlockAndUpdate(output.east(), bus(kind).defaultBlockState());
+        mode(w, output.east(), Direction.EAST, FaceMode.PUSH);
+        place(pos.east(1), pipe);
+        place(pos.east(2), pipe);
+        at(5, () -> extract(pos.east(1), Direction.WEST));
+        expect(pipe + " feeds " + (universal ? "a universal controller" : "a controller"), pos, left, arrived);
+    }
+
+    /** source, bus, Input controller ~ Output controller, their pipe, their pipe, target */
+    private static void outOfController(String pipe, String kind, boolean universal) {
+        BlockPos pos = next(), output = pos.south(4);
+        Network network = network(kind);
+        LongSupplier left = source(pos, kind), arrived = target(output.east(3), kind);
+        w.setBlockAndUpdate(pos.east(), bus(kind).defaultBlockState());
+        controller(pos.east(2), kind, universal, ControllerMode.INPUT, network);
+        controller(output, kind, universal, ControllerMode.OUTPUT, network);
+        mode(w, pos.east(), Direction.WEST, FaceMode.PULL);
+        place(output.east(1), pipe);
+        place(output.east(2), pipe);
+        at(5, () -> extract(output.east(1), Direction.WEST));
+        expect(pipe + " takes out of " + (universal ? "a universal controller" : "a controller"), output, left, arrived);
+    }
+
+    /** source, their pipe, their pipe, Input controller ~ Output controller, their pipe, their pipe, target */
+    private static void throughControllers(String pipe, String kind) {
+        BlockPos pos = next(), output = pos.south(4);
+        Network network = network(kind);
+        LongSupplier left = source(pos, kind), arrived = target(output.east(3), kind);
+        controller(pos.east(3), kind, false, ControllerMode.INPUT, network);
+        controller(output, kind, false, ControllerMode.OUTPUT, network);
+        for (BlockPos first : new BlockPos[]{pos, output}) {
+            place(first.east(1), pipe);
+            place(first.east(2), pipe);
+            at(5, () -> extract(first.east(1), Direction.WEST));
+        }
+        expect(pipe + " goes through a network", 700, pos, left, arrived);
+    }
+
+    /** The pipes are there long before the controllers, which get their network even later. */
+    private static void controllerLast(String pipe, String kind) {
+        BlockPos pos = next(), output = pos.south(4);
+        LongSupplier left = source(pos, kind), arrived = target(output.east(3), kind);
+        for (BlockPos first : new BlockPos[]{pos, output}) {
+            place(first.east(1), pipe);
+            place(first.east(2), pipe);
+            at(5, () -> extract(first.east(1), Direction.WEST));
+        }
+        at(40, () -> {
+            controller(w, pos.east(3), kind.equals("item") ? TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK : kind.equals("fluid") ? TranspoRegistries.FLUID_NETWORK_CONTROLLER_BLOCK : TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.INPUT, null);
+            w.setBlockAndUpdate(output, w.getBlockState(pos.east(3)).setValue(NetworkControllerBlock.MODE, ControllerMode.OUTPUT));
+        });
+        at(45, () -> extract(output.east(1), Direction.WEST));
+        at(80, () -> {
+            Network network = network(kind);
+            ControllerBlock.link(w, pos.east(3), network, player);
+            ControllerBlock.link(w, output, network, player);
+        });
+        expect(pipe + " connects to controllers that come later", 700, pos, left, arrived);
     }
 
     /** Between two of our blocks, without a bus. */

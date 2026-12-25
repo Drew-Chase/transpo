@@ -20,7 +20,7 @@ public class EnergyTests extends TestRig {
         for (int tier = 1; tier <= 4; tier++) { int k = tier; BlockPos p = next(); var a = cell(w, p, BIG, BIG, false, true); var b = cell(w, p.east(4), 0, BIG, true, false);
             line(w, p.east(), cable(k), cable(k), cable(k)); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH);
             long[] s = new long[1]; at(20, () -> s[0] = b.amount); at(120, () -> { eq("tier " + k + " rate", RATE[k - 1] * 100, b.amount - s[0]); eq("tier " + k + " conserved", BIG, a.amount + b.amount);
-                check("tier " + k + " holds nothing", !(w.getBlockEntity(p.east()) instanceof com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity bus) || bus.held(bus.kind()).isEmpty(), ""); }); }
+                check("tier " + k + " holds nothing", !(w.getBlockEntity(p.east()) instanceof com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity bus) || !bus.carrier().isCarrying(), ""); }); }
         { BlockPos p = next(); var a = cell(w, p, BIG, BIG, false, true); var b = cell(w, p.east(4), 0, BIG, true, false);
             line(w, p.east(), cable(4), cable(1), cable(4)); mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH);
             long[] s = new long[1]; at(20, () -> s[0] = b.amount); at(120, () -> { eq("mixed capped at slowest", 25600, b.amount - s[0]); w.destroyBlock(p.east(2), false); s[0] = b.amount; });

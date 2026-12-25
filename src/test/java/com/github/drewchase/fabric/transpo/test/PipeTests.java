@@ -143,14 +143,14 @@ final class PipeTests extends TestRig {
     }
 
     private static <R> long waiting(BlockPos bus, TransferKind<R> kind, R resource) {
-        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.buffer(kind, PIPE).amount(resource) : 0;
+        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.carrier().buffer(kind, PIPE).amount(resource) : 0;
     }
 
     private static <R> long carried(BlockPos first, TransferKind<R> kind, R resource) {
         long sum = 0;
         for (int i = 0; i < 3; i++) {
             if (!(w.getBlockEntity(first.east(i)) instanceof TransferBusBlockEntity bus)) continue;
-            for (var cargo : bus.held(kind)) if (cargo.resource().equals(resource)) sum += cargo.amount();
+            for (var cargo : bus.carrier().held(kind)) if (cargo.resource().equals(resource)) sum += cargo.amount();
         }
         return sum;
     }
@@ -172,7 +172,7 @@ final class PipeTests extends TestRig {
             pushed[0] += TestPlatform.insertItem(w, bus, PIPE, Items.DIRT, 10, true);
             eq("pipe: a bus takes items", 10, pushed[0]);
         });
-        at(32, () -> check("pipe: the side receives by itself", mode(bus) == FaceMode.PULL && w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity && entity.isReceiving(PIPE), mode(bus)));
+        at(32, () -> check("pipe: the side receives by itself", mode(bus) == FaceMode.PULL && w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity && entity.carrier().isReceiving(PIPE), mode(bus)));
         every(40, 140, () -> pushed[0] += TestPlatform.insertItem(w, bus, PIPE, Items.DIRT, 4, true));
         at(300, () -> {
             check("pipe: items keep flowing", pushed[0] >= 250, pushed[0]);
@@ -431,7 +431,7 @@ final class PipeTests extends TestRig {
             } else {
                 eq("pipe: what it brought last still arrives", 5, count(bus.east(2).above(), Items.BRICK));
             }
-            check("pipe: and the side is unset again", mode(bus) == FaceMode.IGNORE && w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity && !entity.isReceiving(PIPE), mode(bus));
+            check("pipe: and the side is unset again", mode(bus) == FaceMode.IGNORE && w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity && !entity.carrier().isReceiving(PIPE), mode(bus));
         });
     }
 
@@ -916,8 +916,8 @@ final class PipeTests extends TestRig {
             long there = source.amount + tank.amount + second.amount + used[0];
             for (BlockPos pos : buses) {
                 if (!(w.getBlockEntity(pos) instanceof TransferBusBlockEntity entity)) continue;
-                for (var cargo : entity.held(FluidTransferKind.INSTANCE)) there += cargo.amount();
-                for (Direction direction : Direction.values()) there += entity.buffer(FluidTransferKind.INSTANCE, direction).amount(FluidKey.of(Fluids.WATER));
+                for (var cargo : entity.carrier().held(FluidTransferKind.INSTANCE)) there += cargo.amount();
+                for (Direction direction : Direction.values()) there += entity.carrier().buffer(FluidTransferKind.INSTANCE, direction).amount(FluidKey.of(Fluids.WATER));
             }
             eq("pipe: a line that leads back into itself loses nothing, variant " + variant, much, there);
             check("pipe: and still delivers, variant " + variant, used[0] > 10 * BUCKET, used[0] / (double) BUCKET);
@@ -1226,7 +1226,7 @@ final class PipeTests extends TestRig {
     static void again(String saved) {
         BlockPos bus = BlockPos.of(Long.parseLong(saved));
         eq("restart keeps what a pipe brought", 7, waiting(bus, ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.EMERALD))));
-        check("restart keeps the side", mode(bus) == FaceMode.PULL && ((TransferBusBlockEntity) w.getBlockEntity(bus)).isReceiving(PIPE), mode(bus));
+        check("restart keeps the side", mode(bus) == FaceMode.PULL && ((TransferBusBlockEntity) w.getBlockEntity(bus)).carrier().isReceiving(PIPE), mode(bus));
         line(w, bus.east(), TranspoRegistries.ITEM_TRANSFER_BUSES.get(3));
         once(() -> count(end(bus), Items.EMERALD) == 7, 400, () -> eq("restart: it goes on its way", 7, count(end(bus), Items.EMERALD)));
     }

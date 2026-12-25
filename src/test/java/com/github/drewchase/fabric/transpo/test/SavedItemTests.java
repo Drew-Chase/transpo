@@ -74,7 +74,7 @@ final class SavedItemTests extends TestRig {
         w.setBlockAndUpdate(pos, TranspoRegistries.ITEM_TRANSFER_BUSES.get(2).defaultBlockState());
         TransferBusBlockEntity bus = TransferBusBlockEntity.at(w, pos);
         bus.load(tag("{Buffers:[{side:4b,resource:{item:\"nomod:nothing\"},amount:641L},{side:4b,resource:{item:\"minecraft:dirt\"},amount:3L}],Held:[{side:4b,resource:{item:\"nomod:other\"},amount:642L}]}"));
-        eq("a bus reads what it knows", 3, bus.buffer(ItemTransferKind.INSTANCE, Direction.WEST).total());
+        eq("a bus reads what it knows", 3, bus.carrier().buffer(ItemTransferKind.INSTANCE, Direction.WEST).total());
         String saved = Game.save(bus).toString();
         check("a bus keeps waiting items of a missing mod", saved.contains("nomod:nothing") && saved.contains("641"), saved);
         check("and those on their way", saved.contains("nomod:other") && saved.contains("642"), saved);

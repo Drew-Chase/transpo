@@ -140,8 +140,11 @@ final class Game {
         Stranger(ServerLevel level, GameProfile profile) {
             super(level.getServer(), level, profile);
             net.minecraft.network.Connection connection = new net.minecraft.network.Connection(PacketFlow.SERVERBOUND);
-            playing(new EmbeddedChannel(connection));
+            EmbeddedChannel channel = new EmbeddedChannel(connection);
+            playing(channel);
             new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, this/^? if >=1.20.5 {^//^, CommonListenerCookie.createInitial(profile, false)^//^?} elif >=1.20.2 {^//^, CommonListenerCookie.createInitial(profile)^//^?}^/);
+            // As with the players that other loaders make up, nobody gets to see a screen. Forge 26 would throw while it places a block.
+            /^? if forge && >=1.20.2 {^//^channel.close();^//^?}^/
         }
 
         @Override
@@ -309,7 +312,18 @@ final class Game {
         /*String rule = java.util.Map.of("doMobSpawning", "spawn_mobs", "doTileDrops", "block_drops", "doDaylightCycle", "advance_time", "doWeatherCycle", "advance_weather", "sendCommandFeedback", "send_command_feedback", "logAdminCommands", "log_admin_commands").get(name);
         *///?} else
         String rule = name;
-        server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
+        command(server, "gamerule " + rule + " " + value);
+    }
+
+    /** Without the command, which would ask Mojang for the player. */
+    static void operator(MinecraftServer server, com.mojang.authlib.GameProfile player, boolean operator) {
+        var id = /*? if >=1.21.9 {*//*new net.minecraft.server.players.NameAndId(player)*//*?} else {*/player/*?}*/;
+        if (operator) server.getPlayerList().op(id);
+        else server.getPlayerList().deop(id);
+    }
+
+    static void command(MinecraftServer server, String command) {
+        server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
 
     /** What the server offers a player who typed this. */

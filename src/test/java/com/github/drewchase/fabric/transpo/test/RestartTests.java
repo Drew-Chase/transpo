@@ -14,14 +14,21 @@ public class RestartTests extends TestRig {
         return lines.size() + " " + String.join(",", lines).hashCode();
     }
     static long start, sum; static int n;
+    private static String differences(String[] before, String[] after) {
+        StringBuilder found = new StringBuilder(before.length + " " + after.length);
+        for (int i = 0; i < Math.min(before.length, after.length); i++) if (!before[i].equals(after[i])) found.append(", ").append(before[i]).append(" -> ").append(after[i]);
+        return found.toString();
+    }
+
     static void build() throws Exception {
-        check("restart keeps history and names", NodeTests.snapshot().equals(Files.readString(Path.of("expect_history.txt"))) && NodeTests.snapshot().startsWith("Far away "), NodeTests.snapshot().length() + " " + Files.readString(Path.of("expect_history.txt")).length());
+        check("restart keeps history and names", NodeTests.snapshot().equals(Files.readString(Path.of("expect_history.txt"))) && NodeTests.snapshot().startsWith("Far away "), differences(Files.readString(Path.of("expect_history.txt")).split(" "), NodeTests.snapshot().split(" ")));
         check("restart keeps batteries", total().equals(Files.readString(Path.of("expect.txt"))), total() + " vs " + Files.readString(Path.of("expect.txt")));
         check("restart keeps buses", buses().equals(Files.readString(Path.of("expect_buses.txt"))) && !buses().startsWith("0 "), buses() + " vs " + Files.readString(Path.of("expect_buses.txt")));
         StorageTests.again(Files.readString(Path.of("expect_rest.txt")));
         SavedItemTests.checkChest();
         PortalTests.again();
         PipeTests.again(Files.readString(Path.of("expect_pipes.txt")));
+        ControllerPipeTests.again(Files.readString(Path.of("expect_controllers.txt")));
         UnlimitedTests.again(Files.readString(Path.of("expect_unlimited.txt")));
         ConfigTests.again(Files.readString(Path.of("expect_config.txt")));
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);
