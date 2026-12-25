@@ -43,7 +43,8 @@ public class TankRenderer extends BlockDrawer<TankBlockEntity> {
         float bottom = gas ? hi - height : lo;
         float top = gas ? hi : lo + height;
         int brightness = FluidTraits.glows(fluid) ? LightTexture.FULL_BRIGHT : light;
-        shapes.add(pose, Sheets./*? if >=1.21.2 {*//*translucentItemSheet*//*?} else {*/translucentCullBlockSheet/*?}*/(), (at, consumer) -> {
+        // Items have an atlas of their own since 1.21.11, but fluids are still in the one for blocks.
+        shapes.add(pose, Sheets./*? if >=1.21.11 {*//*translucentBlockItemSheet*//*?} elif >=1.21.2 {*//*translucentItemSheet*//*?} else {*/translucentCullBlockSheet/*?}*/(), (at, consumer) -> {
             Quad quad = new Quad(consumer, at, sprite, color, brightness, overlay, x0, x1, z0, z1);
             if (!(fill >= 1 && covered(tank, fluid, Direction.UP, 0))) quad.top(top);
             if (gas && !(fill >= 1 && covered(tank, fluid, Direction.DOWN, 0))) quad.bottom(bottom);

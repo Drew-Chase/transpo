@@ -191,6 +191,7 @@ stonecutter parameters {
 		replace("net.minecraftforge.common.util.", "net.neoforged.neoforge.common.util.")
 		replace("net.minecraftforge.common.extensions.IForgeMenuType", "net.neoforged.neoforge.common.extensions.IMenuTypeExtension")
 		replace("net.minecraftforge.common.MinecraftForge", "net.neoforged.neoforge.common.NeoForge")
+		replace("net.minecraftforge.common.SoundActions", "net.neoforged.neoforge.common.SoundActions")
 		replace("net.minecraftforge.energy.", "net.neoforged.neoforge.energy.")
 		replace("net.minecraftforge.event.", "net.neoforged.neoforge.event.")
 		replace("net.minecraftforge.fluids.", "net.neoforged.neoforge.fluids.")
