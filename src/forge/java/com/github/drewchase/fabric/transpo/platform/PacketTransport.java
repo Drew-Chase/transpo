@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.platform;
 
 import com.github.drewchase.fabric.transpo.network.Packets;
+import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 //? if neoforge && >=1.20.5 {
 /*import com.github.drewchase.fabric.transpo.compat.Payload;
@@ -59,6 +60,10 @@ import java.util.function.Supplier;
         /^? if >=1.21.7 {^//^net.neoforged.neoforge.client.network.ClientPacketDistributor^//^?} else {^/PacketDistributor/^?}^/.sendToServer(new Payload(data));
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     @ClientOnly
     public static final class Client {
         private Client() {
@@ -66,6 +71,10 @@ import java.util.function.Supplier;
 
         /^* The one channel already works both ways. *^/
         public static void register() {
+        }
+
+        private static boolean serverListens() {
+            return Minecraft.getInstance().getConnection().hasChannel(Payload.TYPE);
         }
     }
 }
@@ -96,6 +105,10 @@ import java.util.function.Supplier;
         PacketDistributor.SERVER.noArg().send(new Payload(data));
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     @ClientOnly
     public static final class Client {
         private Client() {
@@ -103,6 +116,10 @@ import java.util.function.Supplier;
 
         /^* The one channel already works both ways. ^/
         public static void register() {
+        }
+
+        private static boolean serverListens() {
+            return Minecraft.getInstance().getConnection().isConnected(Payload.ID);
         }
     }
 }
@@ -144,6 +161,10 @@ import java.util.function.Supplier;
         CHANNEL.send(new Payload(data), PacketDistributor.SERVER.noArg());
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     @ClientOnly
     public static final class Client {
         private Client() {
@@ -151,6 +172,10 @@ import java.util.function.Supplier;
 
         /^* The one channel already works both ways. ^/
         public static void register() {
+        }
+
+        private static boolean serverListens() {
+            return CHANNEL.isRemotePresent(Minecraft.getInstance().getConnection().getConnection());
         }
     }
 }
@@ -197,6 +222,10 @@ public final class PacketTransport {
         CHANNEL.sendToServer(new Payload(data));
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     @ClientOnly
     public static final class Client {
         private Client() {
@@ -204,6 +233,10 @@ public final class PacketTransport {
 
         /** The one channel already works both ways. */
         public static void register() {
+        }
+
+        private static boolean serverListens() {
+            return CHANNEL.isRemotePresent(Minecraft.getInstance().getConnection().getConnection());
         }
     }
 }

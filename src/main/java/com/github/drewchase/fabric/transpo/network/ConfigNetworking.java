@@ -63,7 +63,7 @@ public final class ConfigNetworking {
     public static boolean change(MinecraftServer server, Map<Setting, Long> changes, String who) {
         changes.forEach((setting, value) -> Transpo.LOGGER.info("{} changed the setting {} from {} to {}", who, setting.key(), setting.format(setting.get()), setting.format(value)));
         Settings.change(changes);
-        boolean saved = ConfigFile.save();
+        boolean saved = ConfigFile.save(changes.keySet());
         sendAll(server);
         return saved;
     }

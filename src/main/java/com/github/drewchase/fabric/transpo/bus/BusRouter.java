@@ -259,7 +259,7 @@ public final class BusRouter extends ModSavedData {
         private Builder(UUID id) {
             Network network = networks.network(id);
             this.type = network == null ? TransferType.ENERGY : network.getType();
-            this.startTier = BusTier.TIER_4;
+            this.startTier = BusTier.FASTEST;
             this.plan = new Plan(type, null, RouteNode.storage(id, startTier));
             for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
             plan.reached.put(id, startTier);

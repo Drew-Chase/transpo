@@ -10,16 +10,18 @@ import com.google.gson.JsonPrimitive;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -33,6 +35,10 @@ public final class ConfigFile {
     private static Path file;
     /** What was in the file, for the parts that are not ours. */
     private static JsonObject content = new JsonObject();
+    /** The text last read or written. Anything else in the file was typed there since. */
+    private static String known;
+    /** Changed in the game, but not in the file yet, because it could not be written. */
+    private static final Set<Setting> unsaved = new HashSet<>();
     private static Map<String, String> texts;
 
     private ConfigFile() {
@@ -41,22 +47,33 @@ public final class ConfigFile {
     /** Reads the settings while the game starts, and writes the file if it is missing or needs corrections. */
     public static synchronized void start(Path folder) {
         file = folder.resolve(NAME);
+        content = new JsonObject();
+        known = null;
+        unsaved.clear();
+        // All settings are missing then, so all of them are written.
         if (!Files.exists(file)) {
-            save();
+            save(List.of());
             return;
         }
         try {
             reload();
         } catch (IOException | JsonParseException e) {
-            Path copy = broken();
-            Transpo.LOGGER.error("Cannot read {}, so Transpo uses its defaults. The file is kept as {}", file, copy.getFileName(), e);
-            try {
-                Files.move(file, copy);
-                save();
-            } catch (IOException failed) {
-                Transpo.LOGGER.error("Cannot rename {}, so it stays as it is", file, failed);
-            }
+            Transpo.LOGGER.error("Cannot read {}, so Transpo uses its defaults", file, e);
+            save(List.of());
         }
+    }
+
+    /** Puts a file that cannot be read aside, so nothing typed there is lost. False if that failed, and then it must not be written. */
+    private static boolean keepBroken() {
+        Path copy = broken();
+        try {
+            Files.move(file, copy);
+        } catch (IOException e) {
+            Transpo.LOGGER.error("Cannot rename {}, so it stays as it is", file, e);
+            return false;
+        }
+        Transpo.LOGGER.warn("{} could not be read, so it is kept as {}", file, copy.getFileName());
+        return true;
     }
 
     private static Path broken() {
@@ -67,17 +84,13 @@ public final class ConfigFile {
 
     /** Reads the file again. Returns what was wrong in it, which is corrected in the file as well. Changes nothing if the file cannot be read. */
     public static synchronized List<String> reload() throws IOException {
-        JsonObject read;
-        try (Reader reader = Files.newBufferedReader(file)) {
-            // Gson accepts comments here.
-            JsonElement root = JsonParser.parseReader(reader);
-            if (!root.isJsonObject()) throw new JsonParseException("The file does not start with {");
-            read = root.getAsJsonObject();
-        } catch (IllegalStateException e) {
-            throw new JsonParseException(e);
-        }
+        String text = Files.readString(file);
+        JsonObject read = parse(text);
         content = read;
+        known = text;
+        unsaved.clear();
         List<String> corrections = new ArrayList<>();
+        List<Setting> corrected = new ArrayList<>();
         Map<Setting, Long> values = new LinkedHashMap<>();
         boolean missing = false;
         for (Setting setting : Settings.all()) {
@@ -89,13 +102,27 @@ public final class ConfigFile {
             }
             Long value = element.isJsonPrimitive() ? setting.parse(element.getAsString()) : null;
             long used = value == null ? setting.fallback() : setting.clamp(value);
-            if (value == null || value != used) corrections.add(setting.key() + ": " + element + " -> " + setting.format(used));
+            if (value == null || value != used) {
+                corrections.add(setting.key() + ": " + element + " -> " + setting.format(used));
+                corrected.add(setting);
+            }
             values.put(setting, used);
         }
         for (String correction : corrections) Transpo.LOGGER.warn("Corrected a value in {}: {}", NAME, correction);
         Settings.change(values);
-        if (missing || !corrections.isEmpty()) save();
+        if (missing || !corrections.isEmpty()) save(corrected);
         return corrections;
+    }
+
+    private static JsonObject parse(String text) {
+        try {
+            // Gson accepts comments here.
+            JsonElement root = JsonParser.parseString(text);
+            if (root.isJsonObject()) return root.getAsJsonObject();
+        } catch (IllegalStateException e) {
+            throw new JsonParseException(e);
+        }
+        throw new JsonParseException("The file does not start with {");
     }
 
     private static JsonElement find(JsonObject root, String key) {
@@ -107,11 +134,32 @@ public final class ConfigFile {
         return current;
     }
 
-    /** Writes this computer's own values. False if that failed, which is logged. */
-    public static synchronized boolean save() {
+    /**
+     * Writes this computer's own values of some settings, and of those that are missing. Whatever else was typed into the file meanwhile
+     * stays there, and counts once it is read again. False if that failed, which is logged.
+     */
+    public static synchronized boolean save(Collection<Setting> changed) {
         if (file == null) return false;
+        unsaved.addAll(changed);
         JsonObject updated = content.deepCopy();
+        if (Files.exists(file)) {
+            try {
+                String text = Files.readString(file);
+                if (!text.equals(known)) {
+                    JsonObject typed = parse(text);
+                    // What was typed later counts more than what could not be written before.
+                    unsaved.removeIf(setting -> !changed.contains(setting) && !Objects.equals(find(typed, setting.key()), find(content, setting.key())));
+                    // From here on this counts as seen, also if writing fails.
+                    content = typed;
+                    known = text;
+                    updated = typed.deepCopy();
+                }
+            } catch (IOException | JsonParseException e) {
+                if (!keepBroken()) return false;
+            }
+        }
         for (Setting setting : Settings.all()) {
+            if (!unsaved.contains(setting) && find(updated, setting.key()) != null) continue;
             JsonObject parent = updated;
             String[] parts = setting.key().split("\\.");
             for (int i = 0; i < parts.length - 1; i++) {
@@ -123,9 +171,12 @@ public final class ConfigFile {
         Path written = file.resolveSibling(NAME + ".tmp");
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(written, write(updated));
+            String text = write(updated);
+            Files.writeString(written, text);
             // Complete or not at all, even if the game dies meanwhile.
             Files.move(written, file, StandardCopyOption.REPLACE_EXISTING);
+            known = text;
+            unsaved.clear();
         } catch (IOException e) {
             Transpo.LOGGER.error("Cannot write {}", file, e);
             return false;

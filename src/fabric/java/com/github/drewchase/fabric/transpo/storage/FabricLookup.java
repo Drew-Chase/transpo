@@ -56,7 +56,7 @@ record FabricLookup<S, F>(BlockApiLookup<F, @Nullable Direction> lookup, Functio
     }
 
     @Override
-    public void register(Block block, BiFunction<Level, BlockPos, @Nullable S> storage) {
-        lookup.registerForBlocks((level, pos, state, blockEntity, side) -> exposed(storage.apply(level, pos)), block);
+    public void register(Block block, BlockStorages.Place<S> storage) {
+        lookup.registerForBlocks((level, pos, state, blockEntity, side) -> exposed(storage.find(level, pos, side)), block);
     }
 }

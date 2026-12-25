@@ -13,6 +13,9 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public interface TransferKind<R> {
+    /** What "no limit" is in numbers: far more than anything holds, and small enough to add up for a whole day of ticks. */
+    long UNLIMITED = 1L << 40;
+
     static TransferKind<?> of(TransferType type) {
         return switch (type) {
             case ITEM -> ItemTransferKind.INSTANCE;
@@ -47,7 +50,11 @@ public interface TransferKind<R> {
 
     default Endpoint<R> endpoint(ServerLevel level, BlockPos pos, Direction side) {
         BlockStorages.Cache<? extends Storage<R>> cache = lookup().cache(level, pos);
-        return new Endpoint<>(() -> cache.find(side));
+        return new Endpoint<>(() -> {
+            Storage<R> storage = cache.find(side);
+            // Buses link to each other, so they never go through the way in for other mods.
+            return Hatch.isBus(storage) ? null : storage;
+        });
     }
 
     /** The storage of a network's batteries, or null if this kind has none. */
@@ -57,7 +64,7 @@ public interface TransferKind<R> {
 
     default boolean supports(ServerLevel level, BlockPos pos, Direction side, FaceMode mode) {
         Storage<R> storage = lookup().find(level, pos, side);
-        if (storage == null) return false;
+        if (storage == null || Hatch.isBus(storage)) return false;
         return switch (mode) {
             case IGNORE -> true;
             case PULL -> storage.supportsExtraction();
@@ -67,7 +74,8 @@ public interface TransferKind<R> {
 
     /** Whether the block at {@code pos} exposes this kind of storage on {@code side}. Runs on both sides, for bus connections. */
     default boolean exposes(Level level, BlockPos pos, Direction side) {
-        return lookup().find(level, pos, side) != null;
+        Storage<R> storage = lookup().find(level, pos, side);
+        return storage != null && !Hatch.isBus(storage);
     }
 
     @Nullable BlockPos partner(ServerLevel level, BlockPos pos);
@@ -80,8 +88,26 @@ public interface TransferKind<R> {
 
     void passed(ServerLevel level, BlockPos controller, R resource);
 
-    /** The most one operation moves. */
+    /** The most one operation moves, or {@link #UNLIMITED}. */
     long amount(BusTier tier);
+
+    /** How much a side of a bus takes from a pipe of another mod before the line picks it up. Without a limit it only starts there. */
+    long buffer(BusTier tier);
+
+    /** The room that every resource has of its own besides that, so others cannot take it. For things that stack it is one stack. */
+    default long own() {
+        return 0;
+    }
+
+    /** How far such a buffer grows if the line has no limit. */
+    default long largestBuffer() {
+        return UNLIMITED;
+    }
+
+    /** What counts as one stack in a buffer. */
+    default long stackSize(R resource) {
+        return UNLIMITED;
+    }
 
     /** The ticks from one operation to the next. */
     int interval(BusTier tier);

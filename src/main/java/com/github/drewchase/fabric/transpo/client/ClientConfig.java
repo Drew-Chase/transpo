@@ -52,8 +52,10 @@ public final class ClientConfig {
         if (Minecraft.getInstance().screen instanceof ConfigScreen screen) screen.refresh();
     }
 
+    /** Whether a server decides. One without Transpo does not, and must not be asked: NeoForge refuses to send it anything. */
     private static boolean playing() {
-        return Minecraft.getInstance().getConnection() != null;
+        Minecraft client = Minecraft.getInstance();
+        return client.getConnection() != null && (client.hasSingleplayerServer() || Packets.serverListens());
     }
 
     /** Asks whether this player may still change the settings. The answer reaches the open screen. */
@@ -79,7 +81,7 @@ public final class ClientConfig {
         });
         if (!own.isEmpty()) {
             Settings.change(own);
-            ConfigFile.save();
+            ConfigFile.save(own.keySet());
         }
         if (!others.isEmpty()) Packets.sendToServer(new ChangeSettings(others));
     }

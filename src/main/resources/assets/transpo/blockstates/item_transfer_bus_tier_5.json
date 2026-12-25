@@ -1,0 +1,215 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "end"
+          },
+          {
+            "south": "end"
+          },
+          {
+            "east": "end"
+          },
+          {
+            "west": "end"
+          },
+          {
+            "up": "end"
+          },
+          {
+            "down": "end"
+          },
+          {
+            "north": "pipe",
+            "east": "pipe"
+          },
+          {
+            "north": "pipe",
+            "west": "pipe"
+          },
+          {
+            "north": "pipe",
+            "up": "pipe"
+          },
+          {
+            "north": "pipe",
+            "down": "pipe"
+          },
+          {
+            "south": "pipe",
+            "east": "pipe"
+          },
+          {
+            "south": "pipe",
+            "west": "pipe"
+          },
+          {
+            "south": "pipe",
+            "up": "pipe"
+          },
+          {
+            "south": "pipe",
+            "down": "pipe"
+          },
+          {
+            "east": "pipe",
+            "up": "pipe"
+          },
+          {
+            "east": "pipe",
+            "down": "pipe"
+          },
+          {
+            "west": "pipe",
+            "up": "pipe"
+          },
+          {
+            "west": "pipe",
+            "down": "pipe"
+          },
+          {
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "west": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "up": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "down": "none"
+          },
+          {
+            "north": "none",
+            "south": "none",
+            "east": "none",
+            "west": "none",
+            "up": "none"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5"
+      }
+    },
+    {
+      "when": {
+        "north": "pipe",
+        "south": "pipe",
+        "east": "none",
+        "west": "none",
+        "up": "none",
+        "down": "none"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_straight"
+      }
+    },
+    {
+      "when": {
+        "north": "none",
+        "south": "none",
+        "east": "pipe",
+        "west": "pipe",
+        "up": "none",
+        "down": "none"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "none",
+        "south": "none",
+        "east": "none",
+        "west": "none",
+        "up": "pipe",
+        "down": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_straight",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe"
+      }
+    },
+    {
+      "when": {
+        "south": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "pipe"
+      },
+      "apply": {
+        "model": "transpo:block/item_transfer_bus_tier_5_pipe",
+        "x": 90
+      }
+    }
+  ]
+}

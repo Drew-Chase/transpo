@@ -38,6 +38,8 @@ public final class BusGraph extends ModSavedData {
     private static final int FACES = 0xFFF;
     private static final int TIER_SHIFT = 12;
     private static final int CONTROLLER = 1 << 14;
+    /** The third bit of the tier. Older worlds never set it, because there were only four tiers. */
+    private static final int HIGH_TIER = 1 << 15;
     private static final int ENDS = FACES | CONTROLLER;
     private static final int TYPE_SHIFT = 16;
     private static final int PRESENT = 1 << 24;
@@ -56,8 +58,12 @@ public final class BusGraph extends ModSavedData {
     private int nextLine = 1;
     private int revision;
 
+    private static int bits(BusTier tier) {
+        return (tier.ordinal() & 3) << TIER_SHIFT | (tier.ordinal() > 3 ? HIGH_TIER : 0);
+    }
+
     public static int tier(int node) {
-        return node >> TIER_SHIFT & 3;
+        return node >> TIER_SHIFT & 3 | ((node & HIGH_TIER) == 0 ? 0 : 4);
     }
 
     public static TransferType type(int node) {
@@ -130,7 +136,7 @@ public final class BusGraph extends ModSavedData {
         if (node == 0) return;
         Line line = lineAt(pos);
         line.remove(pos, node);
-        node = node & ~(3 << TIER_SHIFT) | tier.ordinal() << TIER_SHIFT;
+        node = node & ~(3 << TIER_SHIFT | HIGH_TIER) | bits(tier);
         nodes.put(pos, node);
         line.add(pos, node);
         setDirty();
@@ -188,7 +194,7 @@ public final class BusGraph extends ModSavedData {
     }
 
     public void place(long pos, TransferType type, BusTier tier, boolean controller) {
-        int node = PRESENT | type.ordinal() << TYPE_SHIFT | tier.ordinal() << TIER_SHIFT | (controller ? CONTROLLER : 0);
+        int node = PRESENT | type.ordinal() << TYPE_SHIFT | bits(tier) | (controller ? CONTROLLER : 0);
         Line line = null;
         int neighbours = 0;
         boolean merged = false;

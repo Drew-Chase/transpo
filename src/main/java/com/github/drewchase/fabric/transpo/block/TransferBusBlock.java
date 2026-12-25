@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -66,16 +67,17 @@ import java.util.Map;
 
 public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWaterloggedBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
+    private static final String TOOLTIP = "block.transpo.transfer_bus.tooltip.";
 
     private static final Map<TransferKind<?>, TransferBusBlock[]> BLOCKS = new HashMap<>();
     private static final Direction[] DIRECTIONS = Direction.values();
     /** Hub width in pixels per tier; the models in {@code models/block/*_transfer_bus_tier_N.json} match it. */
-    private static final int[] HUB = {6, 8, 8, 10};
+    private static final int[] HUB = {6, 8, 8, 10, 10};
     /** Arm width in pixels per tier, flange included. */
-    private static final int[] ARM = {6, 6, 8, 8};
+    private static final int[] ARM = {6, 6, 8, 8, 8};
     /** The same widths for energy cables, which are thinner; see {@code models/block/energy_cable_tier_N.json}. */
-    private static final int[] CABLE_HUB = {4, 6, 6, 8};
-    private static final int[] CABLE_ARM = {4, 4, 6, 6};
+    private static final int[] CABLE_HUB = {4, 6, 6, 8, 8};
+    private static final int[] CABLE_ARM = {4, 4, 6, 6, 6};
 
     private static final Map<Direction, EnumProperty<BusLink>> SIDES = new EnumMap<>(Direction.class);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -168,6 +170,8 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         BusLink link = link(level, neighborPos, neighborState, direction);
+        // Only the server knows which pipes of other mods connect.
+        if (level.isClientSide() && link == BusLink.NONE && state.getValue(side(direction)) == BusLink.END && !neighborState.isAir() && !(neighborState.getBlock() instanceof TransferBusBlock)) link = BusLink.END;
         // A changed state is handled in onPlace. Here only the mode may have changed.
         if (link == BusLink.END && state.getValue(side(direction)) == link && level instanceof ServerLevel server) showEnd(server, pos, neighborState, direction);
         return state.setValue(side(direction), link);
@@ -177,6 +181,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     private BusLink link(LevelAccessor level, BlockPos neighborPos, BlockState neighbor, Direction direction) {
         if (neighbor.getBlock() instanceof TransferBusBlock bus) return bus.kind == kind ? BusLink.PIPE : BusLink.NONE;
         if (neighbor.getBlock() instanceof NetworkPort port) return port.mode(neighbor, kind.type()) == null ? BusLink.NONE : BusLink.END;
+        if (level instanceof ServerLevel server && BusSystem.isPipe(server, neighborPos.relative(direction.getOpposite()), direction)) return BusLink.END;
         if (!neighbor.hasBlockEntity() || !(level instanceof Level world) || !kind.exposes(world, neighborPos, direction.getOpposite())) return BusLink.NONE;
         return BusLink.END;
     }
@@ -214,14 +219,15 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
                 if (port.mode(neighbor, kind.type()) != null) return true;
                 continue;
             }
-            if (neighbor.hasBlockEntity() && kind.exposes(level, neighborPos, direction.getOpposite())) return true;
+            if (level.getBlockState(pos).getValue(side(direction)) == BusLink.END || neighbor.hasBlockEntity() && kind.exposes(level, neighborPos, direction.getOpposite())) return true;
         }
         return false;
     }
 
     private boolean storage(Level level, BlockPos pos, Direction direction) {
         BlockPos neighbor = pos.relative(direction);
-        return level.getBlockState(neighbor).hasBlockEntity() && !controller(level, pos, direction) && kind.exposes(level, neighbor, direction.getOpposite());
+        if (controller(level, pos, direction)) return false;
+        return level.getBlockState(pos).getValue(side(direction)) == BusLink.END || level.getBlockState(neighbor).hasBlockEntity() && kind.exposes(level, neighbor, direction.getOpposite());
     }
 
     private boolean controller(Level level, BlockPos pos, Direction direction) {
@@ -258,11 +264,30 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
             case IGNORE -> FaceMode.PULL;
             case PULL -> FaceMode.PUSH;
             case PUSH -> FaceMode.IGNORE;
-        }; while (!kind.supports(level, neighbor, side.getOpposite(), mode));
-        system.setMode(level, pos, side, mode);
+        }; while (mode != FaceMode.IGNORE && !system.allows(level, pos, side, kind, mode));
+        system.choose(level, pos, side, mode);
         level.playSound(null, pos, SoundEvents.SPYGLASS_USE, SoundSource.BLOCKS, 1, 1.4F);
         ChatFormatting color = mode == FaceMode.PULL ? ChatFormatting.BLUE : mode == FaceMode.PUSH ? ChatFormatting.GOLD : ChatFormatting.GRAY;
         return Component.translatable("message.transpo.wrench.side", name, level.getBlockState(neighbor).getBlock().getName(), Component.translatable("screen.transpo.transfer_bus.mode." + mode.name().toLowerCase(Locale.ROOT)).withStyle(color));
+    }
+
+    /** Gives a bus a block entity if there is a block of another mod beside it, because on Forge pipes only connect to those. */
+    public static void meet(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof TransferBusBlock) || level.getBlockEntity(pos) != null) return;
+        for (Direction direction : DIRECTIONS) {
+            BlockState neighbor = level.getBlockState(pos.relative(direction));
+            if (!neighbor.hasBlockEntity() || neighbor.getBlock() instanceof TransferBusBlock || neighbor.getBlock() instanceof NetworkPort) continue;
+            TransferBusBlockEntity.at(level, pos);
+            announce(level, pos);
+            return;
+        }
+    }
+
+    /** Lets the blocks beside a bus look at it again. */
+    public static void announce(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        level.updateNeighborsAt(pos, state.getBlock());
+        state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
     }
 
     /** Re-reads one side after its mode changed in the bus graph, so the flare follows the bus screen. */
@@ -344,6 +369,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (!oldState.is(this)) BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
         showEnds(serverLevel, pos, state);
+        meet(serverLevel, pos, state);
     }
 
     @Override
@@ -383,14 +409,24 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     @SuppressWarnings("deprecation")
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos neighbor, boolean moved) {
         super.neighborChanged(state, level, pos, block, neighbor, moved);
-        if (level instanceof ServerLevel serverLevel) BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
+        meet(serverLevel, pos, state);
+        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity) for (Direction direction : DIRECTIONS) BusSystem.recheck(serverLevel, pos, direction);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.throughput." + kind.type().id(), Component.literal(NUMBER.format(kind.perSecond(tier))).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
-        if (!kind.instant()) tooltip.add(Component.translatable("block.transpo.transfer_bus.tooltip.hold", Component.literal(NUMBER.format(kind.hold(tier) / 20.0)).withStyle(tier.color())).withStyle(ChatFormatting.GRAY));
+        boolean unlimited = kind.amount(tier) >= TransferKind.UNLIMITED;
+        tooltip.add(line("throughput." + (unlimited ? "unlimited" : kind.type().id()), unlimited ? Component.translatable(TOOLTIP + "unlimited") : Component.literal(NUMBER.format(kind.perSecond(tier)))));
+        if (kind.instant()) return;
+        int hold = kind.hold(tier);
+        tooltip.add(hold == 0 ? line("hold.none", Component.translatable(TOOLTIP + "none")) : line("hold", Component.literal(NUMBER.format(hold / 20.0))));
+    }
+
+    private Component line(String key, MutableComponent value) {
+        return Component.translatable(TOOLTIP + key, value.withStyle(tier.color())).withStyle(ChatFormatting.GRAY);
     }
 
     private record MenuFactory(ServerLevel level, BlockPos pos, Component title) implements DataMenuProvider {

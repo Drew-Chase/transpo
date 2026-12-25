@@ -17,7 +17,7 @@ public final class Transaction implements AutoCloseable {
 
     /^* For questions that may come up while a transaction is open. ^/
     @SuppressWarnings("deprecation")
-    static Transaction openAnywhere() {
+    public static Transaction openAnywhere() {
         return openIn(net.neoforged.neoforge.transfer.transaction.Transaction.getCurrentOpenedTransaction());
     }
 
@@ -78,7 +78,7 @@ public final class Transaction implements AutoCloseable {
     }
 
     /** For calls from outside, which may come while we try something out ourselves. */
-    static Transaction openAnywhere() {
+    public static Transaction openAnywhere() {
         return new Transaction(CURRENT.get());
     }
 

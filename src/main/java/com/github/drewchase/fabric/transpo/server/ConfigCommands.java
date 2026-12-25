@@ -32,25 +32,25 @@ final class ConfigCommands {
     static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("config").executes(context -> open(context.getSource()))
                 .then(Commands.literal("list").executes(context -> groups(new Talk(context.getSource())))
-                        .then(Commands.argument("group", CommandTools.word()).suggests((context, builder) -> Talk.suggest(shared().keySet(), builder))
+                        .then(Commands.argument("group", CommandTools.word()).suggests(CommandTools.suggestions((server, context, builder) -> Talk.suggest(shared().keySet(), builder)))
                                 .executes(context -> group(new Talk(context.getSource()), context.getArgument("group", String.class)))))
                 .then(Commands.literal("get").then(setting().executes(context -> with(context, ConfigCommands::show))))
-                .then(Commands.literal("set").requires(TranspoCommands::mayConfigure).then(setting()
+                .then(Commands.literal("set").requires(TranspoCommands.mayConfigure()).then(setting()
                         .then(Commands.argument("value", CommandTools.word())
-                                .suggests((context, builder) -> {
+                                .suggests(CommandTools.suggestions((server, context, builder) -> {
                                     Setting setting = Settings.find(context.getArgument("setting", String.class));
                                     return Talk.suggest(setting == null ? List.of() : setting.isSwitch() ? List.of("true", "false") : List.of(setting.format(setting.get()), setting.format(setting.fallback())), builder);
-                                })
+                                }))
                                 .executes(context -> with(context, (talk, setting) -> set(talk, setting, context.getArgument("value", String.class)))))))
-                .then(Commands.literal("reset").requires(TranspoCommands::mayConfigure)
+                .then(Commands.literal("reset").requires(TranspoCommands.mayConfigure())
                         .then(Commands.literal("all").executes(context -> resetAll(new Talk(context.getSource()))))
                         .then(setting().executes(context -> with(context, (talk, setting) -> set(talk, setting, setting.format(setting.fallback()))))))
-                .then(Commands.literal("reload").requires(TranspoCommands::mayConfigure).executes(context -> reload(new Talk(context.getSource()))));
+                .then(Commands.literal("reload").requires(TranspoCommands.mayConfigure()).executes(context -> reload(new Talk(context.getSource()))));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> setting() {
         return Commands.argument("setting", CommandTools.word())
-                .suggests((context, builder) -> Talk.suggest(Settings.all().stream().filter(setting -> !setting.isLocal()).map(Setting::key).toList(), builder));
+                .suggests(CommandTools.suggestions((server, context, builder) -> Talk.suggest(Settings.all().stream().filter(setting -> !setting.isLocal()).map(Setting::key).toList(), builder)));
     }
 
     /** The settings a server has a say in, by group. */

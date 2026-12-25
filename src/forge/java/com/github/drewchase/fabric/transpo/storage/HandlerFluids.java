@@ -23,6 +23,17 @@ final class HandlerFluids extends SnapshotParticipant<HandlerFluids.Promises> im
         }
     }
 
+    /** Some pipes only show a handler without tanks, so that others see where they connect. */
+    @Override
+    public boolean supportsInsertion() {
+        return handler.getTanks() > 0;
+    }
+
+    @Override
+    public boolean supportsExtraction() {
+        return handler.getTanks() > 0;
+    }
+
     @Override
     public long insert(FluidKey fluid, long maxAmount, Transaction transaction) {
         int promised = promises.in.getInt(fluid);

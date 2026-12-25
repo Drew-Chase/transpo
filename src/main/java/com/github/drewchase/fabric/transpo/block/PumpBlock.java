@@ -102,9 +102,10 @@ public class PumpBlock extends ModBlock implements EntityBlock {
         return Settings.PUMP_ENERGY.get() * blocks() / interval();
     }
 
-    /** Always enough for a bucket, whatever that costs. */
+    /** Always enough for all it pumps at once, whatever that costs. */
     public long energyCapacity() {
-        return Math.max(Math.max(MIN_ENERGY, 2 * Settings.PUMP_ENERGY.get()), energyUse() * ENERGY_TICKS);
+        long cost = Settings.PUMP_ENERGY.get();
+        return Math.max(Math.max(MIN_ENERGY, 2 * cost), Math.max(cost * blocks(), energyUse() * ENERGY_TICKS));
     }
 
     public double bucketsPerSecond() {

@@ -93,7 +93,7 @@ public final class Setting {
         return key.substring(0, key.indexOf('.'));
     }
 
-    /** From 1 to 4, or 0 if it counts for all tiers. */
+    /** From 1 to 5, or 0 if it counts for all tiers. */
     public int tier() {
         int start = key.indexOf('.') + 1;
         return key.startsWith(TIER, start) ? key.charAt(start + TIER.length()) - '0' : 0;

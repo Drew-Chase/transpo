@@ -25,6 +25,17 @@ final class HandlerItems extends SnapshotParticipant<Int2ObjectMap<HandlerItems.
     record Promise(ItemKey item, int in, int out) {
     }
 
+    /** Some pipes only show a handler without slots, so that others see where they connect. */
+    @Override
+    public boolean supportsInsertion() {
+        return handler.getSlots() > 0;
+    }
+
+    @Override
+    public boolean supportsExtraction() {
+        return handler.getSlots() > 0;
+    }
+
     @Override
     public long insert(ItemKey item, long maxAmount, Transaction transaction) {
         return insert(item, maxAmount, transaction, true);

@@ -54,7 +54,15 @@ public final class EnergyTransferKind implements TransferKind<Energy> {
 
     @Override
     public long amount(BusTier tier) {
-        return Settings.cableRate(tier);
+        long rate = Settings.cableRate(tier);
+        return rate == 0 ? UNLIMITED : rate;
+    }
+
+    /** What the cable moves in a second, because some mods bring their energy only every few ticks. */
+    @Override
+    public long buffer(BusTier tier) {
+        long amount = amount(tier);
+        return amount == UNLIMITED ? 1 << 22 : amount * TICKS_PER_SECOND;
     }
 
     @Override

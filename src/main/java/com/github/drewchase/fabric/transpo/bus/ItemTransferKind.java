@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEn
 import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
 import com.github.drewchase.fabric.transpo.storage.ItemKey;
+import com.github.drewchase.fabric.transpo.storage.Slots;
 import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 public final class ItemTransferKind implements TransferKind<ItemKey> {
     public static final ItemTransferKind INSTANCE = new ItemTransferKind();
+
+    private static final int STACK = 64;
 
     private ItemTransferKind() {
     }
@@ -34,7 +37,30 @@ public final class ItemTransferKind implements TransferKind<ItemKey> {
 
     @Override
     public long amount(BusTier tier) {
-        return Settings.itemAmount(tier);
+        long amount = Settings.itemAmount(tier);
+        return amount == 0 ? UNLIMITED : amount;
+    }
+
+    @Override
+    public long buffer(BusTier tier) {
+        long amount = amount(tier);
+        return amount == UNLIMITED ? 64 * STACK : Math.max(Slots.INPUTS * STACK, amount);
+    }
+
+    @Override
+    public long own() {
+        return STACK;
+    }
+
+    @Override
+    public long stackSize(ItemKey resource) {
+        return resource.toStack(1).getMaxStackSize();
+    }
+
+    /** All of it falls to the ground if the bus is broken. */
+    @Override
+    public long largestBuffer() {
+        return 1_024 * STACK;
     }
 
     @Override
@@ -72,7 +98,7 @@ public final class ItemTransferKind implements TransferKind<ItemKey> {
 
     @Override
     public void drop(ServerLevel level, BlockPos pos, ItemKey resource, long amount) {
-        int stackSize = resource.toStack(1).getMaxStackSize();
+        long stackSize = stackSize(resource);
         while (amount > 0) {
             int count = (int) Math.min(stackSize, amount);
             level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, resource.toStack(count)));

@@ -56,8 +56,8 @@ class HandlerLookup<S, H> extends WrappingLookup<S, H> {
 
     /** Forge only asks block entities, so the block must have one. */
     @Override
-    public void register(Block block, BiFunction<Level, BlockPos, @Nullable S> storage) {
-        sources.add(new Source<>(blockEntity -> blockEntity.getBlockState().is(block), (blockEntity, side) -> storage.apply(blockEntity.getLevel(), blockEntity.getBlockPos())));
+    public void register(Block block, BlockStorages.Place<S> storage) {
+        sources.add(new Source<>(blockEntity -> blockEntity.getBlockState().is(block), (blockEntity, side) -> storage.find(blockEntity.getLevel(), blockEntity.getBlockPos(), side)));
     }
 
     private void attach(AttachCapabilitiesEvent/*? if >=1.21.9 {*//*.BlockEntities*//*?} else {*/<BlockEntity>/*?}*/ event) {

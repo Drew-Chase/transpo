@@ -102,17 +102,17 @@ public class TransferBusMenu extends AbstractContainerMenu {
     private int connect(ServerLevel level, Direction side) {
         if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus)) return 0;
         BlockPos neighbor = pos.relative(side);
+        BusSystem system = BusSystem.get(level.getServer());
         if (!BusSystem.loaded(level, neighbor)) return 0;
         BlockState state = level.getBlockState(neighbor);
         Block block = state.getBlock();
         if (block instanceof TransferBusBlock other) return other.kind() == bus.kind() ? Connection.BUS.ordinal() : 0;
         if (block instanceof NetworkPort) return NetworkPort.modeOf(state, bus.kind().type()) != null ? Connection.CONTROLLER.ordinal() : 0;
         TransferKind<?> kind = bus.kind();
-        Direction face = side.getOpposite();
-        if (!kind.supports(level, neighbor, face, FaceMode.IGNORE)) return 0;
+        if (!system.allows(level, pos, side, kind, FaceMode.IGNORE)) return 0;
         int value = Connection.INVENTORY.ordinal();
-        if (kind.supports(level, neighbor, face, FaceMode.PULL)) value |= 1 << 3 + FaceMode.PULL.ordinal();
-        if (kind.supports(level, neighbor, face, FaceMode.PUSH)) value |= 1 << 3 + FaceMode.PUSH.ordinal();
+        if (system.allows(level, pos, side, kind, FaceMode.PULL)) value |= 1 << 3 + FaceMode.PULL.ordinal();
+        if (system.allows(level, pos, side, kind, FaceMode.PUSH)) value |= 1 << 3 + FaceMode.PUSH.ordinal();
         return value;
     }
 
@@ -128,7 +128,7 @@ public class TransferBusMenu extends AbstractContainerMenu {
         FaceMode mode = FaceMode.fromOrdinal(id % MODES);
         Direction side = Direction.from3DDataValue(id / MODES);
         if (!allows(side, mode)) return false;
-        BusSystem.get(level.getServer()).setMode(level, pos, side, mode);
+        BusSystem.get(level.getServer()).choose(level, pos, side, mode);
         return true;
     }
 

@@ -44,8 +44,8 @@ final class CapabilityLookup<S, H> extends WrappingLookup<S, H> {
     }
 
     @Override
-    public void register(Block block, BiFunction<Level, BlockPos, @Nullable S> storage) {
-        SOURCES.add(event -> event.registerBlock(capability, (level, pos, state, blockEntity, side) -> expose(() -> storage.apply(level, pos)), block));
+    public void register(Block block, BlockStorages.Place<S> storage) {
+        SOURCES.add(event -> event.registerBlock(capability, (level, pos, state, blockEntity, side) -> expose(() -> storage.find(level, pos, side)), block));
     }
 
     @Override

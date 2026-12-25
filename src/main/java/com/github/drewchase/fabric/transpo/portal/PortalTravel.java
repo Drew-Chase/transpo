@@ -202,10 +202,13 @@ public final class PortalTravel {
         BlockPos center = shape == null ? portal.controller().pos() : Vanilla.blockAt(shape.center());
         TICKET.load(level, new ChunkPos(center.getX() >> 4, center.getZ() >> 4), TICKET_RADIUS);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.getChunk((center.getX() >> 4) + x, (center.getZ() >> 4) + z);
+        // Whatever they waited for is over.
+        showWait(player, 0);
         player.stopRiding();
-        Arrival arrival = shape == null ? new Arrival(Vec3.atBottomCenterOf(center.above()), 0, null) : Arrival.find(shape, shape, level, List.of(player));
+        Arrival arrival = shape == null ? Arrival.beside(center, level, player) : Arrival.find(shape, shape, level, List.of(player));
         if (shape != null) visits.put(player.getUUID(), new Visit(portal, null, null, server.getTickCount()));
-        Travel.teleport(player, level, arrival.pos, Vec3.ZERO, arrival.yaw(player.getYRot()), player.getXRot());
+        Entity arrived = Travel.teleport(player, level, arrival.pos, Vec3.ZERO, arrival.yaw(player.getYRot()), player.getXRot());
+        if (arrived != null) arrived.fallDistance = 0;
         return true;
     }
 
@@ -366,6 +369,20 @@ public final class PortalTravel {
             float facing = Direction.fromAxisAndDirection(to.axis(), direction(chosen)).toYRot();
             if (from.axis() == Direction.Axis.Y) return new Arrival(pos, 0, facing);
             return new Arrival(pos, facing - Direction.fromAxisAndDirection(from.axis(), direction(side)).toYRot(), null);
+        }
+
+        /** At a controller without a finished portal: on top of it or beside it, where there is room and rather a floor. */
+        private static Arrival beside(BlockPos controller, ServerLevel level, Entity traveler) {
+            List<BlockPos> places = new ArrayList<>(List.of(controller.above()));
+            for (int down = 0; down <= 1; down++) for (Direction direction : Direction.Plane.HORIZONTAL) places.add(controller.relative(direction).below(down));
+            Vec3 found = null;
+            for (BlockPos place : places) {
+                Vec3 pos = Vec3.atBottomCenterOf(place);
+                if (!fits(level, pos, traveler.getBbWidth(), traveler.getBbHeight())) continue;
+                if (hasFloor(level, pos, traveler.getBbWidth())) return new Arrival(pos, 0, null);
+                if (found == null) found = pos;
+            }
+            return new Arrival(found == null ? Vec3.atBottomCenterOf(controller.above()) : found, 0, null);
         }
 
         /** Which way along the axis the travelers were going. Players move on their own client, so the way they look counts. */

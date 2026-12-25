@@ -34,7 +34,13 @@ public final class BlockStorages {
         <B extends BlockEntity> void register(BlockEntityType<B> type, BiFunction<B, @Nullable Direction, @Nullable S> storage);
 
         /** For blocks without a block entity. */
-        void register(Block block, BiFunction<Level, BlockPos, @Nullable S> storage);
+        void register(Block block, Place<S> storage);
+    }
+
+    /** What a block shows on a side. */
+    @FunctionalInterface
+    public interface Place<S> {
+        @Nullable S find(Level level, BlockPos pos, @Nullable Direction side);
     }
 
     @FunctionalInterface

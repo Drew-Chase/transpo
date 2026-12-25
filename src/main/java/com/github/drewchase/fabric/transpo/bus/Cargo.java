@@ -20,6 +20,8 @@ public final class Cargo<R> {
     @Nullable Face target;
     long amount;
     long due;
+    /** Not saved, so what was on its way when the world was closed counts as sent long ago. */
+    long sent;
     int retries;
     boolean queued;
 
@@ -33,6 +35,11 @@ public final class Cargo<R> {
 
     Face source(BlockEntity bus) {
         return Face.ofBus(bus.getLevel().dimension(), bus.getBlockPos(), side);
+    }
+
+    /** The side of the bus it came in through. */
+    public Direction side() {
+        return side;
     }
 
     public boolean moving() {

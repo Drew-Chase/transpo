@@ -17,6 +17,11 @@ public final class Transaction implements AutoCloseable {
         return new Transaction(net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter());
     }
 
+    /** For questions that may come up while another mod has a transaction open. */
+    public static Transaction openAnywhere() {
+        return new Transaction(net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openNested(net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.getCurrentUnsafe()));
+    }
+
     public static boolean isOpen() {
         return net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.isOpen();
     }

@@ -80,6 +80,17 @@ final class ResourceStorages {
     }
 
     private record Wrapped<K, T extends Resource>(ResourceHandler<T> handler, Conversion<K, T> conversion) implements Storage<K> {
+        /^* Some pipes only show a handler without slots, so that others see where they connect. ^/
+        @Override
+        public boolean supportsInsertion() {
+            return handler.size() > 0;
+        }
+
+        @Override
+        public boolean supportsExtraction() {
+            return handler.size() > 0;
+        }
+
         /^* Fills up existing stacks first, as a hopper does. ^/
         @Override
         public long insert(K key, long maxAmount, Transaction transaction) {
@@ -169,104 +180,167 @@ final class ResourceStorages {
         }
     }
 
-    /^* For storages that only take items, such as the void generator. They look like one slot that is always empty. ^/
-    record ExposedItems(Supplier<? extends @Nullable Storage<ItemKey>> source) implements ResourceHandler<ItemResource>, Exposed<Storage<ItemKey>> {
-        @Override
-        public int size() {
+    /^*
+     * One of our storages. The first slots are always empty and take everything. If it has {@link Slots}, more follow with what can
+     * be taken out. Others only see and move whole units.
+     ^/
+    private interface ExposedSlots<K, T extends Resource> extends ResourceHandler<T>, Exposed<Storage<K>> {
+        Conversion<K, T> conversion();
+
+        T empty();
+
+        /^* How many slots take something. ^/
+        default int inputs() {
             return 1;
         }
 
+        private Slots.@Nullable Part<K> part(int slot) {
+            if (slot < inputs() || !(storage() instanceof Slots<K> slots)) return null;
+            List<Slots.Part<K>> parts = slots.parts();
+            // A part that was emptied keeps its slot for a while.
+            return slot - inputs() < parts.size() && parts.get(slot - inputs()).amount() > 0 ? parts.get(slot - inputs()) : null;
+        }
+
         @Override
-        public ItemResource getResource(int slot) {
+        default int size() {
+            return storage() instanceof Slots<K> slots ? inputs() + slots.parts().size() : inputs();
+        }
+
+        @Override
+        default T getResource(int slot) {
+            Slots.Part<K> part = part(slot);
+            return part == null || part.amount() < conversion().unit() ? empty() : conversion().resource(part.resource());
+        }
+
+        @Override
+        default long getAmountAsLong(int slot) {
+            Slots.Part<K> part = part(slot);
+            return part == null ? 0 : part.amount() / conversion().unit();
+        }
+
+        @Override
+        default long getCapacityAsLong(int slot, T resource) {
+            return storage() instanceof Slots<K> slots ? slots.capacity() / conversion().unit() : 0;
+        }
+
+        @Override
+        default boolean isValid(int slot, T resource) {
+            return slot < inputs();
+        }
+
+        @Override
+        default int insert(int slot, T resource, int amount, TransactionContext transaction) {
+            return slot < 0 || slot >= inputs() ? 0 : move(resource, amount, transaction, true);
+        }
+
+        @Override
+        default int extract(int slot, T resource, int amount, TransactionContext transaction) {
+            Slots.Part<K> part = part(slot);
+            if (part == null || resource.isEmpty() || amount <= 0 || !part.resource().equals(conversion().key(resource))) return 0;
+            if (conversion().unit() == 1 && storage() instanceof Slots<K> slots) {
+                try (Transaction inner = Transaction.openIn(transaction)) {
+                    long taken = slots.extractPart(slot - inputs(), amount, inner);
+                    inner.commit();
+                    return whole(taken);
+                }
+            }
+            return move(resource, whole(Math.min(amount, part.amount() / conversion().unit())), transaction, false);
+        }
+
+        /^* All at once, whatever slots it is in. ^/
+        @Override
+        default int insert(T resource, int amount, TransactionContext transaction) {
+            return move(resource, amount, transaction, true);
+        }
+
+        @Override
+        default int extract(T resource, int amount, TransactionContext transaction) {
+            return move(resource, amount, transaction, false);
+        }
+
+        /^* Tries it out first, so nothing smaller than a unit is moved. ^/
+        default int move(T resource, int amount, TransactionContext transaction, boolean in) {
+            Storage<K> storage = storage();
+            if (storage == null || resource.isEmpty() || amount <= 0) return 0;
+            K key = conversion().key(resource);
+            if (conversion().unit() == 1) return attempt(storage, key, amount, transaction, in, true);
+            int possible = attempt(storage, key, amount, transaction, in, false);
+            return possible <= 0 ? 0 : attempt(storage, key, possible, transaction, in, true);
+        }
+
+        private int attempt(Storage<K> storage, K key, int amount, TransactionContext outer, boolean in, boolean commit) {
+            try (Transaction transaction = Transaction.openIn(outer)) {
+                long wanted = amount * conversion().unit();
+                long moved = in ? storage.insert(key, wanted, transaction) : storage.extract(key, wanted, transaction);
+                if (commit) transaction.commit();
+                return whole(moved / conversion().unit());
+            }
+        }
+    }
+
+    record ExposedItems(Supplier<? extends @Nullable Storage<ItemKey>> source) implements ExposedSlots<ItemKey, ItemResource> {
+        @Override
+        public Conversion<ItemKey, ItemResource> conversion() {
+            return Items.INSTANCE;
+        }
+
+        @Override
+        public ItemResource empty() {
             return ItemResource.EMPTY;
         }
 
         @Override
-        public long getAmountAsLong(int slot) {
-            return 0;
+        public int inputs() {
+            return Slots.INPUTS;
+        }
+
+        @Override
+        public int insert(int slot, ItemResource resource, int amount, TransactionContext transaction) {
+            return ExposedSlots.super.insert(slot, resource, resource.isEmpty() ? 0 : Math.min(amount, resource.getMaxStackSize()), transaction);
         }
 
         @Override
         public long getCapacityAsLong(int slot, ItemResource resource) {
             return resource.isEmpty() ? 64 : resource.getMaxStackSize();
         }
-
-        @Override
-        public boolean isValid(int slot, ItemResource resource) {
-            return true;
-        }
-
-        @Override
-        public int insert(int slot, ItemResource resource, int amount, TransactionContext transaction) {
-            Storage<ItemKey> storage = storage();
-            return storage == null || resource.isEmpty() || amount <= 0 ? 0 : (int) storage.insert(Items.INSTANCE.key(resource), amount, Transaction.of(transaction));
-        }
-
-        @Override
-        public int extract(int slot, ItemResource resource, int amount, TransactionContext transaction) {
-            return 0;
-        }
     }
 
-    /^* One of our tanks. Others only see and move whole thousandths of a bucket. ^/
-    record ExposedFluids(Supplier<? extends @Nullable Storage<FluidKey>> source) implements ResourceHandler<FluidResource>, Exposed<Storage<FluidKey>> {
-        private @Nullable FluidStorage tank() {
-            return (FluidStorage) storage();
+    record ExposedFluids(Supplier<? extends @Nullable Storage<FluidKey>> source) implements ExposedSlots<FluidKey, FluidResource> {
+        @Override
+        public Conversion<FluidKey, FluidResource> conversion() {
+            return Fluids.INSTANCE;
         }
 
         @Override
-        public int size() {
-            return 1;
+        public FluidResource empty() {
+            return FluidResource.EMPTY;
+        }
+
+        private @Nullable FluidStorage tank() {
+            return storage() instanceof FluidStorage tank ? tank : null;
         }
 
         @Override
         public FluidResource getResource(int index) {
             FluidStorage tank = tank();
-            return tank == null || tank.getAmount() < FluidUnits.UNIT ? FluidResource.EMPTY : Fluids.INSTANCE.resource(tank.getResource());
+            return tank == null ? ExposedSlots.super.getResource(index) : tank.getAmount() < FluidUnits.UNIT ? FluidResource.EMPTY : Fluids.INSTANCE.resource(tank.getResource());
         }
 
         @Override
         public long getAmountAsLong(int index) {
             FluidStorage tank = tank();
-            return tank == null || tank.isEmpty() ? 0 : tank.getAmount() / FluidUnits.UNIT;
+            return tank == null ? ExposedSlots.super.getAmountAsLong(index) : tank.isEmpty() ? 0 : tank.getAmount() / FluidUnits.UNIT;
         }
 
         @Override
         public long getCapacityAsLong(int index, FluidResource resource) {
             FluidStorage tank = tank();
-            return tank == null ? 0 : tank.getCapacity() / FluidUnits.UNIT;
-        }
-
-        @Override
-        public boolean isValid(int index, FluidResource resource) {
-            return true;
-        }
-
-        @Override
-        public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
-            return move(resource, amount, transaction, true);
+            return tank == null ? ExposedSlots.super.getCapacityAsLong(index, resource) : tank.getCapacity() / FluidUnits.UNIT;
         }
 
         @Override
         public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
-            return move(resource, amount, transaction, false);
-        }
-
-        private int move(FluidResource resource, int amount, TransactionContext transaction, boolean in) {
-            FluidStorage tank = tank();
-            if (tank == null || resource.isEmpty() || amount <= 0) return 0;
-            FluidKey fluid = Fluids.INSTANCE.key(resource);
-            int possible = attempt(tank, fluid, amount, transaction, in, false);
-            return possible <= 0 ? 0 : attempt(tank, fluid, possible, transaction, in, true);
-        }
-
-        private static int attempt(FluidStorage tank, FluidKey fluid, int amount, TransactionContext outer, boolean in, boolean commit) {
-            try (Transaction transaction = Transaction.openIn(outer)) {
-                long wanted = amount * FluidUnits.UNIT;
-                long moved = in ? tank.insert(fluid, wanted, transaction) : tank.extract(fluid, wanted, transaction);
-                if (commit) transaction.commit();
-                return FluidUnits.units(moved);
-            }
+            return tank() == null ? ExposedSlots.super.extract(index, resource, amount, transaction) : move(resource, amount, transaction, false);
         }
     }
 

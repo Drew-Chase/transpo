@@ -68,10 +68,10 @@ final class NetworkCommands {
                         .then(Commands.literal("add").then(network().then(player()
                                 .executes(context -> with(context, (talk, network) -> find(talk, network, context.getArgument("player", String.class), NetworkCommands::addMember))))))
                         .then(Commands.literal("remove").then(network().then(Commands.argument("member", CommandTools.word())
-                                .suggests((context, builder) -> {
-                                    List<Network> found = find(context.getSource().getServer(), context.getArgument("network", String.class), network -> true);
+                                .suggests(CommandTools.suggestions((server, context, builder) -> {
+                                    List<Network> found = find(server, context.getArgument("network", String.class), network -> true);
                                     return Talk.suggest(found.size() == 1 ? found.get(0).getMembers().values() : List.of(), builder);
-                                })
+                                }))
                                 .executes(context -> with(context, (talk, network) -> removeMember(talk, network, context.getArgument("member", String.class))))))))
                 .then(Commands.literal("delete").then(network()
                         .executes(context -> with(context, NetworkCommands::askDelete))
@@ -82,13 +82,13 @@ final class NetworkCommands {
         command.executes(context -> list(context, type, null, 1))
                 .then(Commands.argument("page", CommandTools.page()).executes(context -> list(context, type, null, context.getArgument("page", Integer.class))))
                 .then(Commands.literal("owner").then(Commands.argument("owner", CommandTools.word())
-                        .suggests((context, builder) -> Talk.suggest(TranspoNetworks.get(context.getSource().getServer()).all().stream().map(Network::getOwnerName).distinct().toList(), builder))
+                        .suggests(CommandTools.suggestions((server, context, builder) -> Talk.suggest(TranspoNetworks.get(server).all().stream().map(Network::getOwnerName).distinct().toList(), builder)))
                         .executes(context -> list(context, type, context.getArgument("owner", String.class), 1))
                         .then(Commands.argument("page", CommandTools.page()).executes(context -> list(context, type, context.getArgument("owner", String.class), context.getArgument("page", Integer.class))))));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> player() {
-        return Commands.argument("player", CommandTools.word()).suggests((context, builder) -> Talk.suggest(List.of(context.getSource().getServer().getPlayerNames()), builder));
+        return Commands.argument("player", CommandTools.word()).suggests(CommandTools.suggestions((server, context, builder) -> Talk.suggest(List.of(server.getPlayerNames()), builder)));
     }
 
     static RequiredArgumentBuilder<CommandSourceStack, String> network() {
@@ -96,11 +96,11 @@ final class NetworkCommands {
     }
 
     static RequiredArgumentBuilder<CommandSourceStack, String> network(Predicate<Network> filter) {
-        return Commands.argument("network", CommandTools.quoted()).suggests((context, builder) -> {
-            Collection<Network> all = TranspoNetworks.get(context.getSource().getServer()).all();
+        return Commands.argument("network", CommandTools.quoted()).suggests(CommandTools.suggestions((server, context, builder) -> {
+            Collection<Network> all = TranspoNetworks.get(server).all();
             Map<String, Integer> uses = uses(all);
             return Talk.suggest(all.stream().filter(filter).map(network -> name(network, uses)).toList(), builder);
-        });
+        }));
     }
 
     private static Map<String, Integer> uses(Collection<Network> networks) {

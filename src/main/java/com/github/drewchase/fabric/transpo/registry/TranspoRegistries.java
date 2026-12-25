@@ -32,6 +32,7 @@ import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
+import com.github.drewchase.fabric.transpo.bus.Hatch;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
@@ -93,16 +94,16 @@ public final class TranspoRegistries {
     public static final Item UNIVERSAL_CONTROLLER_ITEM = create(BuiltInRegistries.ITEM, "universal_controller", id -> new NetworkControllerItem(UNIVERSAL_CONTROLLER, ModProperties.blockItem(id)));
     public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = Registrar.blockEntity("item_network_controller", NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER);
     public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", Menus.withData((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
-    public static final List<Block> NETWORK_BATTERIES = Arrays.stream(BusTier.values()).map(tier -> registerBlock("network_battery_tier_" + tier.level(), id -> new NetworkBatteryBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final List<Block> NETWORK_BATTERIES = BusTier.OF_MACHINES.stream().map(tier -> registerBlock("network_battery_tier_" + tier.level(), id -> new NetworkBatteryBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<NetworkBatteryBlockEntity> NETWORK_BATTERY_BLOCK_ENTITY = Registrar.blockEntity("network_battery", NetworkBatteryBlockEntity::new, NETWORK_BATTERIES.toArray(Block[]::new));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> ENERGY_CABLES = Arrays.stream(BusTier.values()).map(tier -> registerBus("energy_cable_tier_" + tier.level(), EnergyTransferKind.INSTANCE, tier)).toList();
     public static final BlockEntityType<TransferBusBlockEntity> TRANSFER_BUS_BLOCK_ENTITY = Registrar.blockEntity("transfer_bus", TransferBusBlockEntity::new, Stream.of(ITEM_TRANSFER_BUSES, FLUID_TRANSFER_BUSES, ENERGY_CABLES).flatMap(List::stream).toArray(Block[]::new));
     public static final MenuType<TransferBusMenu> TRANSFER_BUS_MENU = register(BuiltInRegistries.MENU, "transfer_bus", Menus.withData((syncId, inventory, buffer) -> new TransferBusMenu(syncId, buffer.readBlockPos())));
-    public static final List<Block> TANKS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), id -> new TankBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos/*? if >=26.3 {*//*, box*//*?}*/) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
+    public static final List<Block> TANKS = BusTier.OF_MACHINES.stream().map(tier -> registerBlock("fluid_tank_tier_" + tier.level(), id -> new TankBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.GLASS).noOcclusion().isViewBlocking((state, level, pos/*? if >=26.3 {*//*, box*//*?}*/) -> false).isSuffocating((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false), tier))).toList();
     public static final BlockEntityType<TankBlockEntity> TANK_BLOCK_ENTITY = Registrar.blockEntity("fluid_tank", TankBlockEntity::new, TANKS.toArray(Block[]::new));
-    public static final List<Block> PUMPS = Arrays.stream(BusTier.values()).map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), id -> new PumpBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final List<Block> PUMPS = BusTier.OF_MACHINES.stream().map(tier -> registerBlock("fluid_pump_tier_" + tier.level(), id -> new PumpBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<PumpBlockEntity> PUMP_BLOCK_ENTITY = Registrar.blockEntity("fluid_pump", PumpBlockEntity::new, PUMPS.toArray(Block[]::new));
     public static final MenuType<PumpMenu> PUMP_MENU = register(BuiltInRegistries.MENU, "fluid_pump", Menus.withData((syncId, inventory, buffer) -> new PumpMenu(syncId, inventory.player.level(), buffer.readBlockPos())));
     public static final Block VOID_GENERATOR = registerBlock("void_generator", id -> new VoidGeneratorBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
@@ -182,6 +183,9 @@ public final class TranspoRegistries {
         BlockStorages.ENERGY.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::energy);
         BlockStorages.ENERGY.register(ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY, (module, side) -> module.energy());
         BlockStorages.ITEMS.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::items);
+        for (Block bus : ITEM_TRANSFER_BUSES) BlockStorages.ITEMS.register(bus, (level, pos, side) -> Hatch.find(ItemTransferKind.INSTANCE, level, pos, side));
+        for (Block bus : FLUID_TRANSFER_BUSES) BlockStorages.FLUIDS.register(bus, (level, pos, side) -> Hatch.find(FluidTransferKind.INSTANCE, level, pos, side));
+        for (Block cable : ENERGY_CABLES) BlockStorages.ENERGY.register(cable, Hatch::energy);
     }
 
     /** Portals stand up to creepers, since a trip should not end in a hole. */

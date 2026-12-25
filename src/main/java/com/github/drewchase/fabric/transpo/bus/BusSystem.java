@@ -14,6 +14,9 @@ import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
+import com.github.drewchase.fabric.transpo.storage.BlockStorages;
+import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
@@ -33,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
@@ -44,10 +48,12 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.LongStream;
 
@@ -72,8 +78,11 @@ public final class BusSystem {
     private Iterator<Port> controllerAudit = Collections.emptyIterator();
     private Iterator<GlobalPos> batteryAudit = Collections.emptyIterator();
     private boolean converting;
+    /** Sides of buses next to blocks of other mods, to look at after the tick in which something changed there. */
+    private final Set<Face> changed = new LinkedHashSet<>();
     private final long[] nanos = new long[MEASURED_TICKS];
     private int measured;
+    private long asked = Long.MIN_VALUE;
 
     private BusSystem(MinecraftServer server) {
         this.server = server;
@@ -223,13 +232,188 @@ public final class BusSystem {
     private void removeSources(ServerLevel level, BusGraph graph, long pos) {
         int node = graph.node(pos);
         for (Direction direction : DIRECTIONS) {
-            if (BusGraph.mode(node, direction) == FaceMode.PULL) removeSource(BusGraph.type(node), Face.ofBus(level.dimension(), BlockPos.of(pos), direction));
+            Face face = Face.ofBus(level.dimension(), BlockPos.of(pos), direction);
+            if (BusGraph.mode(node, direction) == FaceMode.PULL) removeSource(BusGraph.type(node), face);
+            // A pipe that only asked has a route as well.
+            else router.remove(face);
         }
     }
 
     private void removeSource(TransferType type, Face source) {
         engines.get(type).remove(source);
         router.remove(source);
+    }
+
+    /** A pipe of another mod looked at what it can take from some buffer. */
+    void asked(Buffer<?> buffer, long now) {
+        buffer.ask(now);
+        asked = now;
+    }
+
+    /** Whether any pipe did so lately. Without one, no line has to look for them, which saves a lookup for every transfer. */
+    boolean hasAskers(long now) {
+        return asked != Long.MIN_VALUE && now - asked <= Buffer.ASKED_TICKS;
+    }
+
+    static long now(ServerLevel level) {
+        return level.getServer().overworld().getGameTime();
+    }
+
+    /** Looks at a side of a bus again at the end of the tick, when no other mod is in the middle of something. */
+    public static void recheck(ServerLevel level, BlockPos pos, Direction side) {
+        if (instance != null && instance.server == level.getServer()) instance.changed.add(Face.ofBus(level.dimension(), pos.immutable(), side));
+    }
+
+    static void bufferChanged(TransferBusBlockEntity bus, Direction side) {
+        if (!(bus.getLevel() instanceof ServerLevel level) || instance == null || instance.server != level.getServer() || !bus.isFilled(side)) return;
+        FaceMode mode = instance.mode(level, bus.getBlockPos(), side);
+        if (mode == FaceMode.PULL) instance.engine(bus).arrived(Face.ofBus(level.dimension(), bus.getBlockPos(), side));
+        else if (mode == FaceMode.IGNORE) recheck(level, bus.getBlockPos(), side);
+    }
+
+    private void recheckSides() {
+        if (changed.isEmpty()) return;
+        List<Face> faces = List.copyOf(changed);
+        changed.clear();
+        for (Face face : faces) recheck(face);
+    }
+
+    /**
+     * Follows what happens next to a side: it starts to receive once a pipe of another mod brings something, and forgets that when the
+     * pipe is gone and the line took what came last.
+     */
+    private void recheck(Face face) {
+        ServerLevel level = server.getLevel(face.dimension());
+        BlockPos pos = face.bus();
+        Direction side = face.side().getOpposite();
+        if (level == null || !loaded(level, pos) || !(level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus)) return;
+        BlockState neighbor = level.getBlockState(face.pos());
+        boolean gone = isNothing(neighbor);
+        if (!gone && bus.isReplaced(side, neighbor.getBlock())) {
+            bus.leave(side);
+            // If it is a pipe as well, it asks again.
+            BlockStorages.changed(level, pos);
+        }
+        if (gone) {
+            boolean wasClosed = bus.isClosed(side);
+            bus.forget(side);
+            if (wasClosed) BlockStorages.changed(level, pos);
+        }
+        FaceMode mode = mode(level, pos, side);
+        if (bus.isReceiving(side) && !bus.isTouched(side)) {
+            // The pipe is gone, whatever stands there now.
+            if (mode == FaceMode.PULL && (bus.isFilled(side) || bus.holds(side))) {
+                changed.add(face);
+            } else {
+                bus.setReceiving(side, false);
+                if (mode == FaceMode.PULL) setMode(level, pos, side, FaceMode.IGNORE);
+            }
+        } else if (bus.isFilled(side)) {
+            if (mode == FaceMode.IGNORE && !bus.isClosed(side)) {
+                bus.setReceiving(side, true);
+                setMode(level, pos, side, FaceMode.PULL);
+                // The pipe can be gone again already.
+                if (gone) changed.add(face);
+            } else if (mode == FaceMode.PUSH && !gone) {
+                empty(bus.kind(), level, bus, face);
+            }
+        }
+        TransferBusBlock.refresh(level, pos, side);
+    }
+
+    /** Looks after sides where something still waits, though nothing beside them changes. */
+    private void audit(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus)) return;
+        long now = now(level);
+        for (Direction side : DIRECTIONS) {
+            if (isGone(level, bus, side) || bus.isReceiving(side) && !bus.isTouched(side) || bus.isFilled(side) && !isAsked(bus.kind(), bus, side, now)) changed.add(Face.ofBus(level.dimension(), pos, side));
+        }
+    }
+
+    /** Whether a pipe asked this side once, but is not there anymore. */
+    private static boolean isGone(ServerLevel level, TransferBusBlockEntity bus, Direction side) {
+        if (!bus.isTouched(side)) return false;
+        BlockState neighbor = level.getBlockState(bus.getBlockPos().relative(side));
+        return isNothing(neighbor) || bus.isReplaced(side, neighbor.getBlock());
+    }
+
+    private static <R> boolean isAsked(TransferKind<R> kind, TransferBusBlockEntity bus, Direction side, long now) {
+        return bus.buffer(kind, side).isAsked(now);
+    }
+
+    /** What waited for a pipe goes into the block that stands there now, if that takes it. */
+    private static <R> void empty(TransferKind<R> kind, ServerLevel level, TransferBusBlockEntity bus, Face face) {
+        Storage<R> storage = kind.endpoint(level, face.pos(), face.side()).source().get();
+        if (storage == null || !storage.supportsInsertion()) return;
+        Buffer<R> buffer = bus.buffer(kind, face.side().getOpposite());
+        for (R resource : buffer.resources()) Moves.move(buffer, storage, resource, buffer.amount(resource), rest -> buffer.load(resource, rest));
+    }
+
+    /** Whether a side can be set to a mode: its block has a storage for that, or is a pipe of another mod that comes to the bus itself. */
+    public boolean allows(ServerLevel level, BlockPos pos, Direction side, TransferKind<?> kind, FaceMode mode) {
+        BlockPos neighbor = pos.relative(side);
+        return kind.supports(level, neighbor, side.getOpposite(), mode) || isPipe(level, pos, side);
+    }
+
+    boolean allows(ServerLevel level, Face face, TransferKind<?> kind, FaceMode mode) {
+        return allows(level, face.bus(), face.side().getOpposite(), kind, mode);
+    }
+
+    /** A waterlogged pipe leaves water behind. */
+    public static boolean isNothing(BlockState state) {
+        return state.isAir() || state.getBlock() instanceof LiquidBlock;
+    }
+
+    /** Whether a block of another mod asked this side for a storage. */
+    public static boolean isPipe(ServerLevel level, BlockPos pos, Direction side) {
+        BlockState neighbor = level.getBlockState(pos.relative(side));
+        return !isNothing(neighbor) && !(neighbor.getBlock() instanceof TransferBusBlock) && !(neighbor.getBlock() instanceof NetworkPort)
+                && level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus && bus.isTouched(side);
+    }
+
+    /** How much a pipe of another mod may bring. */
+    <R> long wanted(ServerLevel level, Face face, TransferKind<R> kind, Buffer<R> buffer, R resource, long amount) {
+        BlockPos pos = face.bus();
+        int node = graph(level).node(pos.asLong());
+        long now = now(level);
+        if (converting || amount <= 0 || node == 0 || BusGraph.type(node) != kind.type() || buffer.isClosed(now)) return 0;
+        if ((BusGraph.mode(node, face.side().getOpposite()) == FaceMode.IGNORE || buffer.isReceiving()) && !isOpen(level, face, buffer, now)) return 0;
+        @SuppressWarnings("unchecked") TransferEngine<R> engine = (TransferEngine<R>) engines.get(kind.type());
+        return engine.wanted(face, buffer, resource, amount);
+    }
+
+    /**
+     * Whether a side that no player set takes something. Only on a public line, so strangers cannot use it to get in, and only from a
+     * block beside it, because nobody would see where the rest is that a side with nothing there still holds.
+     */
+    private boolean isOpen(ServerLevel level, Face face, Buffer<?> buffer, long now) {
+        if (buffer.isOpen(now)) return true;
+        boolean open = loaded(level, face.pos()) && !isNothing(level.getBlockState(face.pos())) && isPublic(level, face.bus());
+        if (open) buffer.open(now);
+        else buffer.close(now);
+        return open;
+    }
+
+    /** A line can touch several networks. A private one is enough to keep strangers out. */
+    private boolean isPublic(ServerLevel level, BlockPos pos) {
+        Network network = attached(level, pos, other -> !other.isPublic());
+        if (network != null) return network.isPublic();
+        Access access = access(level, pos);
+        return access == null || access.isPublic();
+    }
+
+    /** Sets a side as a player wants it. Off then also means that pipes of other mods no longer connect. */
+    public void choose(ServerLevel level, BlockPos pos, Direction direction, FaceMode mode) {
+        setMode(level, pos, direction, mode);
+        if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock)) return;
+        boolean off = mode == FaceMode.IGNORE;
+        TransferBusBlockEntity bus = off || level.getBlockEntity(pos) instanceof TransferBusBlockEntity ? TransferBusBlockEntity.at(level, pos) : null;
+        if (bus == null) return;
+        bus.setReceiving(direction, false);
+        if (bus.isClosed(direction) == off) return;
+        bus.setClosed(direction, off);
+        BlockStorages.changed(level, pos);
+        TransferBusBlock.announce(level, pos);
     }
 
     public FaceMode mode(ServerLevel level, BlockPos pos, Direction direction) {
@@ -285,6 +469,11 @@ public final class BusSystem {
     }
 
     public @Nullable Network attachedNetwork(ServerLevel level, BlockPos pos, @Nullable Player excluding) {
+        return attached(level, pos, network -> excluding != null && !network.canLink(excluding));
+    }
+
+    /** A network the line touches, one that matches if there is any. */
+    private @Nullable Network attached(ServerLevel level, BlockPos pos, Predicate<Network> preferred) {
         BusGraph graph = graph(level);
         BusGraph.Line line = graph.lineAt(pos.asLong());
         if (line == null) return null;
@@ -294,7 +483,7 @@ public final class BusSystem {
             for (UUID id : touchedNetworks(level.dimension(), BlockPos.of(end), BusGraph.type(graph.node(end)))) {
                 Network network = networks.network(id);
                 if (network == null) continue;
-                if (excluding != null && !network.canLink(excluding)) return network;
+                if (preferred.test(network)) return network;
                 if (first == null) first = network;
             }
         }
@@ -394,8 +583,11 @@ public final class BusSystem {
                 if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock old) || old.tier().ordinal() != BusGraph.tier(node)) continue;
                 TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : null;
                 if (!level.setBlock(pos, block.withPropertiesOf(level.getBlockState(pos)), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) continue;
-                // Since 1.21.5 Minecraft replaces the block entity together with the block.
-                if (bus != null && level.getBlockEntity(pos) instanceof TransferBusBlockEntity replacement && replacement != bus) replacement.takeOver(bus);
+                // Since 1.21.5 Minecraft replaces the block entity together with the block, or only removes it if the bus has no open end.
+                if (bus != null) {
+                    TransferBusBlockEntity replacement = TransferBusBlockEntity.at(level, pos);
+                    if (replacement != bus) replacement.takeOver(bus);
+                }
                 graph.setTier(pos.asLong(), block.tier());
                 for (Direction direction : DIRECTIONS) {
                     if (BusGraph.mode(node, direction) == FaceMode.PULL) engines.get(BusGraph.type(node)).add(Face.ofBus(level.dimension(), pos, direction), block.tier());
@@ -461,6 +653,7 @@ public final class BusSystem {
     }
 
     private void work() {
+        recheckSides();
         long now = server.overworld().getGameTime();
         long deadline = System.nanoTime() + Settings.TICK_BUDGET.get() * 1_000_000;
         int waiting = engines.size();
@@ -564,7 +757,12 @@ public final class BusSystem {
                 next = 0;
             }
             for (int end = Math.min(positions.length, next + AUDITS_PER_TICK); next < end; next++) {
-                if (system.graph(level).node(positions[next]) != 0) system.verify(level, BlockPos.of(positions[next]));
+                if (system.graph(level).node(positions[next]) != 0) {
+                    BlockPos pos = BlockPos.of(positions[next]);
+                    if (!system.verify(level, pos) || !loaded(level, pos)) continue;
+                    TransferBusBlock.meet(level, pos, level.getBlockState(pos));
+                    system.audit(level, pos);
+                }
             }
         }
     }

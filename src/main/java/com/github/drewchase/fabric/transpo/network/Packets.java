@@ -50,6 +50,11 @@ public final class Packets {
         PacketTransport.toServer(TO_SERVER.write(packet));
     }
 
+    /** Whether the server this client is connected to has Transpo. Only for the client. */
+    public static boolean serverListens() {
+        return PacketTransport.serverListens();
+    }
+
     /** Called by the transport on the server thread. */
     public static void received(byte[] data, ServerPlayer player) {
         try {

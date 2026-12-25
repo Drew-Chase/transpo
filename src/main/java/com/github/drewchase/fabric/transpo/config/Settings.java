@@ -32,14 +32,15 @@ public final class Settings {
     public static final Setting PORTAL_PLAYERS = toggle("features.portal_players");
     public static final Setting PORTAL_ENTITIES = toggle("features.portal_entities");
 
-    private static final Setting[] ITEM_AMOUNT = tiers("item_buses", "amount", 1, 65_536, 1, 8, 64, 4_096);
-    private static final Setting[] ITEM_INTERVAL = tiers("item_buses", "interval", 1, 1_200, 8, 8, 4, 1);
-    private static final Setting[] ITEM_HOLD = tiers("item_buses", "hold", 0, 1_200, 20, 10, 5, 1);
+    /** 0 is no limit, here and for fluids and energy. */
+    private static final Setting[] ITEM_AMOUNT = tiers("item_buses", "amount", 0, 65_536, 1, 8, 64, 4_096, 0);
+    private static final Setting[] ITEM_INTERVAL = tiers("item_buses", "interval", 1, 1_200, 8, 8, 4, 1, 1);
+    private static final Setting[] ITEM_HOLD = tiers("item_buses", "hold", 0, 1_200, 20, 10, 5, 1, 0);
     /** In millibuckets, 1000 per bucket. */
-    private static final Setting[] FLUID_AMOUNT = tiers("fluid_buses", "amount", 1, BILLION, 1_000, 8_000, 64_000, 4_096_000);
-    private static final Setting[] FLUID_INTERVAL = tiers("fluid_buses", "interval", 1, 1_200, 8, 8, 4, 1);
-    private static final Setting[] FLUID_HOLD = tiers("fluid_buses", "hold", 0, 1_200, 20, 10, 5, 1);
-    private static final Setting[] CABLE_RATE = tiers("energy_cables", "rate", 1, BILLION, 256, 2_048, 16_384, 131_072);
+    private static final Setting[] FLUID_AMOUNT = tiers("fluid_buses", "amount", 0, BILLION, 1_000, 8_000, 64_000, 4_096_000, 0);
+    private static final Setting[] FLUID_INTERVAL = tiers("fluid_buses", "interval", 1, 1_200, 8, 8, 4, 1, 1);
+    private static final Setting[] FLUID_HOLD = tiers("fluid_buses", "hold", 0, 1_200, 20, 10, 5, 1, 0);
+    private static final Setting[] CABLE_RATE = tiers("energy_cables", "rate", 0, BILLION, 256, 2_048, 16_384, 131_072, 0);
 
     /** In buckets. */
     private static final Setting[] TANK_CAPACITY = tiers("tanks", "capacity", 1, BILLION, 32, 512, 8_192, 1_048_576);
@@ -184,7 +185,7 @@ public final class Settings {
         return groups;
     }
 
-    /** Goes up with every change, for what is too expensive to work out again each time. */
+    /** Goes up with every change but those of local settings, for what is too expensive to work out again each time. */
     public static int revision() {
         return revision;
     }
@@ -194,25 +195,29 @@ public final class Settings {
         values.forEach((setting, value) -> {
             long allowed = setting.clamp(value);
             setting.setOwn(allowed);
-            if (!remote || setting.isLocal()) setting.setActive(allowed);
+            if (!remote || setting.isLocal()) activate(setting, allowed);
         });
-        revision++;
+    }
+
+    /** The server thread may be in the middle of something, so only what really changes for it may count as a change. */
+    private static void activate(Setting setting, long value) {
+        if (setting.get() == value) return;
+        setting.setActive(value);
+        if (!setting.isLocal()) revision++;
     }
 
     /** Uses the values of the server this client is connected to, until {@link #leaveServer()}. */
     public static synchronized void useServer(Map<Setting, Long> values) {
         remote = true;
         values.forEach((setting, value) -> {
-            if (!setting.isLocal()) setting.setActive(setting.clamp(value));
+            if (!setting.isLocal()) activate(setting, setting.clamp(value));
         });
-        revision++;
     }
 
     public static synchronized void leaveServer() {
         if (!remote) return;
         remote = false;
-        for (Setting setting : ALL.values()) setting.setActive(setting.own());
-        revision++;
+        for (Setting setting : ALL.values()) activate(setting, setting.own());
     }
 
     /** Whether the values come from another computer. */

@@ -88,11 +88,12 @@ public final class ConfigScreen extends ModPlainScreen {
     @Override
     protected void init() {
         super.init();
-        if (ui == null) ClientConfig.ask();
+        boolean opened = ui == null;
         ui = new UiRoot(width, height);
         ui.content().alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         build(ui.content(), Math.min(MAX_WIDTH, width - 8), Math.min(MAX_HEIGHT, height - 8));
         fill();
+        if (opened) ClientConfig.ask();
     }
 
     private void build(FlowLayout root, int panelWidth, int panelHeight) {
@@ -121,7 +122,7 @@ public final class ConfigScreen extends ModPlainScreen {
         ButtonComponent reset = button("reset_all", 56, MARGIN, panelHeight - 22, this::resetAll);
         reset.tooltip(text("reset_all.tooltip"));
         note = Components.label(Component.empty()).color(Widgets.MUTED);
-        note.maxWidth(panelWidth - 62 - 121 - 6).lineHeight(9).positioning(Positioning.absolute(MARGIN + 60, panelHeight - 21));
+        note.maxWidth(panelWidth - 62 - 121 - 6).lineHeight(9).positioning(Positioning.absolute(MARGIN + 60, panelHeight - 23));
         panel.child(reset).child(cancel).child(save).child(note);
         root.child(panel);
     }

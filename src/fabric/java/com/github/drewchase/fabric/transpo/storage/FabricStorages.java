@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -140,7 +141,7 @@ final class FabricStorages {
         //? if >=1.19.4 {
         return storage.nonEmptyIterator();
         //?} else {
-        /*List<StorageView<V>> views = new java.util.ArrayList<>();
+        /*List<StorageView<V>> views = new ArrayList<>();
         //? if >=1.19 {
         /^for (StorageView<V> view : storage) if (!view.isResourceBlank() && view.getAmount() > 0) views.add(view);
         ^///?} else {
@@ -166,7 +167,7 @@ final class FabricStorages {
         }
     }
 
-    /** One of our storages without contents to show, such as the input of the void generator. */
+    /** One of our storages. It only shows contents if it has {@link Slots}; the input of the void generator, for example, has none. */
     private record Exposed<R, V extends TransferVariant<?>>(Storage<R> storage, Conversion<R, V> conversion) implements net.fabricmc.fabric.api.transfer.v1.storage.Storage<V> {
         @Override
         public boolean supportsInsertion() {
@@ -190,7 +191,38 @@ final class FabricStorages {
 
         @Override
         public Iterator<StorageView<V>> iterator(/*? if <1.19 {*//*TransactionContext transaction*//*?}*/) {
-            return Collections.emptyIterator();
+            if (!(storage instanceof Slots<R> slots)) return Collections.emptyIterator();
+            List<StorageView<V>> views = new ArrayList<>();
+            for (R resource : slots.resources()) views.add(new SlotView<>(slots, resource, conversion));
+            return views.iterator();
+        }
+    }
+
+    private record SlotView<R, V extends TransferVariant<?>>(Slots<R> slots, R resource, Conversion<R, V> conversion) implements StorageView<V> {
+        @Override
+        public long extract(V resource, long maxAmount, TransactionContext transaction) {
+            R key = conversion.key(resource);
+            return key.equals(this.resource) ? slots.extract(key, maxAmount, Transaction.of(transaction)) : 0;
+        }
+
+        @Override
+        public boolean isResourceBlank() {
+            return slots.amount(resource) <= 0;
+        }
+
+        @Override
+        public V getResource() {
+            return conversion.variant(resource);
+        }
+
+        @Override
+        public long getAmount() {
+            return slots.amount(resource);
+        }
+
+        @Override
+        public long getCapacity() {
+            return Math.max(slots.capacity(), slots.amount(resource));
         }
     }
 

@@ -52,7 +52,19 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
 
     @Override
     public long amount(BusTier tier) {
-        return Settings.fluidAmount(tier) * FluidStorage.BUCKET / 1000;
+        long amount = Settings.fluidAmount(tier);
+        return amount == 0 ? UNLIMITED : amount * FluidStorage.BUCKET / 1000;
+    }
+
+    @Override
+    public long buffer(BusTier tier) {
+        long amount = amount(tier);
+        return amount == UNLIMITED ? 4_096 * FluidStorage.BUCKET : Math.max(FluidStorage.BUCKET, amount);
+    }
+
+    @Override
+    public long own() {
+        return FluidStorage.BUCKET;
     }
 
     @Override

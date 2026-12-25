@@ -8,6 +8,7 @@ import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.storage.Moves;
+import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -17,6 +18,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -32,9 +34,11 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 
 public final class TransferEngine<R> {
     private static final ChunkTicket TICKET = new ChunkTicket("transpo_transfer", 100);
@@ -44,6 +48,8 @@ public final class TransferEngine<R> {
     private static final int MAX_RETRIES = 10;
     private static final int LOADING_DELAY = 5;
     private static final long MEASURE = 1L << 40;
+    /** Ticks after which to find out again whether two sides share their space. */
+    private static final int COMPARE_AGAIN = 40;
     private static final int MAX_TRANSIT = 72000;
     private static final int UPKEEP_INTERVAL = 1200;
     private static final int CARRIER_INTERVAL = 40;
@@ -65,6 +71,10 @@ public final class TransferEngine<R> {
     private final Set<TransferBusBlockEntity> carriers = new ReferenceOpenHashSet<>();
     private final Map<Face, Endpoint<R>> endpoints = new HashMap<>();
     private long now;
+    /** Set while a pipe of another mod waits for an answer, which may depend on what that same pipe takes elsewhere. */
+    private boolean asking;
+    /** What is being tried out or filled right now. A pipe that leads back into a line asks about it in the middle of that, and must not change it. */
+    private @Nullable Target<R> busy;
 
     TransferEngine(BusSystem system, TransferKind<R> kind, TranspoNetworks networks, BatteryIndex batteries) {
         this.system = system;
@@ -97,18 +107,30 @@ public final class TransferEngine<R> {
             reasons.add(new Reason("not_loaded", 0));
             return reasons;
         }
-        if (level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus && kind.instant() && !bus.held(kind).isEmpty()) reasons.add(new Reason("rest", 0));
+        TransferBusBlockEntity bus = level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity found ? found : null;
+        if (bus != null && kind.instant() && !bus.held(kind).isEmpty()) reasons.add(new Reason("rest", 0));
         BusFilter filter = system.filter(face);
         long limit = kind.amount(source.tier);
-        Object2LongMap<R> all = endpoint(level, face).contents(limit, resource -> true);
-        Object2LongMap<R> offered = filter == null ? all : endpoint(level, face).contents(limit, resource -> kind.matches(filter, resource));
-        if (!kind.supports(level, face.pos(), face.side(), FaceMode.PULL)) reasons.add(new Reason("no_storage", 0));
+        Buffer<R> buffer = filled(level, face);
+        // Such a side only takes what a pipe brings, never what the block beside it holds.
+        boolean receiving = buffer == null && bus != null && bus.isReceiving(face.side().getOpposite());
+        Endpoint<R> from = receiving ? new Endpoint<>(() -> null) : buffer != null ? new Endpoint<>(() -> buffer) : endpoint(level, face);
+        Object2LongMap<R> all = from.contents(limit, resource -> true);
+        Object2LongMap<R> offered = filter == null ? all : from.contents(limit, resource -> kind.matches(filter, resource));
+        if (receiving) reasons.add(new Reason("receiving", 0));
+        else if (!system.allows(level, face, kind, FaceMode.PULL)) reasons.add(new Reason("no_storage", 0));
         else if (all.isEmpty()) reasons.add(new Reason("empty", 0));
         else if (offered.isEmpty()) reasons.add(new Reason("filtered", 0));
         List<RouteNode> ends = new ArrayList<>();
         collect(system.router().route(face), ends);
-        boolean charging = kind.instant() && Settings.BATTERIES.on() && system.router().reached(face).keySet().stream().map(batteries::pool).anyMatch(pool -> pool != null && pool.getAmount() < pool.getCapacity() && pool.supplies(face.dimension()));
-        if (ends.isEmpty() && !charging) reasons.add(new Reason(chargeable(system.router().reached(face)) ? "batteries_full" : "no_target", 0));
+        List<BatteryIndex.Pool> pools = kind.instant() ? system.router().reached(face).keySet().stream().map(batteries::pool).filter(Objects::nonNull).toList() : List.of();
+        List<BatteryIndex.Pool> near = pools.stream().filter(pool -> pool.supplies(face.dimension())).toList();
+        boolean charging = Settings.BATTERIES.on() && near.stream().anyMatch(pool -> pool.getAmount() < pool.getCapacity());
+        if (ends.isEmpty() && !charging) {
+            if (pools.isEmpty()) reasons.add(new Reason("no_target", 0));
+            else if (Settings.BATTERIES.on() && near.isEmpty()) reasons.add(new Reason("target_dimension", pools.size()));
+            else reasons.add(new Reason("batteries_full", 0));
+        }
         Map<String, Integer> problems = new LinkedHashMap<>();
         int open = charging ? 1 : 0;
         if (!offered.isEmpty()) for (RouteNode end : ends) {
@@ -128,6 +150,14 @@ public final class TransferEngine<R> {
 
     /** Why a target takes nothing of this, or null if it does. */
     private @Nullable String problem(Face source, ServerLevel from, RouteNode end, Object2LongMap<R> offered) {
+        String obstacle = obstacle(source, from, end, offered);
+        if (obstacle != null) return obstacle;
+        ServerLevel level = system.server().getLevel(end.face.dimension());
+        return accept(level, end.face, target(end.face), offered, system.filter(end.face), kind.amount(end.tier), hold(source, end)).isEmpty() ? "target_full" : null;
+    }
+
+    /** The same, except that it does not ask whether there is room. */
+    private @Nullable String obstacle(Face source, ServerLevel from, RouteNode end, Object2LongMap<R> offered) {
         Face face = end.face;
         if (face.dimension() == source.dimension() && (face.pos().equals(source.pos()) || face.pos().equals(kind.partner(from, source.pos())))) return "target_same";
         if (face.dimension() != source.dimension() && !Settings.BETWEEN_DIMENSIONS.on()) return "target_dimension";
@@ -137,8 +167,78 @@ public final class TransferEngine<R> {
         if (filter != null && !anyMatch(filter, offered)) return "target_filtered";
         // The engine loads it when it has something to deliver.
         if (!BusSystem.loaded(level, face.pos())) return "target_not_loaded";
-        if (!kind.supports(level, face.pos(), face.side(), FaceMode.PUSH)) return "target_no_storage";
-        return accept(level, face, target(face), offered, filter, kind.amount(end.tier)).isEmpty() ? "target_full" : null;
+        return system.allows(level, face, kind, FaceMode.PUSH) ? null : "target_no_storage";
+    }
+
+    /**
+     * How much of what a pipe of another mod brings may enter the bus: what some target would take now, besides what waits in the
+     * buffer already. Without that, things that fit nowhere would block the way for everything after them.
+     */
+    long wanted(Face source, Buffer<R> buffer, R resource, long amount) {
+        long tick = system.server().overworld().getGameTime();
+        // A pipe that reaches this line on two sides would ask itself forever.
+        if (asking || amount <= 0 || !kind.enabled() || buffer.refuses(resource, tick)) return 0;
+        BusFilter filter = system.filter(source);
+        if (filter != null && !kind.matches(filter, resource)) return 0;
+        RouteNode route = system.router().route(source);
+        long wanted;
+        int pause = Buffer.REFUSED_TICKS;
+        if (kind.instant()) {
+            wanted = route.children.isEmpty() && !chargeable(system.router().reached(source)) ? 0 : amount;
+        } else {
+            List<RouteNode> ends = new ArrayList<>();
+            collect(route, ends);
+            wanted = 0;
+            asking = true;
+            try {
+                long waiting = buffer.amount(resource);
+                for (int i = 0; i < ends.size() && wanted <= 0; i++) {
+                    long room = room(source, ends.get(i), resource, waiting + amount);
+                    wanted = Math.min(amount, room - waiting);
+                    // There is a place, but only for what waits here already, or the target is only full until what is on its way has gone on.
+                    if (room > 0 || !target(ends.get(i).face).isIdle()) pause = Math.min(pause, kind.interval(ends.get(i).tier));
+                }
+            } finally {
+                asking = false;
+            }
+        }
+        if (wanted <= 0) buffer.refuse(resource, tick + pause);
+        return Math.max(0, wanted);
+    }
+
+    /** How much of this a target would take now, also over several operations. */
+    private long room(Face source, RouteNode end, R resource, long amount) {
+        ServerLevel from = system.server().getLevel(source.dimension());
+        Object2LongMap<R> offered = new Object2LongLinkedOpenHashMap<>(1);
+        offered.put(resource, amount);
+        String obstacle = obstacle(source, from, end, offered);
+        if (obstacle != null) return obstacle.equals("target_not_loaded") ? amount : 0;
+        ServerLevel level = system.server().getLevel(end.face.dimension());
+        // Here as well, because a pipe brings nothing while the target seems full, so nothing would ever be sent and measured.
+        return acceptOrSample(level, end, target(end.face), offered, system.filter(end.face), amount, source).getLong(resource);
+    }
+
+    /** What a pipe of another mod brought to this side, or null if there is nothing. */
+    private @Nullable Buffer<R> filled(ServerLevel level, Face face) {
+        Direction side = face.side().getOpposite();
+        return level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus && bus.isFilled(side) ? bus.buffer(kind, side) : null;
+    }
+
+    /** Where a pipe of another mod takes goods from a side that pushes, or null while none does. */
+    private @Nullable Buffer<R> outlet(ServerLevel level, Face face) {
+        if (!system.hasAskers(now)) return null;
+        Direction side = face.side().getOpposite();
+        if (!(level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus) || !bus.isTouched(side)) return null;
+        Buffer<R> buffer = bus.buffer(kind, side);
+        return buffer.isAsked(system.server().overworld().getGameTime()) && system.mode(level, face.bus(), side) == FaceMode.PUSH ? buffer : null;
+    }
+
+    /** Something came in, so the source does not wait out its pause. */
+    void arrived(Face face) {
+        Source source = sources.get(face);
+        if (source == null || source.idle == 0) return;
+        source.idle = 0;
+        if (polls.remove(source)) schedule(source, 1);
     }
 
     /** One line of an explanation, and how many targets it is about. The key ends a translation key. */
@@ -149,7 +249,6 @@ public final class TransferEngine<R> {
         now = system.server().overworld().getGameTime();
         for (Cargo<R> cargo : bus.held(kind)) {
             if (cargo.queued) continue;
-            if (cargo.target != null) target(cargo.target).reserve(cargo.target, cargo.resource, cargo.amount);
             enqueue(level, bus, cargo, (int) Math.max(0, Math.min(MAX_TRANSIT, cargo.due - now)));
         }
     }
@@ -160,7 +259,7 @@ public final class TransferEngine<R> {
         arrivals.removeIf(arrival -> arrival.bus == bus);
         carriers.remove(bus);
         for (Cargo<R> cargo : held) {
-            if (cargo.queued && cargo.target != null) release(cargo);
+            if (cargo.queued) release(cargo);
             cargo.queued = false;
         }
     }
@@ -170,6 +269,12 @@ public final class TransferEngine<R> {
         List<Cargo<R>> held = bus.held(kind);
         for (Cargo<R> cargo : held) kind.drop(level, bus.getBlockPos(), cargo.resource, cargo.amount);
         held.clear();
+        for (Direction side : Direction.values()) {
+            if (!bus.isFilled(side)) continue;
+            Buffer<R> buffer = bus.buffer(kind, side);
+            for (R resource : buffer.resources()) kind.drop(level, bus.getBlockPos(), resource, buffer.amount(resource));
+            buffer.clear();
+        }
         bus.heldChanged();
     }
 
@@ -328,8 +433,9 @@ public final class TransferEngine<R> {
             return;
         }
         if (!system.verify(level, source.face.bus())) return;
+        TransferBusBlockEntity bus = level.getBlockEntity(source.face.bus()) instanceof TransferBusBlockEntity found ? found : null;
         // A cable only holds energy that found no place. It takes no more before that is gone.
-        if (kind.instant() && level.getBlockEntity(source.face.bus()) instanceof TransferBusBlockEntity bus && !bus.held(kind).isEmpty()) {
+        if (kind.instant() && bus != null && !bus.held(kind).isEmpty()) {
             schedule(source, Settings.CABLE_IDLE_DELAY.asInt());
             return;
         }
@@ -340,26 +446,40 @@ public final class TransferEngine<R> {
             source.stalled = true;
             return;
         }
-        Endpoint<R> endpoint = endpoint(level, source.face);
-        BusFilter filter = system.filter(source.face);
         long limit = kind.amount(source.tier);
-        Object2LongMap<R> contents = endpoint.contents(limit, resource -> filter == null || kind.matches(filter, resource));
-        Result result = Result.REJECTED;
+        Direction side = source.face.side().getOpposite();
         Dispatch dispatch = null;
-        if (!contents.isEmpty()) {
-            dispatch = new Dispatch(source, kind.partner(level, pos), contents, endpoint, limit);
-            result = walk(route, dispatch);
-            if (chargeable) charge(dispatch, reached);
+        // First what a pipe brought to this side, then what the bus takes out of the block there itself.
+        if (bus != null && bus.isFilled(side)) {
+            Buffer<R> buffer = bus.buffer(kind, side);
+            dispatch = dispatch(source, level, new Endpoint<>(() -> buffer), route, limit, chargeable ? reached : null);
+        }
+        if ((bus == null || !bus.isReceiving(side)) && (dispatch == null || dispatch.moved == 0 || kind.instant() && dispatch.moved < limit)) {
+            Dispatch before = dispatch;
+            dispatch = dispatch(source, level, endpoint(level, source.face), route, before == null ? limit : limit - before.moved, chargeable ? reached : null);
+            if (before != null && before.moved > 0 && dispatch.moved == 0) dispatch = before;
         }
         if (dispatch != null && dispatch.moved > 0) {
             source.idle = 0;
             schedule(source, kind.interval(dispatch.tier));
-        } else if (result == Result.LOADING) {
+        } else if (dispatch != null && dispatch.result == Result.LOADING) {
             schedule(source, LOADING_DELAY);
         } else {
             source.idle = Math.min(source.idle + 1, MAX_IDLE);
-            schedule(source, Math.min((kind.instant() ? Settings.CABLE_IDLE_DELAY : Settings.IDLE_DELAY).asInt(), Math.max(kind.interval(source.tier), 1 << source.idle)));
+            int delay = Math.min((kind.hold(source.tier) == 0 ? Settings.CABLE_IDLE_DELAY : Settings.IDLE_DELAY).asInt(), Math.max(kind.interval(source.tier), 1 << source.idle));
+            schedule(source, dispatch == null ? delay : (int) Math.min(delay, dispatch.again - now));
         }
+    }
+
+    /** Sends out what the endpoint has, to the targets and then to batteries. */
+    private Dispatch dispatch(Source source, ServerLevel level, Endpoint<R> endpoint, RouteNode route, long limit, @Nullable Map<UUID, BusTier> batteries) {
+        BusFilter filter = system.filter(source.face);
+        Object2LongMap<R> contents = endpoint.contents(limit, resource -> filter == null || kind.matches(filter, resource));
+        Dispatch dispatch = new Dispatch(source, kind.partner(level, source.face.pos()), contents, endpoint, limit);
+        if (contents.isEmpty()) return dispatch;
+        dispatch.result = walk(route, dispatch);
+        if (batteries != null) charge(dispatch, batteries);
+        return dispatch;
     }
 
     private Result walk(RouteNode node, Dispatch dispatch) {
@@ -381,7 +501,8 @@ public final class TransferEngine<R> {
                 if (origin == null) node.cursor = index + 1;
                 else origin.cursor = index + 1;
             }
-            if (result == Result.LOADING || dispatch.remaining <= 0) return result;
+            // Without a limit, only an empty offer says that everything is delivered.
+            if (result == Result.LOADING || dispatch.remaining <= 0 || dispatch.offered.isEmpty()) return result;
         }
         return dispatch.moved > moved ? Result.MOVED : Result.REJECTED;
     }
@@ -405,17 +526,24 @@ public final class TransferEngine<R> {
         target.loadBy = 0;
         long limit = dispatch.endpoint == null ? dispatch.remaining : Math.min(dispatch.remaining, kind.amount(route.tier));
         if (kind.instant()) return deliver(level, face, target, route, dispatch, filter, limit);
-        R sampled = target.finishedSample(now);
-        if (sampled != null) target.finishSample(room(level, face, sampled));
-        Object2LongMap<R> accepted = accept(level, face, target, dispatch.offered, filter, limit);
+        Object2LongMap<R> accepted = acceptOrSample(level, route, target, dispatch.offered, filter, limit, source);
         if (accepted.isEmpty()) {
-            if (!target.pending.isEmpty() && !target.sampling()) sample(level, face, target, dispatch.offered, filter, hold(source, route));
+            Target<R> other = partner(level, face);
+            dispatch.again = Math.min(dispatch.again, Math.min(target.sampleOver(now), other == null ? Long.MAX_VALUE : other.sampleOver(now)));
             target.fail(now);
             return Result.REJECTED;
         }
         int hold = hold(source, route);
         boolean moved = false;
         for (Object2LongMap.Entry<R> entry : accepted.object2LongEntrySet()) {
+            if (hold == 0) {
+                // It arrives in the same tick, so it never has to wait in the bus.
+                long amount = filling(level, face, entry.getKey(), () -> move(dispatch, endpoint(level, face), entry.getKey(), entry.getLongValue()));
+                if (amount <= 0) continue;
+                moved = true;
+                delivered(route.path(), entry.getKey(), amount);
+                continue;
+            }
             long amount = dispatch.endpoint == null ? entry.getLongValue() : dispatch.endpoint.extract(entry.getKey(), entry.getLongValue());
             if (amount <= 0) continue;
             moved = true;
@@ -450,15 +578,19 @@ public final class TransferEngine<R> {
         for (R resource : List.copyOf(dispatch.offered.keySet())) {
             if (limit <= 0) break;
             if (filter != null && !kind.matches(filter, resource)) continue;
-            long wanted = Math.min(limit, dispatch.offered.getLong(resource));
-            // Without an endpoint, a bus holds what is moved.
-            long amount = dispatch.endpoint == null ? endpoint.insert(resource, wanted) : dispatch.endpoint.moveTo(endpoint, resource, wanted, rest -> keep(dispatch, resource, rest));
+            long amount = move(dispatch, endpoint, resource, Math.min(limit, dispatch.offered.getLong(resource)));
             if (amount <= 0) continue;
             moved = true;
             limit -= amount;
-            dispatch.took(resource, amount);
             if (path != null) delivered(path, resource, amount);
         }
+        return moved;
+    }
+
+    /** Moves one resource straight from the source to the target. Without an endpoint, a bus holds what is moved. */
+    private long move(Dispatch dispatch, Endpoint<R> target, R resource, long amount) {
+        long moved = dispatch.endpoint == null ? target.insert(resource, amount) : dispatch.endpoint.moveTo(target, resource, amount, rest -> keep(dispatch, resource, rest));
+        if (moved > 0) dispatch.took(resource, moved);
         return moved;
     }
 
@@ -474,7 +606,8 @@ public final class TransferEngine<R> {
     }
 
     private int hold(Face source, RouteNode route) {
-        return kind.hold(route.tier) * system.router().length(source, route);
+        int hold = kind.hold(route.tier);
+        return hold == 0 ? 0 : hold * system.router().length(source, route);
     }
 
     private boolean anyMatch(BusFilter filter, Object2LongMap<R> offered) {
@@ -482,14 +615,13 @@ public final class TransferEngine<R> {
         return false;
     }
 
-    private Object2LongMap<R> accept(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit) {
+    private Object2LongMap<R> accept(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, int hold) {
         Object2LongLinkedOpenHashMap<R> accepted = null;
         Endpoint<R> endpoint = endpoint(level, face);
-        try (Transaction transaction = Transaction.openOuter()) {
-            reserve(level, target, transaction);
-            BlockPos partner = kind.partner(level, face.pos());
-            Target<R> other = partner == null ? null : targets.get(face.dimension()).get(partner.asLong());
-            if (other != null) reserve(level, other, transaction);
+        Target<R> before = busy;
+        busy = target;
+        try (Transaction transaction = Transaction.openAnywhere()) {
+            reserve(level, face, target, hold, transaction);
             for (Object2LongMap.Entry<R> entry : offered.object2LongEntrySet()) {
                 if (filter != null && !kind.matches(filter, entry.getKey())) continue;
                 long inserted = endpoint.insert(entry.getKey(), Math.min(limit, entry.getLongValue()), transaction);
@@ -499,32 +631,185 @@ public final class TransferEngine<R> {
                 limit -= inserted;
                 if (limit <= 0) break;
             }
+        } finally {
+            busy = before;
         }
-        return accepted == null ? Object2LongMaps.emptyMap() : accepted;
+        if (accepted != null) return accepted;
+        Buffer<R> outlet = target.isIdle() ? null : endpoint.outlet().get();
+        return outlet != null && outlet.makeRoom() ? accept(level, face, target, offered, filter, limit, hold) : Object2LongMaps.emptyMap();
     }
 
-    private void reserve(ServerLevel level, Target<R> target, Transaction transaction) {
-        long credit = target.credit;
-        for (Target.Pending<R> side : target.pending) {
-            Endpoint<R> endpoint = endpoint(level, side.face());
-            for (Object2LongMap.Entry<R> entry : side.amounts().object2LongEntrySet()) {
+    /** The other half of a double chest, if something is or was on its way there. */
+    private @Nullable Target<R> partner(ServerLevel level, Face face) {
+        BlockPos partner = kind.partner(level, face.pos());
+        Long2ObjectMap<Target<R>> beside = partner == null ? null : targets.get(face.dimension());
+        return beside == null ? null : beside.get(partner.asLong());
+    }
+
+    /** Where a pipe of another mod takes goods, the bus makes the room itself. It would look as if the target was emptied. */
+    private boolean makesRoom(ServerLevel level, Face face) {
+        Buffer<R> outlet = endpoint(level, face).outlet().get();
+        return outlet != null && outlet.isTaken();
+    }
+
+    /** Keeps room for what is on its way to a target, except for what the target probably loses before the new goods arrive. */
+    private void reserve(ServerLevel level, Face face, Target<R> target, int hold, Transaction transaction) {
+        Target<R> other = partner(level, face);
+        Target.Space<R> space = target.space(face);
+        double rate = Math.max(space == null ? 0 : space.rate(), other == null ? 0 : other.rate());
+        long credit = 0;
+        if (rate > 0 && !makesRoom(level, face)) credit = (space == null ? new Target.Space<R>() : space).credit(other, rate, now, hold);
+        if (space != null) credit = reserve(level, space, transaction, credit);
+        if (other != null) for (Target.Space<R> beside : other.spaces) credit = reserve(level, beside, transaction, credit);
+        // What the rest loses makes no room here. It is only kept in mind because that is not known for sure.
+        for (Target.Space<R> beside : target.spaces) if (beside != space) reserve(level, beside, transaction, 0);
+    }
+
+    /** Returns what is left of the credit. */
+    private long reserve(ServerLevel level, Target.Space<R> space, Transaction transaction, long credit) {
+        for (Target.Side<R> side : space.sides) {
+            if (side.isIdle()) continue;
+            Endpoint<R> endpoint = endpoint(level, side.face);
+            for (Object2LongMap.Entry<R> entry : side.amounts.object2LongEntrySet()) {
                 long covered = Math.min(credit, entry.getLongValue());
                 credit -= covered;
                 if (entry.getLongValue() > covered) endpoint.insert(entry.getKey(), entry.getLongValue() - covered, transaction);
             }
         }
+        return credit;
     }
 
-    private void sample(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, int hold) {
-        for (R resource : offered.keySet()) {
-            if (filter != null && !kind.matches(filter, resource)) continue;
-            target.startSample(resource, room(level, face, resource), now + hold);
-            return;
+    /** What a target takes now. If that is not all, because it has to keep room for what is on its way, this measures how fast it is emptied. */
+    private Object2LongMap<R> acceptOrSample(ServerLevel level, RouteNode end, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, @Nullable Face source) {
+        Target<R> other = partner(level, end.face);
+        int hold = hold(source, end);
+        if (busy != null && (busy == target || busy == other)) return accept(level, end.face, target, offered, filter, limit, hold);
+        Target<R> before = busy;
+        busy = target;
+        try {
+            finishSamples(level, target);
+            if (other != null) finishSamples(level, other);
+            if (!target.isIdle()) compare(level, target, target.sideOf(end.face), offered, filter);
+            Object2LongMap<R> accepted = accept(level, end.face, target, offered, filter, limit, hold);
+            if (total(accepted) < Math.min(limit, total(offered))) sample(level, end.face, target, other, hold);
+            return accepted;
+        } finally {
+            busy = before;
         }
     }
 
+    private void sample(ServerLevel level, Face face, Target<R> target, @Nullable Target<R> other, int hold) {
+        Target.Space<R> space = target.space(face);
+        if (space != null && space.sample() != null || other != null && other.isSampling()) return;
+        Target.Side<R> side = space == null ? null : space.measurable(face);
+        if (side == null && other != null) {
+            for (Target.Space<R> beside : other.spaces) if (side == null && (side = beside.measurable(face)) != null) space = beside;
+        }
+        if (side == null || makesRoom(level, side.face)) return;
+        R resource = side.most();
+        space.startSample(side, resource, room(level, side.face, resource), now, hold, Math.max(target.lastArrival(), other == null ? 0 : other.lastArrival()));
+    }
+
+    /** Finds out whether goods for other sides take room from this one. A furnace has a slot for each, but a chest has the same for all. */
+    private void compare(ServerLevel level, Target<R> target, Target.Side<R> asking, Object2LongMap<R> offered, @Nullable BusFilter filter) {
+        if (now < asking.compareAt) return;
+        List<Target.Side<R>> others = new ArrayList<>();
+        for (Target.Space<R> space : target.spaces) {
+            for (Target.Side<R> side : space.sides) if (side != asking && !side.isIdle() && !side.isTogether(asking)) others.add(side);
+        }
+        if (others.isEmpty()) return;
+        asking.compareAt = now + COMPARE_AGAIN;
+        R resource = asking.isIdle() ? fitting(level, asking.face, offered, filter) : asking.most();
+        if (resource == null) return;
+        for (Target.Side<R> side : others) {
+            R theirs = side.most();
+            long room = room(level, side.face, theirs);
+            if (room <= 0) continue;
+            try (Transaction transaction = Transaction.openAnywhere()) {
+                if (endpoint(level, asking.face).insert(resource, MEASURE, transaction) <= 0) return;
+                if (endpoint(level, side.face).insert(theirs, MEASURE, transaction) < room) target.together(asking, side, now);
+                else target.apart(asking, side, now);
+            }
+        }
+    }
+
+    private @Nullable R fitting(ServerLevel level, Face face, Object2LongMap<R> offered, @Nullable BusFilter filter) {
+        for (R resource : offered.keySet()) {
+            if ((filter == null || kind.matches(filter, resource)) && room(level, face, resource) > 0) return resource;
+        }
+        return null;
+    }
+
+    private static <R> long total(Object2LongMap<R> amounts) {
+        long total = 0;
+        for (long amount : amounts.values()) total += amount;
+        return total;
+    }
+
+    private void finishSamples(ServerLevel level, Target<R> target) {
+        for (Target.Space<R> space : target.spaces) {
+            if (space.sample() == null) continue;
+            if (makesRoom(level, space.sampleSide().face)) space.cancelSample();
+            else if (space.isSampleOver(now) && !target.justFilled(now)) space.finishSample(measured(level, space), now);
+        }
+    }
+
+    /** The room for what is being measured. */
+    private long measured(ServerLevel level, Target.Space<R> space) {
+        return room(level, space.sampleSide().face, space.sample());
+    }
+
+    /** Puts something into a target. Measurements there have to know how much room that took, also if it is something else or another side. */
+    private long filling(ServerLevel level, Face face, R resource, LongSupplier fill) {
+        Target<R> target = target(face);
+        Target<R> other = partner(level, face);
+        Target<R> before = busy;
+        busy = target;
+        try {
+            beforeFilling(level, target);
+            if (other != null) beforeFilling(level, other);
+            long inserted = fill.getAsLong();
+            afterFilling(level, target, face, resource, inserted);
+            if (other != null) afterFilling(level, other, face, resource, inserted);
+            return inserted;
+        } finally {
+            busy = before;
+        }
+    }
+
+    private void beforeFilling(ServerLevel level, Target<R> target) {
+        for (Target.Space<R> space : target.spaces) if (space.sample() != null) space.before = measured(level, space);
+    }
+
+    private void afterFilling(ServerLevel level, Target<R> target, Face face, R resource, long inserted) {
+        Target.Side<R> shared = null;
+        for (Target.Space<R> space : target.spaces) {
+            if (space.sample() == null) continue;
+            long room = measured(level, space);
+            Face measured = space.sampleSide().face;
+            // Some targets pass on at once what they get, so their room stays the same.
+            space.filled(measured.equals(face) && space.sample().equals(resource) ? inserted : space.before - room, room);
+            if (room < space.before && measured.pos().equals(face.pos()) && measured.side() != face.side()) shared = space.sampleSide();
+        }
+        // Some blocks have a storage for each side, so only this shows that they lead to the same place.
+        if (shared != null) target.together(target.sideOf(face), shared, now);
+    }
+
+    private long fill(ServerLevel level, Cargo<R> cargo) {
+        long inserted = filling(level, cargo.target, cargo.resource, () -> endpoint(level, cargo.target).insert(cargo.resource, cargo.amount));
+        Target<R> target = target(cargo.target);
+        Target<R> other = partner(level, cargo.target);
+        target.arrived(now);
+        if (other != null) other.arrived(now);
+        if (inserted == cargo.amount) return inserted;
+        Target.Space<R> space = target.space(cargo.target);
+        if (space != null) space.overfilled(cargo.sent, now);
+        if (other != null) for (Target.Space<R> beside : other.spaces) beside.overfilled(cargo.sent, now);
+        return inserted;
+    }
+
     private long room(ServerLevel level, Face face, R resource) {
-        try (Transaction transaction = Transaction.openOuter()) {
+        try (Transaction transaction = Transaction.openAnywhere()) {
             return endpoint(level, face).insert(resource, MEASURE, transaction);
         }
     }
@@ -567,7 +852,7 @@ public final class TransferEngine<R> {
         BlockPos pos = source.bus();
         TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : new TransferBusBlockEntity(pos, level.getBlockState(pos));
         if (bus.getLevel() == null) level.setBlockEntity(bus);
-        if (cargo.target != null) target(cargo.target).reserve(cargo.target, cargo.resource, cargo.amount);
+        cargo.sent = now;
         enqueue(level, bus, cargo, delay);
         bus.held(kind).add(cargo);
         bus.heldChanged();
@@ -577,29 +862,29 @@ public final class TransferEngine<R> {
         cargo.due = now + delay;
         cargo.queued = true;
         arrivals.add(new Arrival<>(level, bus, cargo));
-        if (cargo.target != null && carriers.add(bus)) {
+        if (cargo.target == null) return;
+        target(cargo.target).reserve(cargo);
+        if (carriers.add(bus)) {
             keepLoaded(level, bus.getBlockPos());
             keepLoaded(level, cargo.source(bus).pos());
         }
     }
 
     private void release(Cargo<R> cargo) {
-        target(cargo.target).release(cargo.target, cargo.resource, cargo.amount);
+        if (cargo.target != null) target(cargo.target).release(cargo);
     }
 
     private void arrive(Arrival<R> arrival) {
         Cargo<R> cargo = arrival.cargo;
         TransferBusBlockEntity bus = arrival.bus;
         BlockPos pos = bus.getBlockPos();
+        release(cargo);
         if (arrival.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
             enqueue(arrival.level, bus, cargo, LOADING_DELAY);
             return;
         }
         Face source = cargo.source(bus);
-        if (cargo.target != null && !reaches(source, cargo.target)) {
-            release(cargo);
-            cargo.target = null;
-        }
+        if (cargo.target != null && !reaches(source, cargo.target)) cargo.target = null;
         if (cargo.target != null) {
             ServerLevel level = system.server().getLevel(cargo.target.dimension());
             if (level != null && !BusSystem.loaded(level, cargo.target.pos())) {
@@ -607,9 +892,7 @@ public final class TransferEngine<R> {
                 enqueue(arrival.level, bus, cargo, LOADING_DELAY);
                 return;
             }
-            release(cargo);
-            long inserted = level == null ? 0 : endpoint(level, cargo.target).insert(cargo.resource, cargo.amount);
-            target(cargo.target).arrived(cargo.resource, inserted, inserted == cargo.amount);
+            long inserted = level == null ? 0 : fill(level, cargo);
             cargo.target = null;
             cargo.amount -= inserted;
             if (inserted > 0) delivered(cargo.path, cargo.resource, inserted);
@@ -673,7 +956,7 @@ public final class TransferEngine<R> {
     }
 
     private Endpoint<R> endpoint(ServerLevel level, Face face) {
-        return endpoints.computeIfAbsent(face, key -> kind.endpoint(level, key.pos(), key.side()));
+        return endpoints.computeIfAbsent(face, key -> new Endpoint<>(kind.endpoint(level, key.pos(), key.side()).source(), () -> outlet(level, key)));
     }
 
     private Target<R> target(Face face) {
@@ -722,8 +1005,11 @@ public final class TransferEngine<R> {
         /** Set if batteries are the source. */
         private @Nullable BatteryIndex.Pool pool;
         private @Nullable BusTier tier;
+        private Result result = Result.REJECTED;
         private long remaining;
         private long moved;
+        /** When to look again at the latest, because a measurement at a full target ends then. */
+        private long again = Long.MAX_VALUE;
 
         private Dispatch(@Nullable Source origin, @Nullable BlockPos partner, Object2LongMap<R> offered, @Nullable Endpoint<R> endpoint, long limit) {
             this.remaining = limit;

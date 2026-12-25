@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.storage.Both;
 import com.github.drewchase.fabric.transpo.storage.Moves;
 import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
@@ -12,8 +13,15 @@ import java.util.function.LongConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** A storage at the end of a route. It is looked up for every operation, because the block may change in between. */
-public record Endpoint<R>(Supplier<? extends @Nullable Storage<R>> source) {
+/**
+ * A storage at the end of a route. It is looked up for every operation, because the block may change in between. The outlet is where
+ * a pipe of another mod takes goods from the bus itself, and null while nothing does.
+ */
+public record Endpoint<R>(Supplier<? extends @Nullable Storage<R>> source, Supplier<? extends @Nullable Buffer<R>> outlet) {
+    Endpoint(Supplier<? extends @Nullable Storage<R>> source) {
+        this(source, () -> null);
+    }
+
     /** What could come out right now, up to {@code limit} of each resource. */
     Object2LongMap<R> contents(long limit, Predicate<R> filter) {
         Storage<R> storage = source.get();
@@ -59,6 +67,8 @@ public record Endpoint<R>(Supplier<? extends @Nullable Storage<R>> source) {
 
     private @Nullable Storage<R> target() {
         Storage<R> storage = source.get();
-        return storage == null || !storage.supportsInsertion() ? null : storage;
+        if (storage != null && !storage.supportsInsertion()) storage = null;
+        Storage<R> outlet = this.outlet.get();
+        return outlet == null ? storage : storage == null ? outlet : Both.of(storage, outlet);
     }
 }

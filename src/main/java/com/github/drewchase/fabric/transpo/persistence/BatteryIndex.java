@@ -196,7 +196,7 @@ public class BatteryIndex extends ModSavedData {
             CompoundTag entry = (CompoundTag) element;
             ResourceLocation dimension = ResourceLocation.tryParse(entry.getString("dimension"));
             int tier = entry.getInt("tier");
-            if (dimension == null || tier < 1 || tier > BusTier.values().length) continue;
+            if (dimension == null || tier < 1 || tier > BusTier.OF_MACHINES.size()) continue;
             GlobalPos pos = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(entry.getLong("pos")));
             Battery battery = new Battery(BusTier.byOrdinal(tier - 1));
             if (entry.hasUUID("network") && entry.hasUUID("linkedBy")) {
@@ -234,7 +234,7 @@ public class BatteryIndex extends ModSavedData {
         /** How many members are in each dimension. */
         private final Map<ResourceKey<Level>, Integer> dimensions = new HashMap<>();
         /** How many batteries of each tier are members. */
-        private final int[] tiers = new int[BusTier.values().length];
+        private final int[] tiers = new int[BusTier.OF_MACHINES.size()];
         /** More than the capacity after that was lowered. Nothing is lost then. */
         private long amount;
 

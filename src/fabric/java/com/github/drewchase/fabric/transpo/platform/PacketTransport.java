@@ -38,6 +38,10 @@ import net.minecraft.resources.ResourceLocation;
         Client.send(data);
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     /^* In a class of its own, because a dedicated server has none of these classes. *^/
     @Environment(EnvType.CLIENT)
     public static final class Client {
@@ -50,6 +54,10 @@ import net.minecraft.resources.ResourceLocation;
 
         private static void send(byte[] data) {
             ClientPlayNetworking.send(new Payload(data));
+        }
+
+        private static boolean serverListens() {
+            return ClientPlayNetworking.canSend(Payload.TYPE);
         }
     }
 }
@@ -77,6 +85,10 @@ public final class PacketTransport {
         Client.send(data);
     }
 
+    public static boolean serverListens() {
+        return Client.serverListens();
+    }
+
     private static byte[] bytes(FriendlyByteBuf buf) {
         byte[] data = new byte[buf.readableBytes()];
         buf.readBytes(data);
@@ -98,6 +110,10 @@ public final class PacketTransport {
 
         private static void send(byte[] data) {
             ClientPlayNetworking.send(CHANNEL, new FriendlyByteBuf(PacketByteBufs.create().writeBytes(data)));
+        }
+
+        private static boolean serverListens() {
+            return ClientPlayNetworking.canSend(CHANNEL);
         }
     }
 }

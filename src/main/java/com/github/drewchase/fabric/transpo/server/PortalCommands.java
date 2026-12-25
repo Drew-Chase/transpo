@@ -24,7 +24,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.ToIntBiFunction;
 
 /** /transpo portals: finds, checks and closes the entity portals of all players. */
@@ -42,16 +45,20 @@ final class PortalCommands {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> portal() {
-        return Commands.argument("portal", CommandTools.quoted()).suggests((context, builder) -> {
-            MinecraftServer server = context.getSource().getServer();
-            return Talk.suggest(PortalIndex.get(server).all().stream().map(portal -> id(server, portal)).toList(), builder);
-        });
+        return Commands.argument("portal", CommandTools.quoted()).suggests(CommandTools.suggestions((server, context, builder) -> Talk.suggest(ids(server), builder)));
     }
 
-    /** What commands call a portal: its name, or its place if it has none or shares it. */
-    private static String id(MinecraftServer server, Portal portal) {
-        String name = NodeIndex.get(server).name(portal.controller());
-        return name.isEmpty() || find(server, name).size() != 1 ? Talk.where(portal.controller()) : name;
+    /** What commands call the portals: their names, or their places if they have none or share it. */
+    private static List<String> ids(MinecraftServer server) {
+        NodeIndex names = NodeIndex.get(server);
+        Map<String, Integer> uses = new HashMap<>();
+        for (Portal portal : PortalIndex.get(server).all()) uses.merge(names.name(portal.controller()).toLowerCase(Locale.ROOT), 1, Integer::sum);
+        List<String> ids = new ArrayList<>();
+        for (Portal portal : PortalIndex.get(server).all()) {
+            String name = names.name(portal.controller());
+            ids.add(name.isEmpty() || uses.get(name.toLowerCase(Locale.ROOT)) > 1 ? Talk.where(portal.controller()) : name);
+        }
+        return ids;
     }
 
     private static List<Portal> find(MinecraftServer server, String text) {

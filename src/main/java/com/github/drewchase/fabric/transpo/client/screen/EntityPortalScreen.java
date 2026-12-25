@@ -292,7 +292,7 @@ public class EntityPortalScreen extends NetworkScreen<EntityPortalMenu> {
         list.peers(picking ? peers : List.of());
         if (picking && !listed && channel.linked() != null) list.reveal(channel.linked());
         listed = picking;
-        list.rates(rates);
+        list.rates(rates, batteries);
         list.select(selected);
         list.mode(TransferType.ENTITY, mode());
         detail.show(network, linked, 0, mode(), null);

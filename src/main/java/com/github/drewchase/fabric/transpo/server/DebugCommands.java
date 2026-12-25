@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.TransferEngine;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
+import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -67,7 +68,9 @@ final class DebugCommands {
         BusSystem.Diagnosis diagnosis = system.diagnose(level, pos);
         if (diagnosis == null) return talk.fail("debug.why.no_bus");
         if (diagnosis.sides().isEmpty()) {
-            talk.say(talk.text("debug.why.no_pull").withStyle(ChatFormatting.YELLOW));
+            talk.say(talk.text(diagnosis.pulling().isEmpty() ? "debug.why.none_pulls" : "debug.why.no_pull").withStyle(ChatFormatting.YELLOW));
+            Network network = system.attachedNetwork(level, pos, null);
+            if (network != null) talk.say(talk.gray("debug.why.network", network.getName()));
             for (BlockPos other : diagnosis.pulling()) talk.say(Component.literal("- ").append(talk.place(GlobalPos.of(level.dimension(), other))));
             return 1;
         }
