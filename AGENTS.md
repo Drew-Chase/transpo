@@ -44,6 +44,33 @@ Current state (update this as features land):
   finds out which sides share one. `credit` follows from the arrival times how much of what is on its way will find room by then. Everything
   that puts goods into a target goes through `TransferEngine.filling`, or the measurement would take them for a loss of
   room. While `busy` is set, a pipe that leads back into a line may ask about that target, but not change it.
+- If several sources fill the same place, they take turns. A `Flow` remembers what one source sent to one side lately, and whether it waits because it was
+  refused while others send the same (`TransferEngine.takeTurns`). Only once a source took part for 200 ticks and sent less than half of what another
+  one did, and of what it could carry, that one leaves it a part (`shares`). What it sends to other blocks counts as well (`Flow.line`). Two sides of a block
+  that one source fills never compete (`isAlone`). Without these conditions, two slots that count as one `Space` got up to 15% less, also when nobody starved.
+  For the same reason a side moves into the `Space` of the others (`Target.follow`) only after it waited for 200 ticks and sent nothing. The question of a
+  pipe counts as waiting only until it had its turn on any side of the place, because some pipes only ask (`Flow.isPaused`).
+- All that do not wait leave that part together, so `shares` counts what each of them uses. Two fast sources that count only their own leave nothing.
+- A smaller amount than the target confirmed has to be tried out again (`accept`), because some take only whole steps, and the rest would stay in the bus.
+  The room that is left for others has to be filled meanwhile (`tryOut`), or the next goods of the same source take it.
+- `TransferEngine.wants` is the only test for "waits and could use a part". A source whose offer is smaller than the steps of the target never could
+  (`isTooSmall`), and that counts for 1,200 ticks, or until a larger offer was seen to fit. Without that, half a bucket in a tank stopped every other
+  line into the same cauldron. A line that waits looks again after 20 ticks at the latest (`LOOK_AGAIN`), whatever `idle_delay` says, because the others
+  keep the place empty for it.
+- Where only one thing has room, that room stays empty while it is on its way. So a line whose goods were the only ones that arrived meanwhile rests for five
+  times as long as they took (`rest`), and also sends nothing by itself then, as long as others wait. It rests with all goods and sides at once, or two lines
+  could wait for each other. The time comes from `Cargo.way`, which is 0 after loading. `Cargo.sent` is 0 then as well, so never subtract it from the time.
+- The `credit` of a target must not cover goods of a line that always come back (`Side.unsure`), or a fast line fills the slot again before they arrive,
+  each time. This applies only once nothing of that line found room for 200 ticks. Applied to every line that lost something, it cost targets with whole
+  steps up to 56%.
+- Known limit: where a slot is emptied completely each time, about as fast as the lines can fill it, two lines together bring less than one alone, because
+  their goods arrive at the same moment now and then, and some have to go back. That was so before the turns as well, whenever one line did not happen to keep
+  the other one out. Of 5,500 random cases, 2.0% get over a third less than in 0.2.0, the worst 71% (two goods in whole stacks), and 3.8% a third more.
+  Leaving a line only what it really uses was tried and let others starve again. Pausing the turns when a place gets less changed nothing.
+- Measure changes to these rules with hundreds of random cases, and against a second run of the old version: single cases differ by 10% from run to run,
+  and more if one line leads into two sides. A fast line sometimes slows down by a quarter for some hundred ticks, also without these rules, so a check
+  that compares amounts has to add up several copies. `tick sprint` on 1.21.4 plays 3,000 ticks of 100 lines in under a minute. Measure tick times with nothing
+  else running, because lines that reach the tick budget seem slower.
 - Chunk tickets only load chunks to `FULL`, and sources only pull in block-ticking chunks, so a line never keeps itself
   loaded. The source bus and the destination stay loaded while cargo is moving.
 - `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits the access of the network of its own type;

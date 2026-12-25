@@ -3,6 +3,17 @@
 Write what changes under a `## Unreleased` heading at the top. `just publish <version>` gives that heading the version, and uses the
 text below it on CurseForge, Modrinth, and GitHub.
 
+## Unreleased
+
+### Fixed
+
+- If several lines filled the same slot of a machine or chest, one of them could get very little or stop. They now take turns. The same goes for several chests at one line, and for slow lines next to tier 4 and 5.
+
+### Known problems
+
+- A tier 1 line that fills the same slot as a much faster line still gets only a part of its speed, in rare cases almost nothing
+- If a machine empties a slot completely each time, about as fast as your lines can fill it, two lines into that slot can bring less together than one alone did before. Usually that is a few percent, but in rare cases it can be more than half. Slots that hold a single item or bucket, and machines that take whole stacks several times per second, are affected most. One line for such a slot is best.
+
 ## 0.2.0
 
 Settings for everything, a fifth tier, pipes and controllers that connect to other mods, and working tanks on new Minecraft versions.
