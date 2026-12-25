@@ -4,7 +4,11 @@ import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleB
 import com.github.drewchase.fabric.transpo.block.PumpBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
+import com.github.drewchase.fabric.transpo.client.screen.ConfigScreen;
+import com.github.drewchase.fabric.transpo.config.Setting;
+import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
+import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
@@ -13,6 +17,14 @@ import com.github.drewchase.fabric.transpo.portal.PortalSystem;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
+import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.BusGraph;
+import com.github.drewchase.fabric.transpo.storage.FluidKey;
+import com.github.drewchase.fabric.transpo.storage.FluidStorage;
+import com.github.drewchase.fabric.transpo.storage.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -24,6 +36,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+
+import java.util.Map;
+import java.util.stream.Stream;
 
 /** Opens every screen, tab and dialog, and takes a picture of each. */
 final class ClientSteps {
@@ -50,10 +67,16 @@ final class ClientSteps {
         switch (System.getProperty("transpo.part", "")) {
             case "items" -> items(test);
             case "blocks" -> blocks(test);
-            case "portals" -> portals(test);
+            case "portals" -> {
+                hands(test);
+                fluids(test);
+                portals(test);
+            }
             default -> {
                 items(test);
                 blocks(test);
+                hands(test);
+                fluids(test);
                 portals(test);
             }
         }
@@ -83,6 +106,41 @@ final class ClientSteps {
         test.use(ITEM).shot("item_scale4");
         test.escape();
         test.scale(2);
+        settings(test);
+    }
+
+    /** The settings, opened by the command and by the list of mods. */
+    private static void settings(TestClient test) {
+        int w = 430, h = 270;
+        test.commands("execute as @a run transpo config");
+        test.shot("settings");
+        test.click(w, h, 40, 48).shot("settings_tiers");
+        test.type(w, h, 330, 12, "tier 5").shot("settings_search");
+        test.escape();
+        test.commands("execute as @a run transpo config");
+        test.type(w, h, 330, 12, "capacity void").shot("settings_one");
+
+        // Another computer decides, as on a server.
+        test.escape();
+        Setting amount = Settings.find("item_buses.tier_1.amount");
+        test.show(() -> Settings.useServer(Map.of(amount, 5L)));
+        test.commands("execute as @a run transpo config");
+        test.click(w, h, 40, 48).shot("settings_server");
+        test.sees("the values of a server count", client -> amount.get() == 5);
+        test.show(Settings::leaveServer);
+        test.sees("the own values return", client -> amount.get() == 1);
+        test.escape();
+
+        test.show(() -> {
+            if (ClientPlatform.hasModList()) TestClient.open(ClientPlatform.settings(null));
+        });
+        test.sees("the list of mods opens the settings", client -> client.screen instanceof ConfigScreen || !ClientPlatform.hasModList());
+        test.escape();
+        test.scale(4);
+        test.commands("execute as @a run transpo config");
+        test.shot("settings_scale4");
+        test.escape();
+        test.scale(2);
     }
 
     private static void blocks(TestClient test) {
@@ -91,6 +149,12 @@ final class ClientSteps {
         test.click(340, 206, 60, 80).shot("universal_selected");
         test.escape();
         test.use(BATTERY).shot("battery");
+        test.click(320, 208, 60, 85).shot("battery_none");
+        test.escape();
+        test.server(ClientSteps::charge);
+        test.use(BATTERY).shot("battery_linked");
+        test.escape();
+        test.use(UNIVERSAL).click(340, 206, 90, 35).shot("universal_energy");
         test.escape();
         test.hold("transpo:wireless_universal_controller").useItem().shot("wireless_universal");
         test.escape();
@@ -119,6 +183,11 @@ final class ClientSteps {
         test.commands("tp @a -14 -60 1.5 150 -10");
         test.pause(20);
         test.shot("world_buses_back");
+
+        // The three kinds of the fifth tier, as crossings, straight pipes and ends.
+        test.commands("tp @a -28.5 -60 -9 0 -6");
+        test.pause(40);
+        test.shot("world_tier_5");
 
         // What only shows while the player does something: a pump's area, and the choice of a new tier.
         test.commands("tp @a -42.0 -60 7.5 -45 -3");
@@ -151,6 +220,118 @@ final class ClientSteps {
         test.shot("world_portal_waves");
     }
 
+    private static BlockPos hand(int index) {
+        return new BlockPos(-20 + 4 * index, -60, 30);
+    }
+
+    /** Clicks blocks with something in the hand. What the block does not take must not end up next to it. */
+    private static void hands(TestClient test) {
+        test.server(server -> {
+            ServerLevel level = server.overworld();
+            Block[] blocks = {TranspoRegistries.TANKS.get(0), TranspoRegistries.PUMPS.get(0), TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK, TranspoRegistries.UNIVERSAL_CONTROLLER, TranspoRegistries.NETWORK_BATTERIES.get(0), TranspoRegistries.VOID_GENERATOR};
+            for (int i = 0; i < blocks.length; i++) level.setBlockAndUpdate(hand(i), blocks[i].defaultBlockState());
+            for (int i = 6; i < 8; i++) {
+                level.setBlockAndUpdate(hand(i).south(), Blocks.CHEST.defaultBlockState());
+                place(level, hand(i), TranspoRegistries.ITEM_TRANSFER_BUSES.get(0));
+            }
+        });
+        test.hold("minecraft:water_bucket").press(hand(0));
+        test.expect("water bucket fills a tank", server -> amount(server.overworld()) == FluidStorage.BUCKET);
+        test.expect("water stays out of the world", server -> dry(server, hand(0)));
+        test.sees("the client knows what is in the tank", client -> amount(client.level) == FluidStorage.BUCKET && client.screen == null);
+        test.hold("minecraft:bucket").press(hand(0));
+        test.expect("empty bucket empties a tank", server -> amount(server.overworld()) == 0);
+        test.hold("air").press(hand(0));
+        test.sees("a tank has no screen", client -> client.screen == null);
+        test.hold("minecraft:water_bucket").press(hand(1));
+        test.sees("a pump takes the bucket instead of opening", client -> client.screen == null);
+        test.expect("a pump spills nothing", server -> dry(server, hand(1)));
+        String[] names = {"item controller", "universal controller", "battery", "void generator", "bus"};
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i];
+            BlockPos pos = hand(2 + i);
+            test.hold("minecraft:water_bucket");
+            // Buses take water themselves.
+            if (i == 4) test.hold("minecraft:lava_bucket");
+            test.press(pos).sees(name + " opens with a bucket in the hand", client -> client.screen != null);
+            test.escape();
+            test.expect(name + " spills nothing", server -> dry(server, pos));
+        }
+        BlockPos bus = hand(7);
+        test.hold("transpo:wrench").press(bus);
+        test.expect("wrench changes a bus", server -> sides(server, bus).anyMatch(mode -> mode != FaceMode.IGNORE));
+        test.sees("wrench opens nothing", client -> client.screen == null);
+        test.hold("transpo:filter_mesh").sneak(true).press(bus);
+        test.expect("filter mesh attaches", server -> BusSystem.get(server).filter(server.overworld(), bus) != null);
+        test.hold("transpo:item_transfer_bus_tier_3").press(bus);
+        test.expect("holding a better bus upgrades", server -> server.overworld().getBlockState(bus).is(TranspoRegistries.ITEM_TRANSFER_BUSES.get(2)));
+        test.sneak(false);
+        test.hold("minecraft:water_bucket").press(bus);
+        test.expect("a bus takes water in itself", server -> server.overworld().getFluidState(bus).isSource());
+        test.hold("minecraft:stone").press(hand(0));
+        test.expect("blocks can be placed on a tank", server -> server.overworld().getBlockState(hand(0).north()).is(Blocks.STONE));
+        test.hold("air");
+    }
+
+    private static boolean dry(MinecraftServer server, BlockPos pos) {
+        for (Direction side : Direction.values()) if (!server.overworld().getFluidState(pos.relative(side)).isEmpty()) return false;
+        return true;
+    }
+
+    private static long amount(net.minecraft.world.level.Level level) {
+        return level.getBlockEntity(hand(0)) instanceof TankBlockEntity tank ? tank.amount() : -1;
+    }
+
+    private static Stream<FaceMode> sides(MinecraftServer server, BlockPos pos) {
+        int node = BusSystem.get(server).graph(server.overworld()).node(pos.asLong());
+        return Stream.of(Direction.values()).map(side -> BusGraph.mode(node, side));
+    }
+
+    /** Fluids in tanks and in the gauge of a pump, and the items in linked controllers. */
+    private static void fluids(TestClient test) {
+        BlockPos pump = new BlockPos(30, -60, 30);
+        test.server(server -> {
+            ServerLevel level = server.overworld();
+            tank(level, 0, 0, 0, Fluids.WATER, 1);
+            tank(level, 2, 0, 1, Fluids.LAVA, 0.7);
+            for (int i = 0; i < 4; i++) tank(level, 4 + i % 2, i / 2, 2, Fluids.WATER, i / 2 == 0 ? 1 : 0.5);
+            for (int i = 0; i < 2; i++) tank(level, 7, i, 3, Fluids.LAVA, i == 0 ? 1 : 0.3);
+            Item[] icons = {Items.REDSTONE_BLOCK, Items.EMERALD_BLOCK, Items.GOLD_BLOCK};
+            for (int i = 0; i < icons.length; i++) {
+                BlockPos pos = new BlockPos(20 + 2 * i, -60, 40);
+                level.setBlockAndUpdate(pos, TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK.defaultBlockState());
+                NetworkControllerBlock.link(level, pos, add(server, TransferType.ITEM, "Shown " + i, icons[i], DyeColor.WHITE, true), server.getPlayerList().getPlayers().get(0));
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(pump.offset(-1, -1, -1), pump.offset(1, -1, 1))) level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(pump, TranspoRegistries.PUMPS.get(0).defaultBlockState());
+            try (Transaction transaction = Transaction.openOuter()) {
+                ((PumpBlockEntity) level.getBlockEntity(pump)).energy(Direction.UP).insert(1000, transaction);
+                transaction.commit();
+            }
+        });
+        test.commands("tp @a 4 -60 36.5 0 0");
+        test.pause(40);
+        test.shot("world_tanks");
+        test.commands("tp @a 22.5 -60 37.5 0 25");
+        test.pause(20);
+        test.shot("world_controllers");
+        test.commands("tp @a 30.5 -60 27.5 0 20");
+        test.sees("a pump fills up", client -> client.player.getX() > 30);
+        test.pause(150);
+        test.use(pump).shot("pump_filled");
+        test.escape();
+    }
+
+    private static void tank(ServerLevel level, int x, int y, int tier, Fluid fluid, double part) {
+        BlockPos pos = new BlockPos(x, -60 + y, 40);
+        place(level, pos, TranspoRegistries.TANKS.get(tier));
+        var storage = ((TankBlockEntity) level.getBlockEntity(pos)).storage();
+        try (Transaction transaction = Transaction.openOuter()) {
+            storage.insert(FluidKey.of(fluid), (long) (storage.getCapacity() * part), transaction);
+            transaction.commit();
+        }
+    }
+
     private static PortalShape shape(BlockPos min) {
         return new PortalShape(Axis.Z, min, 2, 3, min, null, null);
     }
@@ -181,6 +362,17 @@ final class ClientSteps {
                 level.setBlockAndUpdate(bus.relative(side), Blocks.BREWING_STAND.defaultBlockState());
                 BusSystem.get(server).setMode(level, bus, side, modes[side.ordinal()]);
             }
+        }
+        Block[] fifth = {TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), TranspoRegistries.FLUID_TRANSFER_BUSES.get(4), TranspoRegistries.ENERGY_CABLES.get(4)};
+        Block[] ends = {Blocks.CHEST, TranspoRegistries.TANKS.get(3), TranspoRegistries.VOID_GENERATOR};
+        for (int i = 0; i < 3; i++) {
+            BlockPos start = new BlockPos(-32, -60 + 2 * i, -1);
+            level.setBlockAndUpdate(start, ends[i].defaultBlockState());
+            level.setBlockAndUpdate(start.east(6), ends[i].defaultBlockState());
+            for (int x = 1; x < 6; x++) place(level, start.east(x), fifth[i]);
+            place(level, start.east(3).north(), fifth[i]);
+            BusSystem.get(server).setMode(level, start.east(), Direction.WEST, FaceMode.PULL);
+            BusSystem.get(server).setMode(level, start.east(5), Direction.EAST, FaceMode.PUSH);
         }
         level.setBlockAndUpdate(SIDEWAYS_PUMP, TranspoRegistries.PUMPS.get(0).defaultBlockState().setValue(PumpBlock.FACING, Direction.SOUTH));
         for (int i = 0; i < 3; i++) place(level, OLD_LINE.above(i), TranspoRegistries.ITEM_TRANSFER_BUSES.get(0));
@@ -221,6 +413,16 @@ final class ClientSteps {
             portals.link(PortalIndex.get(server).portal(controller), hub, player);
             NodeIndex.get(server).rename(controller, number++ == 0 ? "Iron Mine" : "Home");
         }
+    }
+
+    /** Links the battery and the universal controller to the energy network, and half fills it. */
+    private static void charge(MinecraftServer server) {
+        var player = server.getPlayerList().getPlayers().get(0);
+        var level = server.overworld();
+        Network power = TranspoNetworks.get(server).all().stream().filter(network -> network.getName().equals("Base Power")).findFirst().orElseThrow();
+        // It takes its energy along into the network.
+        BatteryIndex.get(server).fill(GlobalPos.of(level.dimension(), BATTERY), 8_300_000);
+        for (BlockPos pos : new BlockPos[]{BATTERY, UNIVERSAL}) ((NetworkLinked) level.getBlockEntity(pos)).link(power, player);
     }
 
     private static Network add(MinecraftServer server, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {

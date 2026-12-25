@@ -43,6 +43,9 @@ final class LoaderApiTests {
         eq("api: trying to drain changes nothing", 40 * BUCKET, TestPlatform.extractFluid(w, pos, Direction.DOWN, Fluids.WATER, 1000 * BUCKET, false));
         eq("api: tank drains", 15 * BUCKET, TestPlatform.extractFluid(w, pos, Direction.DOWN, Fluids.WATER, 15 * BUCKET, true));
         eq("api: tank keeps the rest", 25 * BUCKET, tank.group().getAmount());
+        eq("api: tank drains to the last thousandth", 25 * BUCKET - BUCKET / 1000, TestPlatform.extractFluid(w, pos, Direction.DOWN, Fluids.WATER, 25 * BUCKET - BUCKET / 1000, true));
+        eq("api: and that one too", BUCKET / 1000, TestPlatform.extractFluid(w, pos, Direction.DOWN, Fluids.WATER, BUCKET / 1000, true));
+        eq("api: tank is empty", 0, tank.group().getAmount());
     }
 
     private static void pump() {

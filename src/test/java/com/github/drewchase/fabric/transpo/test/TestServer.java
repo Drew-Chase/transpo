@@ -27,6 +27,26 @@ public class TestServer extends TestRig {
         if (t == 0) for (int x = -1; x < 2; x++) for (int z = -1; z < 2; z++) sv.getLevel(Level.NETHER).setChunkForced(x, z, true);
         return all && sv.getLevel(Level.NETHER).isPositionEntityTicking(BlockPos.ZERO);
     }
+    /** These change what the others rely on, so they wait until those are done. */
+    private static void late() {
+        int last = STEPS.stream().mapToInt(Step::at).max().orElse(0);
+        at(last + 5, () -> {
+            try {
+                CommandTests.build();
+            } catch (Exception e) {
+                e.printStackTrace();
+                check("commands", false, e);
+            }
+        });
+        at(last + 140, () -> {
+            try {
+                ConfigTests.build();
+            } catch (Exception e) {
+                e.printStackTrace();
+                check("config", false, e);
+            }
+        });
+    }
     private static void savedItems() { try { SavedItemTests.build(); } catch (Exception e) { e.printStackTrace(); check("saved items", false, e); } }
     public void start() {
         if (MODE.equals("client")) return;
@@ -35,16 +55,17 @@ public class TestServer extends TestRig {
             return;
         }
         StorageTests.register();
-        BlockStorages.ENERGY.register(Blocks.BARREL, (l, p) -> CELLS.get(GlobalPos.of(l.dimension(), p)));
+        PipeTests.register();
+        BlockStorages.ENERGY.register(Blocks.BARREL, (l, p, side) -> CELLS.get(GlobalPos.of(l.dimension(), p)));
         Events.serverTick(sv -> {
             t++;
             if (begin < 0) { if (!ready(sv)) return; begin = t; }
             if (t == begin) { unlimited(); server = sv; w = sv.overworld(); nether = sv.getLevel(Level.NETHER); player = TestPlatform.player(w);
-                if (!MODE.isEmpty()) { try { if (MODE.equals("old")) OldWorldTests.build(); else RestartTests.build(); } catch (Exception e) { check("two", false, e); } } else for (Runnable r : new Runnable[]{EnergyTests::build, PumpTests::build, BatteryTests::build, RecipeTests::build, ToolTests::build, UniversalControllerTests::build, NodeTests::build, WirelessControllerTests::build, PortalTests::build, WaterTests::build, LoaderApiTests::build, StorageTests::build, TestServer::savedItems, CargoTests::build}) try { r.run(); } catch (Throwable e) { e.printStackTrace(); check("build", false, e); } }
+                if (!MODE.isEmpty()) { try { if (MODE.equals("mods")) OtherModsTests.build(); else if (MODE.equals("old")) OldWorldTests.build(); else RestartTests.build(); } catch (Exception e) { check("two", false, e); } } else for (Runnable r : new Runnable[]{EnergyTests::build, PumpTests::build, BatteryTests::build, RecipeTests::build, ToolTests::build, UniversalControllerTests::build, NodeTests::build, WirelessControllerTests::build, PortalTests::build, WaterTests::build, TankTests::build, UnlimitedTests::build, LoaderApiTests::build, PipeTests::build, StorageTests::build, TestServer::savedItems, CargoTests::build}) try { r.run(); } catch (Throwable e) { e.printStackTrace(); check("build", false, e); } if (MODE.isEmpty()) late(); }
             now = t - begin;
             for (Step s : java.util.List.copyOf(STEPS)) if (s.at() == t - begin) try { s.run().run(); } catch (Throwable e) { e.printStackTrace(); check("step", false, e); }
             int last = STEPS.stream().mapToInt(Step::at).max().orElse(0);
-            if (t > begin && t - begin == last + 5) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { PlayerTests.save(); { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_rest.txt"), StorageTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
+            if (t > begin && t - begin == last + 5) { System.out.println("RIG DONE passed=" + passed + " failed=" + failed); if (MODE.isEmpty()) try { PlayerTests.save(); { java.nio.file.Files.writeString(java.nio.file.Path.of("expect.txt"), RestartTests.total()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_buses.txt"), RestartTests.buses()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_portals.txt"), PortalTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_history.txt"), NodeTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_rest.txt"), StorageTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_config.txt"), ConfigTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_pipes.txt"), PipeTests.snapshot()); java.nio.file.Files.writeString(java.nio.file.Path.of("expect_unlimited.txt"), UnlimitedTests.snapshot()); } } catch (Exception e) { e.printStackTrace(); } sv.halt(false); }
         });
     }
 }

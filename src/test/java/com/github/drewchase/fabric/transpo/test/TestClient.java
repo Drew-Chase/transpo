@@ -1,9 +1,11 @@
 package com.github.drewchase.fabric.transpo.test;
 
 import com.github.drewchase.fabric.transpo.storage.Moves;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +33,9 @@ import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 *///?}
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -40,6 +44,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Creates a flat world, plays the steps of {@link ClientSteps} and closes the game. Everything that depends on the
@@ -54,9 +59,11 @@ public class TestClient  {
     private Minecraft client;
     private boolean created;
     private int wait = 40;
+    /** Only while the steps are written down. */
+    private boolean sneaking;
     private int waited;
-    private int shots;
-    private int missing;
+    private volatile int shots;
+    private volatile int missing;
 
     public void start() {
         if (!System.getProperty("transpo.test", "").equals("client")) return;
@@ -172,6 +179,38 @@ public class TestClient  {
         return thenHide(() -> client.gameMode.useItemOn(client.player, /*? if <1.19 {*//*client.level, *//*?}*/InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
     }
 
+    /**
+     * Presses the real key on the north side of a block, so everything happens that happens for a player: the client decides
+     * first, and what the block does not want goes to the item in the hand. {@link #use} only tells the block.
+     */
+    TestClient press(BlockPos pos) {
+        // The eyes are 1.62 above the feet, or 1.27 while sneaking, two blocks away from the middle.
+        commands("tp @a " + (pos.getX() + 0.5) + " " + pos.getY() + " " + (pos.getZ() - 1.5) + " 0 " + Math.toDegrees(Math.atan2(sneaking ? 0.77 : 1.12, 2)));
+        then(() -> client.screen == null && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos), SETTLE, () -> {
+            if (!(client.hitResult instanceof BlockHitResult aimed) || !aimed.getBlockPos().equals(pos)) fail("aim at " + pos, (client.hitResult instanceof BlockHitResult hit ? hit.getBlockPos() : client.hitResult) + " " + client.screen);
+            KeyMapping.click(client.options.keyUse.getDefaultKey());
+        });
+        pause(SETTLE);
+        return this;
+    }
+
+    /** Checks something on the server. */
+    TestClient expect(String name, Predicate<MinecraftServer> check) {
+        server(server -> {
+            if (check.test(server)) shots++;
+            else fail(name, "");
+        });
+        return this;
+    }
+
+    /** Checks what the player sees. */
+    TestClient sees(String name, Predicate<Minecraft> check) {
+        return then(() -> check.test(client), SETTLE, () -> {
+            if (check.test(client)) shots++;
+            else fail(name, client.screen);
+        });
+    }
+
     /** A screen puts the cursor in the middle, so it moves away again before the picture. */
     private TestClient thenHide(Runnable action) {
         then(3, action);
@@ -185,7 +224,12 @@ public class TestClient  {
     }
 
     TestClient sneak(boolean down) {
+        sneaking = down;
         return then(SETTLE, () -> client.options.keyShift.setDown(down));
+    }
+
+    static void open(@Nullable Screen screen) {
+        Minecraft.getInstance()./*? if >=26.2 {*//*gui.*//*?}*/setScreen(screen);
     }
 
     TestClient show(Runnable action) {

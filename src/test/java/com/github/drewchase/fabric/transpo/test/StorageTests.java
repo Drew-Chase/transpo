@@ -53,8 +53,8 @@ final class StorageTests {
 
     /** Before the world loads, because the loaders ask only once. */
     static void register() {
-        BlockStorages.ITEMS.register(MACHINE, (level, pos) -> MACHINES.get(pos));
-        BlockStorages.ENERGY.register(MACHINE, (level, pos) -> POWERED.get(pos));
+        BlockStorages.ITEMS.register(MACHINE, (level, pos, side) -> MACHINES.get(pos));
+        BlockStorages.ENERGY.register(MACHINE, (level, pos, side) -> POWERED.get(pos));
     }
 
     static void build() {

@@ -1,11 +1,14 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.compat.SavedItems;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
 import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.storage.ItemKey;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -65,6 +68,21 @@ final class SavedItemTests extends TestRig {
         }
     }
 
+    /** Without its mod an item cannot be read. The world may be opened with the mod again, so the bus keeps it as it was. */
+    private static void goneInBus() throws Exception {
+        BlockPos pos = next();
+        w.setBlockAndUpdate(pos, TranspoRegistries.ITEM_TRANSFER_BUSES.get(2).defaultBlockState());
+        TransferBusBlockEntity bus = TransferBusBlockEntity.at(w, pos);
+        bus.load(tag("{Buffers:[{side:4b,resource:{item:\"nomod:nothing\"},amount:641L},{side:4b,resource:{item:\"minecraft:dirt\"},amount:3L}],Held:[{side:4b,resource:{item:\"nomod:other\"},amount:642L}]}"));
+        eq("a bus reads what it knows", 3, bus.buffer(ItemTransferKind.INSTANCE, Direction.WEST).total());
+        String saved = Game.save(bus).toString();
+        check("a bus keeps waiting items of a missing mod", saved.contains("nomod:nothing") && saved.contains("641"), saved);
+        check("and those on their way", saved.contains("nomod:other") && saved.contains("642"), saved);
+        bus.load(Game.save(bus));
+        check("also the second time", Game.save(bus).toString().contains("nomod:nothing"), "");
+        w.removeBlock(pos, false);
+    }
+
     static void build() throws Exception {
         fillChest();
         checkChest();
@@ -77,6 +95,7 @@ final class SavedItemTests extends TestRig {
         check("another item is not the same", !ItemKey.load(tag("{item:\"minecraft:diamond_sword\",tag:{Damage:8}}")).equals(sword), "");
         ItemKey gone = ItemKey.load(tag("{item:\"nomod:nothing\"}"));
         check("removed item is blank", gone.isBlank(), gone);
+        goneInBus();
         // Renamed in 1.20.3.
         Item grass = SavedItems.item("minecraft:grass");
         check("renamed item", grass != Items.AIR && BuiltInRegistries.ITEM.getKey(grass).getPath().matches("(short_)?grass"), grass);

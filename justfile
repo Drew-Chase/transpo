@@ -57,6 +57,11 @@ server target=default_target:
 test +targets=default_target:
     {{ gradle }} testAll "-Ptargets={{ replace(targets, " ", ",") }}" --continue
 
+[doc("Run our blocks next to other mods, such as `just test-mods 1.20.1-fabric path/to/jars`")]
+[group("test")]
+test-mods target jars:
+    {{ gradle }} ":{{ target }}:testWithMods" "-Pwith={{ jars }}"
+
 [doc("Run the server checks for every target")]
 [group("test")]
 test-all:

@@ -19,6 +19,10 @@ final class Pictures {
 	/** Moves all the time, so it never looks the same twice. */
 	private static final List<String> MOVING = List.of("world_portal_waves.png");
 
+	/** From 1.20.5 on, the game blurs what is behind a screen without slots. Only the panel in the middle can be compared. */
+	private static final String PANEL = "settings";
+	private static final double PANEL_WIDTH = 0.44, PANEL_HEIGHT = 0.48;
+
 	private Pictures() {
 	}
 
@@ -31,7 +35,7 @@ final class Pictures {
 
 	private static String compareOne(Path file, Path expected) {
 		if (!Files.exists(expected)) return "";
-		double share = difference(read(file), read(expected));
+		double share = difference(crop(file), crop(expected));
 		return share <= LIMIT ? "" : String.format(Locale.ROOT, "%s: %.1f%% differs from %s", file, share * 100, expected);
 	}
 
@@ -41,6 +45,13 @@ final class Pictures {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	private static BufferedImage crop(Path file) {
+		BufferedImage picture = read(file);
+		if (!file.getFileName().toString().startsWith(PANEL)) return picture;
+		int width = (int) (picture.getWidth() * PANEL_WIDTH), height = (int) (picture.getHeight() * PANEL_HEIGHT);
+		return picture.getSubimage((picture.getWidth() - width) / 2, (picture.getHeight() - height) / 2, width, height);
 	}
 
 	private static double difference(BufferedImage first, BufferedImage second) {

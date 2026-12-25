@@ -45,6 +45,10 @@ final class TestPlatform {
         /*return new Game.Stranger(level, profile);*/
     }
 
+    static boolean isLoaded(String mod) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(mod);
+    }
+
     static void beforeTick(Runnable listener) {
         ServerTickEvents.START_SERVER_TICK.register(server -> listener.run());
     }
@@ -106,6 +110,84 @@ final class TestPlatform {
         //? if <1.19
         /*try (Transaction transaction = Transaction.openOuter()) {*/
         for (StorageView<FluidVariant> view : /*? if >=1.19 {*/storage/*?} else {*//*storage.iterable(transaction)*//*?}*/) amount += view.getAmount();
+        /*? if <1.19 {*//*}*//*?}*/
+        return amount;
+    }
+
+    static long extractItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        try (Transaction transaction = Transaction.openOuter()) {
+            long moved = storage.extract(ItemVariant.of(item), amount, transaction);
+            if (real) transaction.commit();
+            return moved;
+        }
+    }
+
+    /** How many of these stacks find a place for a pipe that plans first and gives each slot to one of them, as Mekanism does. */
+    static long plan(ServerLevel level, BlockPos pos, Direction side, Item... stacks) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        long placed = 0;
+        try (Transaction transaction = Transaction.openOuter()) {
+            for (Item item : stacks) if (storage.insert(ItemVariant.of(item), item.getDefaultInstance().getMaxStackSize(), transaction) == item.getDefaultInstance().getMaxStackSize()) placed++;
+        }
+        return placed;
+    }
+
+    /** What a pipe gets that goes over all slots once and takes everything it finds. */
+    static long takeAll(ServerLevel level, BlockPos pos, Direction side) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        long taken = 0;
+        try (Transaction transaction = Transaction.openOuter()) {
+            for (StorageView<ItemVariant> view : /*? if >=1.19 {*/storage/*?} else {*//*storage.iterable(transaction)*//*?}*/) {
+                if (!view.isResourceBlank()) taken += view.extract(view.getResource(), Long.MAX_VALUE, transaction);
+            }
+            transaction.commit();
+        }
+        return taken;
+    }
+
+    /** How much one slot promises for an item, without looking at those before it. */
+    static long trySlot(ServerLevel level, BlockPos pos, Direction side, int slot, Item item, int amount) {
+        return insertItem(level, pos, side, item, amount, false);
+    }
+
+    /** What a pipe gets of an item that plans from the last slot to the first, and then takes its plan in two steps from each. Another item counts as -1000. */
+    static long takePlanned(ServerLevel level, BlockPos pos, Direction side, Item item) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        long taken = 0;
+        try (Transaction transaction = Transaction.openOuter()) {
+            for (StorageView<ItemVariant> view : /*? if >=1.19 {*/storage/*?} else {*//*storage.iterable(transaction)*//*?}*/) {
+                if (!view.getResource().isOf(item)) continue;
+                taken += view.extract(ItemVariant.of(item), 1, transaction);
+                taken += view.extract(ItemVariant.of(item), Long.MAX_VALUE, transaction);
+            }
+            transaction.commit();
+        }
+        return taken;
+    }
+
+    /** Tries out more than fits, piece by piece, and then does it for real. */
+    static long tryAndInsert(ServerLevel level, BlockPos pos, Direction side, Item item, int amount) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        try (Transaction transaction = Transaction.openOuter()) {
+            long left = amount;
+            for (int i = 0; i < 9 && left > 0; i++) left -= storage.insert(ItemVariant.of(item), left, transaction);
+        }
+        return insertItem(level, pos, side, item, amount, true);
+    }
+
+    static long items(ServerLevel level, BlockPos pos, Direction side) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        if (storage == null) return -1;
+        long amount = 0;
+        //? if <1.19
+        /*try (Transaction transaction = Transaction.openOuter()) {*/
+        for (StorageView<ItemVariant> view : /*? if >=1.19 {*/storage/*?} else {*//*storage.iterable(transaction)*//*?}*/) amount += view.getAmount();
         /*? if <1.19 {*//*}*//*?}*/
         return amount;
     }

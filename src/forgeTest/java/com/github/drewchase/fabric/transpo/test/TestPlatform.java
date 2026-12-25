@@ -31,6 +31,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 //?}
+import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 //? if neoforge && >=1.20.3 {
 /*import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -65,6 +66,10 @@ final class TestPlatform {
         return FakePlayerFactory.get(level, profile);
         //?} else
         /*return new Game.Stranger(level, profile);*/
+    }
+
+    static boolean isLoaded(String mod) {
+        return ModList./*? if !(forge && >=26.1) {*/get()./*?}*/isLoaded(mod);
     }
 
     static void beforeTick(Runnable listener) {
@@ -133,11 +138,85 @@ final class TestPlatform {
     }
 
     static long fluid(ServerLevel level, BlockPos pos, Direction side) {
-        return ask(Capabilities.Fluid.BLOCK, level, pos, side, tank -> tank.getAmountAsLong(0) * UNIT);
+        return ask(Capabilities.Fluid.BLOCK, level, pos, side, tank -> java.util.stream.IntStream.range(0, tank.size()).mapToLong(tank::getAmountAsLong).sum() * UNIT);
     }
 
     static long insertItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
         return ask(Capabilities.Item.BLOCK, level, pos, side, items -> moved(real, transaction -> items.insert(ItemResource.of(item), amount(amount), transaction)));
+    }
+
+    static long extractItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> moved(real, transaction -> items.extract(ItemResource.of(item), amount(amount), transaction)));
+    }
+
+    /^* How many of these stacks find a place for a pipe that plans first and gives each slot to one of them, as Mekanism does. *^/
+    static long plan(ServerLevel level, BlockPos pos, Direction side, Item... stacks) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> {
+            java.util.Set<Integer> taken = new java.util.HashSet<>();
+            long placed = 0;
+            for (Item item : stacks) {
+                int size = item.getDefaultInstance().getMaxStackSize();
+                for (int slot = 0; slot < items.size(); slot++) {
+                    int place = slot;
+                    if (taken.contains(slot) || !items.isValid(slot, ItemResource.of(item)) || moved(false, transaction -> items.insert(place, ItemResource.of(item), size, transaction)) < size) continue;
+                    taken.add(slot);
+                    placed++;
+                    break;
+                }
+            }
+            return placed;
+        });
+    }
+
+    /^* What a pipe gets that goes over all slots once and takes everything it finds. ^/
+    static long takeAll(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> {
+            long taken = 0;
+            int slots = items.size();
+            for (int slot = 0; slot < slots; slot++) {
+                int place = slot;
+                ItemResource item = items.getResource(slot);
+                // Tried first, as NeoForge's own loops do.
+                if (!item.isEmpty() && moved(false, transaction -> items.extract(place, item, Integer.MAX_VALUE, transaction)) > 0) taken += moved(true, transaction -> items.extract(place, item, Integer.MAX_VALUE, transaction));
+            }
+            return taken;
+        });
+    }
+
+    /^* How much one slot promises for an item, without looking at those before it. ^/
+    static long trySlot(ServerLevel level, BlockPos pos, Direction side, int slot, Item item, int amount) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> moved(false, transaction -> items.insert(slot, ItemResource.of(item), amount, transaction)));
+    }
+
+    /^* What a pipe gets of an item that plans from the last slot to the first, and then takes its plan in two steps from each. Another item counts as -1000. ^/
+    static long takePlanned(ServerLevel level, BlockPos pos, Direction side, Item item) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> {
+            java.util.Map<Integer, Integer> plan = new java.util.LinkedHashMap<>();
+            for (int slot = items.size() - 1; slot >= 0; slot--) if (items.getResource(slot).is(item)) plan.put(slot, items.getAmountAsInt(slot));
+            // All of it together, or nothing.
+            return moved(true, transaction -> {
+                long taken = 0;
+                for (java.util.Map.Entry<Integer, Integer> entry : plan.entrySet()) {
+                    taken += items.extract(entry.getKey(), ItemResource.of(item), 1, transaction);
+                    taken += items.extract(entry.getKey(), ItemResource.of(item), entry.getValue() - 1, transaction);
+                }
+                return taken;
+            });
+        });
+    }
+
+    /^* Tries out more than fits, piece by piece, and then does it for real. ^/
+    static long tryAndInsert(ServerLevel level, BlockPos pos, Direction side, Item item, int amount) {
+        ask(Capabilities.Item.BLOCK, level, pos, side, items -> moved(false, transaction -> {
+            int left = amount;
+            for (int slot = 0; slot < items.size() && left > 0; slot++) left -= items.insert(slot, ItemResource.of(item), left, transaction);
+            return amount - left;
+        }));
+        return insertItem(level, pos, side, item, amount, true);
+    }
+
+    static long items(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(Capabilities.Item.BLOCK, level, pos, side, items -> java.util.stream.IntStream.range(0, items.size()).mapToLong(items::getAmountAsLong).sum());
     }
     *///?} else {
     private static IFluidHandler.FluidAction action(boolean real) {
@@ -165,11 +244,84 @@ final class TestPlatform {
     }
 
     static long fluid(ServerLevel level, BlockPos pos, Direction side) {
-        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.FluidHandler.BLOCK*//*?} else {*/ForgeCapabilities.FLUID_HANDLER/*?}*/, level, pos, side, tank -> (long) tank.getFluidInTank(0).getAmount() * UNIT);
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.FluidHandler.BLOCK*//*?} else {*/ForgeCapabilities.FLUID_HANDLER/*?}*/, level, pos, side, tank -> java.util.stream.IntStream.range(0, tank.getTanks()).mapToLong(slot -> tank.getFluidInTank(slot).getAmount()).sum() * UNIT);
     }
 
     static long insertItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
         return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> amount - ItemHandlerHelper.insertItemStacked(items, new ItemStack(item, amount(amount)), !real).getCount());
+    }
+
+    static long extractItem(ServerLevel level, BlockPos pos, Direction side, Item item, long amount, boolean real) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> {
+            long left = amount;
+            for (int slot = 0; slot < items.getSlots() && left > 0; slot++) {
+                if (items.getStackInSlot(slot).is(item)) left -= items.extractItem(slot, amount(left), !real).getCount();
+            }
+            return amount - left;
+        });
+    }
+
+    /** How many of these stacks find a place for a pipe that plans first and gives each slot to one of them, as Mekanism does. */
+    static long plan(ServerLevel level, BlockPos pos, Direction side, Item... stacks) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> {
+            java.util.Set<Integer> taken = new java.util.HashSet<>();
+            long placed = 0;
+            for (Item item : stacks) {
+                int size = item.getDefaultInstance().getMaxStackSize();
+                for (int slot = 0; slot < items.getSlots(); slot++) {
+                    int place = slot;
+                    if (taken.contains(slot) || !items.isItemValid(slot, new ItemStack(item, size)) || !items.insertItem(place, new ItemStack(item, size), true).isEmpty()) continue;
+                    taken.add(slot);
+                    placed++;
+                    break;
+                }
+            }
+            return placed;
+        });
+    }
+
+    /** What a pipe gets that goes over all slots once and takes everything it finds. */
+    static long takeAll(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> {
+            long taken = 0;
+            int slots = items.getSlots();
+            for (int slot = 0; slot < slots; slot++) taken += items.extractItem(slot, Integer.MAX_VALUE, false).getCount();
+            return taken;
+        });
+    }
+
+    /** How much one slot promises for an item, without looking at those before it. */
+    static long trySlot(ServerLevel level, BlockPos pos, Direction side, int slot, Item item, int amount) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> amount - items.insertItem(slot, new ItemStack(item, amount), true).getCount());
+    }
+
+    /** What a pipe gets of an item that plans from the last slot to the first, and then takes its plan in two steps from each. Another item counts as -1000. */
+    static long takePlanned(ServerLevel level, BlockPos pos, Direction side, Item item) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> {
+            java.util.Map<Integer, Integer> plan = new java.util.LinkedHashMap<>();
+            for (int slot = items.getSlots() - 1; slot >= 0; slot--) {
+                ItemStack stack = items.extractItem(slot, Integer.MAX_VALUE, true);
+                if (stack.is(item)) plan.put(slot, stack.getCount());
+            }
+            long taken = 0;
+            for (java.util.Map.Entry<Integer, Integer> entry : plan.entrySet()) {
+                for (int amount : new int[]{1, entry.getValue() - 1}) {
+                    ItemStack stack = items.extractItem(entry.getKey(), amount, false);
+                    taken += stack.is(item) ? stack.getCount() : -1000L * stack.getCount();
+                }
+            }
+            return taken;
+        });
+    }
+
+    /** Tries out more than fits, piece by piece, and then does it for real. */
+    static long tryAndInsert(ServerLevel level, BlockPos pos, Direction side, Item item, int amount) {
+        insertItem(level, pos, side, item, amount, false);
+        return insertItem(level, pos, side, item, amount, true);
+    }
+
+    static long items(ServerLevel level, BlockPos pos, Direction side) {
+        return ask(/*? if neoforge && >=1.20.3 {*//*Capabilities.ItemHandler.BLOCK*//*?} else {*/ForgeCapabilities.ITEM_HANDLER/*?}*/, level, pos, side, items -> java.util.stream.IntStream.range(0, items.getSlots()).mapToLong(slot -> items.getStackInSlot(slot).getCount()).sum());
     }
     //?}
 }

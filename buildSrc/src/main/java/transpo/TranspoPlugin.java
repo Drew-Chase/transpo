@@ -126,6 +126,16 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/world.txt"));
 			task.getSavedWorld().set(project.getLayout().getBuildDirectory().file("worlds/" + OLD_WORLD + ".zip"));
 		});
+		/* Jars of other mods, for testWithMods and for clients. */
+		var others = providers.gradleProperty("with").map(jars -> project.fileTree(jars, files -> files.include("*.jar"))).orElse(project.fileTree("no-mods"));
+		project.getTasks().register("testWithMods", ServerTest.class, task -> {
+			task.setDescription("Runs our blocks next to pipes and cables of other mods. Needs -Pwith=<folder with their jars>");
+			task.getTarget().set("mods-on-" + project.getName());
+			task.getPort().set(25600 + allTargets(project).stream().sorted().toList().indexOf(project.getName()));
+			task.getReport().set(project.getLayout().getBuildDirectory().file("reports/mods.txt"));
+			task.getMode().set("mods");
+			task.getMods().from(others);
+		});
 		/* Each of these starts three clients. */
 		var clients = project.getGradle().getSharedServices().registerIfAbsent("testClientSlots", Slots.class,
 			spec -> spec.getMaxParallelUsages().set(providers.gradleProperty("testClients").map(Integer::parseInt).orElse(2)));
@@ -137,6 +147,7 @@ public class TranspoPlugin implements Plugin<Project> {
 			task.getLoader().set(loader);
 			task.getParts().set(providers.gradleProperty("parts").orElse("items,blocks,portals").map(parts -> List.of(parts.split(","))));
 			task.getMods().from(tests, project.getRootProject().getTasks().named("flatJar", FlatJar.class).flatMap(FlatJar::getOutput));
+			task.getMods().from(others);
 			task.getPrefix().set(providers.gradleProperty("clientPrefix").map(prefix -> List.of(prefix.split(" "))).orElse(List.of()));
 			task.getMemory().set(providers.gradleProperty("testMemory").orElse("2G"));
 			task.getLauncher().set(toolchains.launcherFor(spec -> spec.getLanguageVersion().set(JavaLanguageVersion.of(java))));

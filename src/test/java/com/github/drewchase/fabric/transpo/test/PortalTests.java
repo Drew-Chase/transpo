@@ -137,7 +137,9 @@ public class PortalTests extends TestRig {
                 at(came + 400, () -> { force(nether, q, 1); once(() -> nether.isPositionEntityTicking(q) && find(id) != null, 2400, () -> at(now + 40, () -> {
                     var here = w.getEntities((Entity) null, new AABB(x.controller().pos()).inflate(6)); var there = nether.getEntities((Entity) null, new AABB(q).inflate(6)); String all = "entrance " + here + ", exit " + there;
                     boolean back = near(find(id), x);
-                    check("leaving " + kk + " one traveler" + (back ? ", back" : ""), here.size() + there.size() == 1 && find(id) != null, all);
+                    // Others can come by on their own, such as striders in the Nether.
+                    long travelers = java.util.stream.Stream.concat(here.stream(), there.stream()).filter(e -> e.getType() == EntityType.ARMOR_STAND).count();
+                    check("leaving " + kk + " one traveler" + (back ? ", back" : ""), travelers == 1 && find(id) != null, all);
                     eq("leaving " + kk + " paid for the way there", 96_000, mod(x).getAmount()); check("leaving " + kk + " paid for the way back", mod(y).getAmount() == (back ? 96_000 : 100_000), mod(y).getAmount() + " " + all);
                     if (find(id) != null) find(id).discard();
                     // Or all of them load at once after the restart.

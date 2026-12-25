@@ -21,6 +21,9 @@ public class RestartTests extends TestRig {
         StorageTests.again(Files.readString(Path.of("expect_rest.txt")));
         SavedItemTests.checkChest();
         PortalTests.again();
+        PipeTests.again(Files.readString(Path.of("expect_pipes.txt")));
+        UnlimitedTests.again(Files.readString(Path.of("expect_unlimited.txt")));
+        ConfigTests.again(Files.readString(Path.of("expect_config.txt")));
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);
         TestPlatform.beforeTick(() -> start = System.nanoTime()); Events.serverTick(s -> { sum += System.nanoTime() - start; n++; });
         for (int x = 0; x < 5; x++) for (int z = 0; z < 8; z++) w.setChunkForced(20 + x, z, true);

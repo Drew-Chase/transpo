@@ -51,6 +51,9 @@ val energyMods by configurations.creating {
 	exclude("net.fabricmc.fabric-api")
 }
 
+/** Shows the button that opens our settings. The clients have it where there is one for their version. */
+val menuMods by configurations.creating { isTransitive = false }
+
 dependencies {
 	minecraft("com.mojang:minecraft:$minecraft")
 	mappings(loom.officialMojangMappings())
@@ -66,6 +69,7 @@ dependencies {
 		if (hasProperty("deps.$name")) modLocalRuntime("maven.modrinth:$name:${dep(name)}")
 
 	testMods("net.fabricmc.fabric-api:fabric-api:${dep("fabric_api")}")
+	if (hasProperty("deps.modmenu")) menuMods("maven.modrinth:modmenu:${dep("modmenu")}")
 	energyMods("teamreborn:energy:${dep("energy")}") { isTransitive = false }
 	for (name in listOf("techreborn", "reborncore")) if (hasProperty("deps.$name")) energyMods("maven.modrinth:$name:${dep(name)}")
 }
@@ -86,5 +90,5 @@ tasks.withType<transpo.ServerTest>().configureEach {
 }
 tasks.named<transpo.ClientTest>("testClient") {
 	loaderVersion = dep("fabric_loader")
-	mods.from(testMods)
+	mods.from(testMods, menuMods)
 }

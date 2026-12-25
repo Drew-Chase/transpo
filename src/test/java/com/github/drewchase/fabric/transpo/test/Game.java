@@ -106,6 +106,13 @@ final class Game {
         return state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
     }
 
+    static CompoundTag save(BlockEntity blockEntity) {
+        //? if >=1.20.5 {
+        /*return blockEntity.saveWithFullMetadata(blockEntity.getLevel().registryAccess());
+        *///?} else
+        return blockEntity.saveWithFullMetadata();
+    }
+
     static BlockEntity reload(BlockEntity blockEntity) {
         //? if >=1.20.5 {
         /*var registries = blockEntity.getLevel().registryAccess();
@@ -156,6 +163,32 @@ final class Game {
         *///?}
     }
 
+    /** What was sent to the player who joined last. */
+    static EmbeddedChannel sent;
+
+    /** Whether the player who joined last was told to play a sound since the last question. */
+    static boolean heard(net.minecraft.sounds.SoundEvent sound) {
+        boolean heard = false;
+        for (Object packet; (packet = sent.readOutbound()) != null; ) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket played && played.getSound()/*? if >=1.19.3 {*/.value()/*?}*/ == sound) heard = true;
+        }
+        return heard;
+    }
+
+    static void operator(MinecraftServer server, ServerPlayer player, boolean operator) {
+        var who = player./*? if >=1.21.9 {*//*nameAndId*//*?} else {*/getGameProfile/*?}*/();
+        if (operator) server.getPlayerList().op(who);
+        else server.getPlayerList().deop(who);
+    }
+
+    /** Someone who may use commands such as /gamemode, or only those for everyone. */
+    static net.minecraft.commands.CommandSourceStack allow(net.minecraft.commands.CommandSourceStack source, boolean operator) {
+        //? if >=1.21.11 {
+        /*return source.withPermission(operator ? net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER : net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+        *///?} else
+        return source.withPermission(operator ? 2 : 0);
+    }
+
     /** Joins without anyone on the other end of the connection. */
     static void join(MinecraftServer server, ServerPlayer player) {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -168,6 +201,7 @@ final class Game {
         // Old Forge wants to know from the handshake, which never happened, that this client has no mods.
         channel.attr(AttributeKey.<String>valueOf("fml:netversion")).set("NONE");
         playing(channel);
+        sent = channel;
         server.getPlayerList().placeNewPlayer(connection, player/*? if >=1.20.5 {*//*, CommonListenerCookie.createInitial(player.getGameProfile(), false)*//*?} elif >=1.20.2 {*//*, CommonListenerCookie.createInitial(player.getGameProfile())*//*?}*/);
     }
 
@@ -276,6 +310,17 @@ final class Game {
         *///?} else
         String rule = name;
         server.getCommands()./*? if >=1.19 {*/performPrefixedCommand/*?} else {*//*performCommand*//*?}*/(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + rule + " " + value);
+    }
+
+    /** What the server offers a player who typed this. */
+    static List<String> suggestions(net.minecraft.server.level.ServerPlayer player, String typed) {
+        //? if >=26.4 {
+        /*var offered = TestRig.server.getCommands().suggestionBox().parse(typed, new net.minecraft.commands.ServerPlayerSuggestionContext(player)).computeSuggestions();
+        *///?} else {
+        var dispatcher = TestRig.server.getCommands().getDispatcher();
+        var offered = dispatcher.getCompletionSuggestions(dispatcher.parse(typed, player.createCommandSourceStack()));
+        //?}
+        return offered.join().getList().stream().map(com.mojang.brigadier.suggestion.Suggestion::getText).toList();
     }
 
     static boolean hasAdvancement(MinecraftServer server, String id) {

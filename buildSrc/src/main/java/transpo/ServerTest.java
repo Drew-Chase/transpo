@@ -72,6 +72,11 @@ public abstract class ServerTest extends DefaultTask {
 	@PathSensitive(PathSensitivity.NAME_ONLY)
 	public abstract ConfigurableFileCollection getOldWorlds();
 
+	/** If set, the task plays only the checks of this mode, once. */
+	@Optional
+	@Input
+	public abstract Property<String> getMode();
+
 	@Nested
 	public abstract Property<JavaLauncher> getLauncher();
 
@@ -96,6 +101,14 @@ public abstract class ServerTest extends DefaultTask {
 		Path server = getServers().get().getAsFile().toPath().resolve(getTarget().get());
 		install(server);
 		reset(server);
+		if (getMode().isPresent()) {
+			Result result = start(server, getMode().get(), "checks");
+			String line = (result.succeeded() ? "passed: " : "failed: ") + "checks " + result;
+			Files.writeString(report, line + "\n");
+			getLogger().lifecycle("{} {}", getTarget().get(), line);
+			if (!result.succeeded()) throw new GradleException(getTarget().get() + " " + line + "\n" + String.join("\n", result.problems) + "\nLogs: " + server);
+			return;
+		}
 		Result checks = start(server, "", "checks");
 		if (getSavedWorld().isPresent()) {
 			if (!checks.succeeded()) throw new GradleException("The checks failed, so their world was not saved: " + checks + "\n" + String.join("\n", checks.problems));

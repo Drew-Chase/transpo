@@ -36,10 +36,10 @@ public class RecipeTests extends TestRig {
         int n = 0; for (Item item : BuiltInRegistries.ITEM) { String id = BuiltInRegistries.ITEM.getKey(item).toString(); if (!id.startsWith("transpo:")) continue; n++; var r = recipe(id); if (r == null) { check("recipe exists " + id, false, ""); continue; }
             var g = fill(r); var all = Game.matching(w, g); boolean bus = id.contains("bus") || id.contains("cable"); int want = bus || id.endsWith("portal_frame") ? 8 : id.contains("controller_block") ? 2 : id.contains("filter_mesh") ? 4 : 1; var out = all.isEmpty() ? ItemStack.EMPTY : Game.craft(all.get(0), g, w);
             check("craft " + id, all.size() == 1 && out.is(item) && out.getCount() == want, all.size() + " match, " + out); check("made of vanilla " + id, grounded(id, new HashSet<>()), "");
-            var m = java.util.regex.Pattern.compile("(.*_tier_)([234])").matcher(id); if (m.matches()) { String prev = m.group(1) + (Integer.parseInt(m.group(2)) - 1); check("needs previous tier " + id, in(id).contains(prev) && (id.contains("core") || in(id).contains("transpo:transfer_core_tier_" + m.group(2))), in(id)); }
+            var m = java.util.regex.Pattern.compile("(.*_tier_)([2345])").matcher(id); if (m.matches()) { String prev = m.group(1) + (Integer.parseInt(m.group(2)) - 1); check("needs previous tier " + id, in(id).contains(prev) && (id.contains("core") || in(id).contains("transpo:transfer_core_tier_" + m.group(2))), in(id)); }
             boolean up = id.matches(".*(tank|pump|battery)_tier_[234]"); check("type " + id, up == r instanceof UpgradeRecipe, r.getClass().getSimpleName()); check("unlock " + id, Game.hasAdvancement(server, "transpo:recipes/" + id.substring(8)), "");
             var back = Game.sent(r, server); check("sync " + id, back.getClass() == r.getClass() && Game.matches(back, g, w), ""); }
-        eq("transpo items", 47, n);
+        eq("transpo items", 51, n);
         CompoundTag water = new CompoundTag(), f = new CompoundTag(); f.put("variant", FluidKey.of(Fluids.WATER).save()); f.putLong("amount", 3 * 81000); water.put("Fluid", f);
         BlockPos p = next(); var tank = climb(with(TranspoRegistries.TANKS.get(0), water), "tank"); place(tank, p); eq("placed tank holds fluid", 3 * 81000, ((TankBlockEntity) w.getBlockEntity(p)).amount());
         var pump = climb(with(TranspoRegistries.PUMPS.get(0), water), "pump"); place(pump, p.east(4)); eq("placed pump holds fluid", 3 * 81000, ((PumpBlockEntity) w.getBlockEntity(p.east(4))).amount());
