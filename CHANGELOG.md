@@ -3,6 +3,42 @@
 Write what changes under a `## Unreleased` heading at the top. `just publish <version>` gives that heading the version, and uses the
 text below it on CurseForge, Modrinth, and GitHub.
 
+## Unreleased
+
+Settings for everything, a fifth tier, pipes that connect to other mods, and working tanks on new Minecraft versions.
+
+In multiplayer, the server and every player need this version. Your worlds keep everything.
+
+### Added
+
+- **Tier 5** of the Item Transfer Bus, the Fluid Transfer Bus, and the Energy Cable, without any limit or hold time. Its core takes a tier 4 core, 4 Netherite Ingots, 2 Nether Stars, and 2 bottles of Dragon's Breath.
+- **Settings** for what every tier moves and holds, hold times, portals, and limits, and switches for whole features. Open them from Mod Menu on Fabric, from the Config button on Forge and NeoForge, or with `/transpo config`. They are saved in `config/transpo.json5`, and a server's settings count for all its players.
+- **Commands** to change and reload settings, to manage networks, portals, batteries, and statistics, and to find out why a bus moves nothing (`/transpo debug why`)
+- **Pipes, cables, and hoppers of other mods connect** to Transpo's buses, cables, tanks, pumps, Void Generators, and portal power modules. A side that they push into receives by itself, and a side set to Push gives. Controllers and batteries need a bus or cable in between.
+- Energy networks show what their batteries hold next to their rate
+
+### Changed
+
+- Pipes of other mods that already touch a Transpo line will connect to it. Set a side to Off if you don't want that.
+- `/transpo networks create` needs the type before the name, such as `/transpo networks create item Storage`
+
+### Fixed
+
+- Fluid in tanks and pumps was invisible on Minecraft 1.21.11 and newer
+- On Forge for Minecraft 1.20.6 and newer, buckets did not work on tanks and pumps, and the water ended up next to them
+- Filling or emptying a tank by hand made no sound for the player on newer versions
+- Energy was lost if a machine took less than it promised and the source did not take the rest back. It now waits in the cable.
+- On Minecraft 1.21.5 and newer, changing the tier of a bus deleted what waited in it if no block was beside it anymore
+- A long line into a machine could stay far too slow because another slot of that machine needed little
+- Loading a bus with a command such as `/data merge` could duplicate what it carried
+- A server on Minecraft 1.21 or 1.21.1 could hang while it stopped
+
+### Known problems
+
+- If several lines fill the same slot of a machine or chest, one of them can get very little or stop, while the others keep delivering. Nothing is lost.
+- Breaking a cable that still holds energy, because neither the machine nor the source took it, loses that energy
+- On Forge for Minecraft 1.20.6 and newer, tanks and pumps can only be filled and emptied by hand with buckets, not with fluid containers of other mods
+
 ## 0.1.0
 
 The first release. Transpo moves items, fluids, energy, players, and entities over long distances and between dimensions.

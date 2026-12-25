@@ -10,13 +10,14 @@ Transpo is a mod for Minecraft 1.18.2 to 26.4.1 on Fabric, Forge, and NeoForge t
 
 ## Features
 
-- **Pipes and cables** in four tiers for items, fluids, and energy. Every side can be set to pull, push, or off.
+- **Pipes and cables** in five tiers for items, fluids, and energy. Every side can be set to pull, push, or off.
 - **Networks** that link controllers anywhere in the world, in any dimension. They can be public, or private with a player list.
-- **Tanks, pumps, and network batteries**, also in four tiers.
+- **Tanks, pumps, and network batteries** in four tiers.
 - **Entity portals** that you name, color, and point at each other.
 - **Live statistics** for every network and every node on it, from the last 60 seconds to the last 24 hours.
 - **One jar** for every supported loader and version.
-- **Works with other mods** through the item, fluid, and energy APIs of each loader.
+- **Works with other mods** through the item, fluid, and energy APIs of each loader. Their pipes and cables connect to Transpo's too.
+- **Settings for everything**, in the game, in a file, or by command.
 
 ## Getting started
 
@@ -42,15 +43,27 @@ Fluids and energy work the same way with their own pipes and controllers.
 | 2 | 20 items/s | 20 B/s | 0.5 s | 2,048 E/t |
 | 3 | 320 items/s | 320 B/s | 0.25 s | 16,384 E/t |
 | 4 | 81,920 items/s | 81,920 B/s | 0.05 s | 131,072 E/t |
+| 5 | Unlimited | Unlimited | None | Unlimited |
 
 B is buckets. The slowest tier on a route sets its speed. Energy arrives at once, whatever the distance.
+
+Tier 5 moves everything there is in a single tick. Its core is expensive: a tier 4 core, 4 Netherite Ingots, 2 Nether Stars, and 2 bottles of Dragon's Breath. One core turns 8 pipes or cables of tier 4 into tier 5.
 
 - **Transfer order:** Round Robin, Fill First, Nearest First, or Random, set per bus and per controller.
 - **Filter Mesh:** a list of items to allow or block. Right-click to edit it, then sneak and right-click an item or fluid bus to attach it. It filters what that bus pulls and pushes, not what passes through it.
 - **Changing tiers in place:** hold a bus of another tier, sneak, and look at a placed bus. Scroll to choose that bus or the whole line, then right-click.
 - **Water:** pipes and cables can be waterlogged, and flowing water and lava do not wash them away.
 - **Unloaded chunks:** a line may run through them. Only the source has to be loaded by a player or a chunk loader.
-- **Nothing gets lost:** cargo that cannot be delivered goes back to where it came from, or waits in the bus.
+- **Nothing gets lost:** cargo that cannot be delivered goes back to where it came from, or waits in the bus. Only energy that waits in a cable is lost if you break that cable.
+
+### Pipes of other mods
+
+Pipes, cables, and hoppers of other mods connect to buses, cables, tanks, pumps, Void Generators, and portal power modules.
+
+- **Bringing something to a Transpo line** works by itself. The side they touch starts to receive.
+- **Taking something out of a Transpo line** works on sides that you set to **Push**.
+- **Off** disconnects a side. On a private line, its owner has to set the side by hand.
+- **Controllers and batteries** do not connect to other mods directly. Put one bus or cable in between.
 
 ## Networks
 
@@ -69,6 +82,8 @@ Every network screen has two more tabs:
 
 - **Nodes** lists the controllers, batteries, and portals on the network. You can name each one. On a public network, other players do not see the coordinates.
 - **Statistics** shows what moved, or how much energy was stored, over 60 seconds, 5 minutes, 1 hour, or 24 hours.
+
+Energy networks show how much their batteries hold next to their rate.
 
 ![Statistics tab with a graph of the last 60 seconds](docs/images/statistics.png)
 
@@ -128,6 +143,32 @@ Each portal of a destination gets its own color (there are 16, and you can choos
 - **Right-click** a pipe or cable to change that side.
 - **Sneak and right-click** to pick up any Transpo block. Tanks, pumps, batteries, controllers, and portal parts keep their contents and settings.
 
+## Settings
+
+What each tier moves and holds, hold times, portal costs, limits, and whole features can be changed or switched off. All of it is in one place:
+
+- **Fabric:** the settings button in [Mod Menu](https://modrinth.com/mod/modmenu)
+- **Forge and NeoForge:** the Config button in the list of mods
+- **Everywhere:** `/transpo config`, or the file `config/transpo.json5`, followed by `/transpo config reload`
+
+Changes apply at once, to all worlds. On a server, its own settings count for everyone, and operators can change them from the same screen. Only a few settings of the display are your own. Smaller capacities never delete what is stored already.
+
+## Commands
+
+Everyone can look at the settings. Everything else needs operator rights.
+
+| Command | What it does |
+|---|---|
+| `/transpo config` | Opens the settings |
+| `/transpo config list`, `get`, `set`, `reset`, `reload` | Shows and changes settings, or reads the file again |
+| `/transpo networks list`, `info` | Lists networks, by type or owner, and shows their nodes |
+| `/transpo networks create`, `rename`, `owner`, `access`, `members`, `delete` | Manages any network |
+| `/transpo portals list`, `info`, `tp`, `close` | Finds portals, takes you there, or closes one |
+| `/transpo battery get`, `set` | Shows or changes what the batteries of a network hold |
+| `/transpo history clear` | Clears the statistics of a network |
+| `/transpo debug why` | Tells you why the bus you look at moves nothing |
+| `/transpo debug stats`, `reroute` | Shows how busy the server is with transfers, or finds all routes again |
+
 ## Installation
 
 You need:
@@ -141,7 +182,7 @@ You need:
 | [Forge](https://files.minecraftforge.net/) | all except 1.20.5 and 1.21.2, which Forge skipped | nothing |
 | [NeoForge](https://neoforged.net/) | 1.20.2 and newer. On 1.20.1, use Forge | nothing |
 
-It is the same jar for all of them. Put it in your `mods` folder. In multiplayer, both the server and every player need it.
+It is the same jar for all of them. Put it in your `mods` folder. In multiplayer, both the server and every player need it, in the same version.
 
 ### Updating a world
 
@@ -151,11 +192,10 @@ Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals wh
 
 - **Forge and NeoForge:** 1 E is 1 FE.
 - **Fabric:** Transpo uses Team Reborn Energy, which mods such as Tech Reborn bring along. Without any energy mod, Transpo's own cables and machines still work together.
-- A little energy can be lost if a machine from another mod takes less than it promised and the source does not take the rest back.
+- Other mods on Forge and NeoForge count energy in smaller numbers, so a tier 5 cable moves up to 2,147,483,647 E per tick into one of their machines.
 
 ### Known problems
 
-- **Minecraft 1.21.1:** a server can hang while it stops if chunks are still loading. This is a bug in Minecraft and also happens without Transpo.
 - **Linux with Wayland, up to Minecraft 1.20.4:** if the game stops with `The platform does not support setting the window icon`, it could not reach X11. Check that Xwayland is running and that `/tmp/.X11-unix` is not empty. Logging out and back in usually brings it back.
 
 ## Building from source
@@ -212,6 +252,8 @@ just test-all                                    # the server checks for all 86 
 just test-client-all                             # the client checks for all 86 targets
 ```
 
+To see how Transpo works with other mods, put their jars in a folder and run `just test-mods <target> <folder>`. It knows the pipes of Pipez, Oritech, Mekanism, and Tech Reborn.
+
 The tests install real servers and clients in `.gradle/` and put the finished jar in them. For all targets, that takes about 35 GB more. Servers only start if you agree to the [Minecraft EULA](https://aka.ms/MinecraftEULA) with `eula=true` in `run/eula.txt` or `-Peula=true`.
 
 ## How one jar runs everywhere
@@ -230,6 +272,8 @@ The base package is `com.github.drewchase.fabric.transpo`. `src/main` is for all
 | `transfer` | Networks, transfer types, modes, and orders |
 | `persistence` | Everything saved with the world |
 | `network` | Packets and their checks on the server |
+| `config` | Settings and their file |
+| `server` | Commands |
 | `menu` | Server side of the screens |
 | `client` | Screens and renderers, never loaded on a dedicated server |
 | `recipe` | The upgrade recipe that keeps a block's contents |

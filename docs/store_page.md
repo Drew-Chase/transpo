@@ -20,12 +20,13 @@ Build a frame, give it power, and walk through. Portals stand up or lie flat, fr
 
 ## Pipes and cables
 
-Four tiers for items, fluids, and energy. Click a pipe and set each side to pull, push, or off.
+Five tiers for items, fluids, and energy. Click a pipe and set each side to pull, push, or off.
 
 - **Tier 1:** 2.5 items/s, 2.5 buckets/s, or 256 E/t
 - **Tier 2:** 20 items/s, 20 buckets/s, or 2,048 E/t
 - **Tier 3:** 320 items/s, 320 buckets/s, or 16,384 E/t
 - **Tier 4:** 81,920 items/s, 81,920 buckets/s, or 131,072 E/t
+- **Tier 5:** unlimited, and everything arrives at once. It costs Nether Stars.
 
 Upgrade a whole line in place, add filters, and choose how outputs are filled: in turns, one after another, nearest first, or at random. Pipes can be waterlogged, and flowing water won't wash them away.
 
@@ -52,6 +53,12 @@ Link controllers to a network, and whatever goes in at one comes out at another,
 
 Everything can be crafted in survival from vanilla items.
 
+## Make it yours
+
+Change what every tier moves and holds, hold times, portal costs, and limits, or switch off whole features. Open the settings from Mod Menu on Fabric, from the Config button on Forge and NeoForge, or with `/transpo config`. A server's settings count for everyone on it.
+
+Commands let operators manage networks and portals, and `/transpo debug why` tells you why a pipe moves nothing.
+
 ## Quick start
 
 1. Craft Item Transfer Buses and run them between two chests.
@@ -68,11 +75,13 @@ One jar for every loader and version:
 - **Forge:** 1.18.2 to 26.4.1, except 1.20.5 and 1.21.2, which Forge skipped
 - **NeoForge:** 1.20.2 to 26.4.1. On 1.20.1, use Forge
 
-In multiplayer, install it on the server and on every client.
+In multiplayer, install the same version on the server and on every client.
 
 ## Compatibility
 
 Transpo connects to chests, tanks, and machines from other mods through the APIs of your loader: the Fabric Transfer API and Team Reborn Energy on Fabric, and items, fluids, and FE on Forge and NeoForge (1 E is 1 FE). On Fabric, energy from other mods needs a mod that includes Team Reborn Energy, such as Tech Reborn.
+
+Pipes and cables from other mods connect to Transpo's pipes, cables, tanks, pumps, and machines. Pipez, Oritech, Mekanism, and Tech Reborn are tested.
 
 Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game. Back up your world first, because Minecraft cannot take it back to an older version.
 

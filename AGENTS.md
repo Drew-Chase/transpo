@@ -19,9 +19,16 @@ Current state (update this as features land):
 - Mod ID `transpo`, base package `com.github.drewchase.fabric.transpo`.
 - The Item Network Controller is complete: players create, edit, link, and delete networks, and manage access
   (public, or private with a player list).
-- The Item Transfer Bus has four tiers. `bus/` holds the engine: `BusGraph` (buses per dimension), `BusRouter`
+- Buses and cables have five tiers, tanks, pumps and batteries four (`BusTier.OF_MACHINES`). `bus/` holds the engine: `BusGraph` (buses per dimension), `BusRouter`
   (saved routes), and `TransferEngine` (scheduling). The graph and routes are `SavedData`, so they work while chunks are
   unloaded.
+- All numbers are settings (`config/Settings`): file, screen, commands and sync are made from that list. Hot code reads them directly, so they
+  apply at once. A new one needs a line there and two texts. Lowering a capacity must never delete what is stored. The server's values are sent
+  to its players (`ConfigNetworking`). `client.` settings belong to the player. `ConfigFile.save` writes only the settings that changed, into the file as
+  it is then, so it never undoes what someone is typing there. Ask `Packets.serverListens()` before the client sends something outside of our menus,
+  because newer NeoForge throws if the server does not know our packets.
+- An amount of 0 is no limit (`TransferKind.UNLIMITED`), which tier 5 has. Without hold time, `TransferEngine` moves from source to target in the same
+  tick, so nothing ever waits in the bus. The third bit of a tier in a `BusGraph` node is bit 15, because old worlds have only two bits for it.
 - Hold time is the slowest tier's `hold` multiplied by the route length: every bus on the shortest path, plus both
   controllers when it crosses a network. `BusRouter.length` measures it once per source and caches it in the plan.
 - Transfer order is layered: the pulling bus picks between the push sides and Input controllers on its line, the Input
@@ -32,12 +39,35 @@ Current state (update this as features land):
   the bus. Breaking the bus drops them.
 - On arrival the engine checks that the route still exists, so cutting a line returns its cargo to the source.
 - One operation can fill several outputs of the same tier. `Target` reserves space per side, and its `credit` lets a line
-  keep its rate into a destination that is being emptied.
+  keep its rate into a destination that is being emptied. A `Target.Space` is the room that one or more
+  sides fill, such as a slot of a machine or a whole chest, and measures what is taken out of it (`startSample`). `TransferEngine.compare`
+  finds out which sides share one. `credit` follows from the arrival times how much of what is on its way will find room by then. Everything
+  that puts goods into a target goes through `TransferEngine.filling`, or the measurement would take them for a loss of
+  room. While `busy` is set, a pipe that leads back into a line may ask about that target, but not change it.
 - Chunk tickets only load chunks to `FULL`, and sources only pull in block-ticking chunks, so a line never keeps itself
   loaded. The source bus and the destination stay loaded while cargo is moving.
 - `BusSystem.canUse` is the access check for buses. A line touching a linked controller inherits the access of the network of its own type;
   otherwise each bus has an `Access` in `BusGraph`, edited for the whole line. Placing, breaking, and changing buses are
   all checked on the server.
+- Pipes of other mods see a `Hatch` on each side of a bus. What they bring waits in the `Buffer` of that side, which the engine empties like any
+  source, and they take out of the buffer of a side that pushes, but only while they keep asking. A side that nobody set starts to receive when a
+  pipe pushes into it, on public lines only (all networks on the line must be public), and with a block beside it. It ends once the pipe is gone and
+  its goods are delivered (`BusSystem.recheck`, and `audit` for what no block update reports). The bus remembers which block asked, so it also notices a
+  pipe that was replaced without air in between. Pipes such as Oritech's become another block when a side is switched off, so `Hatch.find` notes who
+  asks also at such a side. A hatch takes only what some target would take now.
+  Controllers and batteries expose nothing.
+- Where a loader counts slots, ours start with empty ones that take everything (`Slots.INPUTS`, 9 for items), because Mekanism counts a slot as taken
+  while an item is on its way to it. What can be taken out follows, from `Slots.parts()`. That list is cached in the `Buffer`, because pipes walk over all
+  slots. From the first extraction on, every part keeps its slot for the rest of the tick, even when it is empty. Otherwise a pipe that empties one slot
+  after the other misses every second one, and Mekanism, which plans before it takes, duplicates one item and deletes another.
+  A pipe that only tries may add up all slots, so `Slots.promised` remembers per item what the slots before promised. A slot tried first promises all there is.
+- In a `Buffer`, every kind has room of its own (`TransferKind.own`, for items one stack), and all kinds share a pool beyond that. What had its turn in
+  `Buffer.take` moves behind the rest. Without these two rules, something that always keeps coming, or that a pipe never takes, holds up all others.
+  The order in which things come makes no difference, so what is on its way always finds the room it was promised. The pool has 64 stacks at most,
+  or more if it holds more than that, and a buffer 256 kinds.
+- A pipe that takes goods needs the pool to be as large as what is on its way, so `Buffer.makeRoom` doubles it while the pipe keeps up. Every other target
+  gets `credit` for that. `TransferEngine.room` measures it as well, because a pipe brings nothing to a line whose target seems full.
+- A pipe's question leaves a route in `BusRouter`, also for a side without a mode, so removing a bus must forget the routes of all six sides.
 - Buses render as pipes: each side of `TransferBusBlock` is a `BusLink` (none, pipe to a same-kind bus, or an end at a storage or matching
   controller), set in `updateShape`. What an end shows (pull, push or off) is in `TransferBusBlockEntity`, which every bus with an end has:
   `BusSystem.setMode` calls `TransferBusBlock.refresh`, and `client/render/BusEndRenderer` draws the `_pull` and `_push` models. An off end
@@ -89,6 +119,8 @@ Current state (update this as features land):
   `data/transpo/recipes`, each with an unlock advancement in `data/transpo/advancements/recipes`.
 - `recipe/UpgradeRecipe` (`transpo:upgrade`) is a shaped recipe that moves the storage block's tag to the result. Use it for
   any upgrade of a block that holds something, because a vanilla shaped recipe deletes the contents.
+- Commands are in `server/`, one class per topic. Suggestions go through `CommandTools.suggestions` and permission checks through
+  `CommandTools.operatorsAnd`: from 26.4 on the game refuses to start with others.
 - `ControllerIndex` is the only source of truth for controller links. Change links through it, so routes are invalidated. Its
   key is a `Port` (position plus `TransferType`), because a universal controller holds one link per type. Links saved
   without a type (version 1) take it from their network. An older mod version cannot read the new file.
@@ -144,6 +176,8 @@ Current state (update this as features land):
   `BlockStorages` finds the storages of other mods and shows ours to them. On Fabric, transactions are Fabric's own. A loader without
   transactions (`HandlerItems`, `HandlerFluids`, `HandlerEnergy`) wraps foreign storages as `Storage.Immediate`, so real changes must go through `Moves` or `Endpoint`, and an own
   `Transaction` around a foreign storage is only for trying something out.
+- Buckets go through `FluidContainers` of each loader. Forge's own `FluidUtil` does nothing for items from 1.20.6 on, so only buckets work there.
+- Fluid sprites come from the block atlas, but items are drawn from an atlas of their own from 1.21.11 on. Check anything that draws a sprite with a picture there.
 - NeoForge has transactions of its own from 1.21.9 on. There `ResourceStorages` wraps its storages and ours, and `Handler…` and `Exposed…` are left out.
 - Block entity renderers extend `client/render/BlockDrawer`, which hides the render states of 1.21.9 and newer. `WorldDrawing` draws into the world where
   a loader has no event for it, called by `LevelMixin`.
@@ -326,12 +360,15 @@ When reasoning about a change or answering a question about impact, work through
 - Checks must not depend on the speed of the computer: wait with `TestRig.once` instead of a fixed tick for anything that loads chunks. `Game` holds what
   the checks need from Minecraft and differs between versions.
 - `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `LoaderApiTests` uses our blocks through the loader's own API.
+- `just test-mods <target> <folder>` starts a server with the jars of other mods in that folder and runs `OtherModsTests`, which knows the pipes and
+  storages of Pipez, Oritech, Mekanism and Tech Reborn. Run it after changes to `Hatch`, `Buffer`, `BlockStorages` or the loader's storages.
 - `just test-client` runs `TestClient` and `ClientSteps`, which open every screen and take pictures. It installs real clients in
   `.gradle/test-minecraft` (`buildSrc`, `Launcher`) and puts the pictures in `versions/<target>/build/reports/pictures`.
   `-PclientPrefix="gamescope --backend headless --"` hides the windows, and `-Pparts=items` runs one of its three parts.
 - `Pictures` compares those pictures with the ones of `1.20.1-fabric` and fails a target if more than 3% differs. It ignores the portal waves and the corner
-  with the player's hand. Give everything that is drawn a picture, because a missing overlay raises no error.
+  with the player's hand, and of the settings it compares only the panel. `-Pwith=<folder>` adds jars of other mods to the clients, such as Mod Menu. Give everything that is drawn a picture, because a missing overlay raises no error.
 - `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
+- Click blocks in `ClientSteps` with `press`, which goes through the whole client, and check the world with `expect`: water next to a tank is no error by itself.
 - Test code runs with production names, so never look up a Minecraft method by its name.
 - Dev-run output goes to `run/`, which is gitignored: logs in `run/logs/`, crash reports in `run/crash-reports/`, and dev saves in `run/saves/`.
 - The Gradle configuration cache is on. Keep build script changes configuration-cache safe.
