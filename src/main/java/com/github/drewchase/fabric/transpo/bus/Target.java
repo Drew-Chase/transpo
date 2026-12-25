@@ -3,14 +3,18 @@ package com.github.drewchase.fabric.transpo.bus;
 import it.unimi.dsi.fastutil.longs.Long2LongAVLTreeMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** A block that lines bring something to. It keeps room for what is on its way, and knows how fast something else empties it. */
@@ -23,14 +27,30 @@ final class Target<R> {
     long ticketAt;
     private int failures;
     private long arrivedAt;
+    /** What each source sends altogether, shared by all targets. */
+    private final Map<Face, Flow.Window> lines;
+    /** Who sent something here last, so that nobody has to look through all flows for it. */
+    private final Map<R, Flow<R>> last = new HashMap<>();
+    /** Until when anyone waits here. */
+    private long waitsUntil;
 
-    void reserve(Cargo<R> cargo) {
+    Target(Map<Face, Flow.Window> lines) {
+        this.lines = lines;
+    }
+
+    void reserve(Cargo<R> cargo, Face source, long now) {
         Side<R> side = sideOf(cargo.target);
         side.amounts.addTo(cargo.resource, cargo.amount);
         side.arrivals.addTo(cargo.due, cargo.amount);
+        if (cargo.flow != null && cargo.flow == side.flows.get(source)) {
+            cargo.flow.resumed(cargo.resource, cargo.amount);
+            return;
+        }
+        cargo.flow = sent(cargo.target, source, cargo.resource, cargo.amount, now);
     }
 
     void release(Cargo<R> cargo) {
+        if (cargo.flow != null) cargo.flow.released(cargo.resource, cargo.amount);
         Side<R> side = side(cargo.target);
         if (side == null) return;
         if (side.amounts.addTo(cargo.resource, -cargo.amount) <= cargo.amount) side.amounts.removeLong(cargo.resource);
@@ -70,7 +90,96 @@ final class Target<R> {
     void together(Side<R> side, Side<R> other, long now) {
         side.together.add(other.face.side());
         other.together.add(side.face.side());
+        // They were compared while one of them was full.
+        side.taking.clear();
+        other.taking.clear();
+        forgetPlaces();
         if (side.space != other.space) move(side, other.space, now);
+    }
+
+    /** Remembers that a source sends something to one side. */
+    Flow<R> sent(Face face, Face source, R resource, long amount, long now) {
+        Flow<R> flow = flowOf(face, source);
+        flow.sent(resource, amount, now);
+        sideOf(face).takes(resource, true, now + Side.TAKES_AGAIN);
+        last.put(resource, flow);
+        return flow;
+    }
+
+    Flow<R> flowOf(Face face, Face source) {
+        Side<R> side = sideOf(face);
+        Flow<R> flow = side.flows.get(source);
+        if (flow != null) return flow;
+        flow = new Flow<>(source, face, lines.computeIfAbsent(source, key -> Flow.line()));
+        side.flows.put(source, flow);
+        forgetPlaces();
+        return flow;
+    }
+
+    /** Everything that is sent to the place that this side leads to, also through other sides. */
+    List<Flow<R>> place(Face face) {
+        Side<R> own = side(face);
+        if (own != null && own.place != null) return own.place;
+        Space<R> space = own != null ? own.space : spaces.isEmpty() ? null : spaces.get(0);
+        List<Flow<R>> flows = new ArrayList<>();
+        for (Space<R> each : spaces) for (Side<R> side : each.sides) if (each == space || side.together.contains(face.side())) flows.addAll(side.flows.values());
+        if (own != null) own.place = flows;
+        return flows;
+    }
+
+    /** Whether something for this side takes room from the other one, as far as that is known. */
+    boolean isSamePlace(Face face, Face other) {
+        Side<R> side = side(other);
+        return side != null && (side.space == space(face) || side.together.contains(face.side()));
+    }
+
+    /** Everything that is sent to this block. */
+    void addFlows(List<Flow<R>> flows) {
+        for (Space<R> space : spaces) for (Side<R> side : space.sides) flows.addAll(side.flows.values());
+    }
+
+    private void forgetPlaces() {
+        for (Space<R> space : spaces) for (Side<R> side : space.sides) side.place = null;
+    }
+
+    @Nullable Flow<R> last(R resource) {
+        return last.get(resource);
+    }
+
+    void waits(long until) {
+        waitsUntil = Math.max(waitsUntil, until);
+    }
+
+    boolean isWaiting(long now) {
+        return waitsUntil > now;
+    }
+
+    /**
+     * Counts a side to the space of another one that it shares with. It can be left behind when that one moves on to a third side. Then it takes
+     * all that goes to the others for goods that never make room, and may get nothing. Only for that case, because two slots that count as one
+     * space also get only as much as one of them.
+     */
+    void follow(Side<R> side, Side<R> other, long now) {
+        if (side.space != other.space && side.isTogether(other)) move(side, other.space, now);
+    }
+
+    @Nullable Flow<R> flow(Face face, Face source) {
+        Side<R> side = side(face);
+        return side == null ? null : side.flows.get(source);
+    }
+
+    /** Forgets what is over, and adds those that still send or wait. */
+    void tidy(long now, Set<Face> sources) {
+        last.entrySet().removeIf(entry -> {
+            Flow.Part part = entry.getValue().find(entry.getKey());
+            return part == null || !part.isSent(now);
+        });
+        for (Space<R> space : spaces) for (Side<R> side : space.sides) {
+            side.flows.values().removeIf(flow -> flow.tidy(now));
+            side.taking.values().removeIf(until -> Math.abs(until) <= now);
+            sources.addAll(side.flows.keySet());
+        }
+        forgetPlaces();
     }
 
     private void move(Side<R> side, Space<R> to, long now) {
@@ -84,6 +193,7 @@ final class Target<R> {
         }
         to.sides.add(side);
         side.space = to;
+        forgetPlaces();
     }
 
     /** Whether nothing is on its way here. */
@@ -93,7 +203,10 @@ final class Target<R> {
     }
 
     boolean forgettable(long now) {
-        return isIdle() && now > retryAt + MAX_BACKOFF;
+        if (!isIdle() || now <= retryAt + MAX_BACKOFF) return false;
+        // Fast lines never have anything on their way, but others may still wait because of them.
+        for (Space<R> space : spaces) for (Side<R> side : space.sides) if (!side.flows.isEmpty()) return false;
+        return true;
     }
 
     void fail(long now) {
@@ -142,11 +255,20 @@ final class Target<R> {
 
     /** What is on its way to one side of the block. */
     static final class Side<R> {
+        /** For how long to count on it that a side takes something. */
+        static final int TAKES_AGAIN = 200;
+
         final Face face;
-        final Object2LongOpenHashMap<R> amounts = new Object2LongOpenHashMap<>();
+        final Object2LongLinkedOpenHashMap<R> amounts = new Object2LongLinkedOpenHashMap<>();
         /** How much of it arrives when. */
         private final Long2LongAVLTreeMap arrivals = new Long2LongAVLTreeMap();
         private final Set<Direction> together = EnumSet.noneOf(Direction.class);
+        /** What each source sends here. */
+        private final Map<Face, Flow<R>> flows = new LinkedHashMap<>(2);
+        /** Everything that fills the same place, or null if that has to be collected again. */
+        private @Nullable List<Flow<R>> place;
+        /** What the block takes from this side, or what it does not although it does from another. The tick until which that counts, negative if it does not. */
+        private final Object2LongOpenHashMap<R> taking = new Object2LongOpenHashMap<>();
         private Space<R> space;
         /** When to find out again which other sides share its space. */
         long compareAt;
@@ -160,8 +282,33 @@ final class Target<R> {
             return amounts.isEmpty();
         }
 
+        /** Whether the block takes this from here, as far as that is known. */
+        @Nullable Boolean takes(R resource, long now) {
+            long until = taking.getLong(resource);
+            return Math.abs(until) <= now ? null : until > 0;
+        }
+
+        void takes(R resource, boolean takes, long until) {
+            taking.put(resource, takes ? until : -until);
+        }
+
         boolean isTogether(Side<R> other) {
             return together.contains(other.face.side());
+        }
+
+        /** Whether it is this side, or one of the same block that takes the same room. */
+        boolean isTogether(Face other) {
+            return other.equals(face) || other.pos().equals(face.pos()) && together.contains(other.side());
+        }
+
+        /** What goes to this side, or did not long ago, or null. */
+        @Nullable R sending(long now) {
+            if (!isIdle()) return most();
+            for (Flow<R> flow : flows.values()) {
+                R resource = flow.sending(now);
+                if (resource != null) return resource;
+            }
+            return null;
         }
 
         /** What most of the goods on their way are, or null if there are none. */
@@ -171,6 +318,16 @@ final class Target<R> {
                 if (most == null || entry.getLongValue() > amounts.getLong(most)) most = entry.getKey();
             }
             return most;
+        }
+
+        /** How much is on its way from sources that never find room anymore. */
+        long unsure(R resource, long now) {
+            long amount = 0;
+            for (Flow<R> flow : flows.values()) {
+                Flow.Part part = flow.find(resource);
+                if (part != null && part.isFailing(now)) amount += part.coming;
+            }
+            return amount;
         }
 
         private long total() {
@@ -186,7 +343,7 @@ final class Target<R> {
         private static final int MIN_SAMPLE = 20;
         private static final double TRUST_STEP = 1 / 32.0;
         /** How much more than what it was seen to take it gets, if there was always room for more. */
-        private static final double GROWTH = 1.25;
+        static final double GROWTH = 1.25;
 
         final List<Side<R>> sides = new ArrayList<>(1);
         /** What it loses per tick as far as it was measured, and how much of that to count on. */

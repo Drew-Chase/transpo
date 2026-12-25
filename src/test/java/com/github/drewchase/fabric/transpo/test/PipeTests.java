@@ -41,7 +41,9 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluids;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pipes and cables of other mods next to ours. An enchanting table stands in for the pipe: a block with a block entity that shows no
@@ -97,6 +99,29 @@ final class PipeTests extends TestRig {
         sharedSlot(false);
         sharedSlot(true);
         twoSlots();
+        turns();
+        turnsAtOneLine(3, 4, 10, 1);
+        turnsAtOneLine(3, 3, 1, 1);
+        turnsInDoubleChest(true);
+        turnsInDoubleChest(false);
+        turnsBesideStorage();
+        turnsForSeveralGoods(false);
+        turnsForSeveralGoods(true);
+        turnsBesideTwo();
+        turnsForSingleItems(false);
+        turnsForSingleItems(true);
+        turnsAfterLoading();
+        alwaysTooLate();
+        asksOnTwoSides();
+        turnsForFluids();
+        wholeBuckets();
+        tooLittle(4, 1, 20, 22, false);
+        tooLittle(2, 6, 20, 9, false);
+        tooLittle(4, 1, 5, 90, true);
+        slowNextToFast();
+        neverInHere();
+        onlyAsks();
+        pipeWaits();
         passedOn();
         for (int i = 0; i < 32; i++) leadsBack(i);
         afterStop();
@@ -153,6 +178,11 @@ final class PipeTests extends TestRig {
             for (var cargo : bus.carrier().held(kind)) if (cargo.resource().equals(resource)) sum += cargo.amount();
         }
         return sum;
+    }
+
+    /** Once in so many ticks. */
+    private static void step(int ticks, Runnable action) {
+        for (int i = ticks; i < 900; i += ticks) at(i, action);
     }
 
     private static void every(int from, int to, Runnable action) {
@@ -854,17 +884,29 @@ final class PipeTests extends TestRig {
     /** Fluid storages of the checks, on barrels, because Forge needs a block entity. */
     private static final Map<BlockPos, Storage<FluidKey>> PLACES = new HashMap<>();
 
+    /** Those that take nothing from the east, although they do not say so. */
+    private static final Set<BlockPos> CLOSED = new HashSet<>();
+    private static final Storage<FluidKey> NOTHING = new SimpleFluidStorage() {
+        @Override
+        public long getCapacity() {
+            return 0;
+        }
+    };
+
     static void register() {
-        BlockStorages.FLUIDS.register(Blocks.BARREL, (level, pos, side) -> PLACES.get(pos));
+        BlockStorages.FLUIDS.register(Blocks.BARREL, (level, pos, side) -> side == Direction.EAST && CLOSED.contains(pos) ? NOTHING : PLACES.get(pos));
     }
 
     private static SimpleFluidStorage place(BlockPos pos, long amount, long capacity) {
-        SimpleFluidStorage storage = new SimpleFluidStorage() {
+        return place(pos, amount, new SimpleFluidStorage() {
             @Override
             public long getCapacity() {
                 return capacity;
             }
-        };
+        });
+    }
+
+    private static SimpleFluidStorage place(BlockPos pos, long amount, SimpleFluidStorage storage) {
         storage.amount = amount;
         if (amount > 0) storage.fluid = FluidKey.of(Fluids.WATER);
         PLACES.put(pos, storage);
@@ -950,6 +992,488 @@ final class PipeTests extends TestRig {
             check("pipe: a slot that needs little does not slow the line into another slot", used[0] - before[0] > 360, used[0] - before[0] + " of 450");
             check("pipe: and gets what it needs", used[1] - before[1] > 50, used[1] - before[1] + " of 56");
         });
+    }
+
+    /** The line with the longest way would claim every place before it is free, and a line without hold time as soon as it is. The others must get their turn all the same. */
+    private static void turns() {
+        // Two lines into one slot.
+        turns(true, 2, 6, 2, 8, 0, 2, 8, 4);
+        turns(true, 0, 1, 2, 9, 1, 3, 10, 8);
+        turns(true, 2, 1, 1, 5, 0, 1, 8, 4);
+        turns(true, 1, 5, 4, 3, 0, 1, 40, 16);
+        turns(true, 4, 2, 0, 11, 0, 1, 10, 8);
+        // A machine that takes one now and then, so only one place becomes free at a time.
+        turns(true, 4, 2, 2, 6, 0, 1, 25, 1);
+        turns(true, 4, 1, 1, 3, 0, 1, 40, 1);
+        // Two slots with a line for each, and a line that brings something for both.
+        turns(false, 1, 3, 1, 11, 2, 3, 2, 1);
+        turns(false, 1, 4, 1, 9, 1, 3, 2, 1);
+        turns(false, 1, 2, 1, 12, 2, 2, 2, 1);
+        turns(false, 1, 3, 1, 10, 2, 4, 8, 4);
+        turns(false, 2, 6, 2, 10, 2, 6, 8, 4);
+        turns(false, 1, 6, 1, 10, 1, 6, 8, 4);
+    }
+
+    /** The tiers and lengths of the line from the west, from above and from the east, and how much is taken out of each slot how often. */
+    private static void turns(boolean two, int west, int westLength, int above, int aboveLength, int east, int eastLength, int every, int amount) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(west), westLength), target = bus.east(westLength);
+        chest(target, Items.STICK, 25 * 64);
+        Container slots = (Container) w.getBlockEntity(target);
+        // One of each always stays, so nothing else gets into its slot.
+        slots.setItem(25, new ItemStack(Items.COAL));
+        slots.setItem(26, new ItemStack(Items.IRON_INGOT));
+        BlockPos coal = bus.west(), both = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(above), target, aboveLength), iron = target.east(eastLength + 1);
+        for (int i = 1; i <= eastLength; i++) w.setBlockAndUpdate(target.east(i), TranspoRegistries.ITEM_TRANSFER_BUSES.get(east).defaultBlockState());
+        for (BlockPos source : new BlockPos[]{coal, both, iron}) chest(source, Items.COAL, 0);
+        mode(w, target.east(), Direction.WEST, FaceMode.PUSH);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, both.below(), Direction.UP, FaceMode.PULL);
+        if (!two) mode(w, iron.west(), Direction.EAST, FaceMode.PULL);
+        long[] sent = new long[4], before = new long[4];
+        every(5, 900, () -> {
+            sent[0] += refill(coal, 0, Items.COAL);
+            sent[1] += refill(both, 0, Items.COAL);
+            if (two) return;
+            sent[2] += refill(both, 1, Items.IRON_INGOT);
+            sent[3] += refill(iron, 0, Items.IRON_INGOT);
+        });
+        step(every, () -> {
+            for (int slot = 25; slot < 27; slot++) slots.removeItem(slot, Math.min(amount, slots.getItem(slot).getCount() - 1));
+        });
+        at(450, () -> System.arraycopy(sent, 0, before, 0, 4));
+        at(900, () -> {
+            String name = "pipe: " + (two ? "two lines into one slot" : "three lines into two slots") + " (" + west + "/" + westLength + ", " + above + "/" + aboveLength + ", " + east + "/" + eastLength + "): ";
+            double need = 450.0 * amount / every;
+            share(name + "the one from the west gets a share", sent[0] - before[0], west, need);
+            if (two) share(name + "the one from above gets a share", sent[1] - before[1], above, need);
+            else {
+                share(name + "the one from the east gets a share", sent[3] - before[3], east, need);
+                share(name + "the one for both gets a share", sent[1] - before[1] + sent[2] - before[2], above, need * 2);
+            }
+        });
+    }
+
+    /** At least an eighth of an even part, or of what the line could bring. */
+    private static void share(String name, long got, int tier, double need) {
+        double even = Math.min(need / 2, 450 * new double[]{1 / 8.0, 1, 16, 4096, 4096}[tier]);
+        check(name, got > even / 8, got + " of " + Math.round(even));
+    }
+
+    /** Two sources at one line, one at its far end and one at its last bus. */
+    private static void turnsAtOneLine(int tier, int length, int every, int amount) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(tier), length), target = bus.east(length), far = bus.west(), near = target.west().above();
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos source : new BlockPos[]{far, near}) chest(source, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, target.west(), Direction.UP, FaceMode.PULL);
+        long[] sent = new long[2];
+        every(5, 900, () -> {
+            sent[0] += refill(far, 0, Items.COAL);
+            sent[1] += refill(near, 0, Items.COAL);
+        });
+        step(every, () -> ((Container) w.getBlockEntity(target)).removeItem(26, amount));
+        at(450, () -> sent[0] = sent[1] = 0);
+        at(900, () -> {
+            String name = "pipe: two chests at one line (" + tier + "/" + length + ", " + amount + "/" + every + "): ";
+            share(name + "the far one gets a share", sent[0], tier, 450.0 * amount / every);
+            share(name + "the near one gets a share", sent[1], tier, 450.0 * amount / every);
+        });
+    }
+
+    /** A line that also leads into a storage always has something to do, but the other line must get its turn at the machine all the same. */
+    private static void turnsBesideStorage() {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(3), 3), target = bus.east(3), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), target, 10);
+        BlockPos storage = source.below().east();
+        chest(target, Items.STICK, 26 * 64);
+        chest(storage, Items.COAL, 0);
+        for (BlockPos from : new BlockPos[]{bus.west(), source}) chest(from, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        mode(w, source.below(), Direction.EAST, FaceMode.PUSH);
+        long[] sent = new long[1];
+        every(1, 900, () -> {
+            sent[0] += refill(bus.west(), 0, Items.COAL);
+            refill(source, 0, Items.COAL);
+            Container slots = (Container) w.getBlockEntity(storage);
+            for (int i = 0; i < slots.getContainerSize(); i++) slots.setItem(i, ItemStack.EMPTY);
+        });
+        step(8, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 64));
+        at(450, () -> sent[0] = 0);
+        at(900, () -> share("pipe: a line gets a share next to one that also leads into a storage", sent[0], 3, 450 * 64 / 8.0));
+    }
+
+    /**
+     * The room that a line leaves for the other one is not for its own next goods.
+     *
+     * @param both whether the other line waits with both goods, or only with those that the first one tries first
+     */
+    private static void turnsForSeveralGoods(boolean both) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 1), target = bus.east(), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(2), target, 3);
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos from : new BlockPos[]{bus.west(), source}) chest(from, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        long[] sent = new long[1];
+        every(1, 900, () -> {
+            refill(bus.west(), 0, Items.COAL);
+            refill(bus.west(), 1, Items.IRON_INGOT);
+            sent[0] += refill(source, 0, Items.COAL);
+            if (both) sent[0] += refill(source, 1, Items.IRON_INGOT);
+        });
+        step(10, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 64));
+        at(450, () -> sent[0] = 0);
+        at(900, () -> share("pipe: a line with " + (both ? "two goods" : "one") + " gets a share next to a fast one with two", sent[0], 2, 450 * 64 / 10.0));
+    }
+
+    /** Two chests at one fast line must not count only what they send themselves, or they leave nothing to the other line together. */
+    private static void turnsBesideTwo() {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 1), target = bus.east(), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(1), target, 6);
+        chest(target, Items.STICK, 26 * 64);
+        BlockPos[] near = {bus.west(), bus.below()};
+        for (BlockPos from : near) chest(from, Items.COAL, 0);
+        chest(source, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, bus, Direction.DOWN, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        long[] sent = new long[1];
+        every(1, 900, () -> {
+            for (BlockPos from : near) refill(from, 0, Items.COAL);
+            sent[0] += refill(source, 0, Items.COAL);
+        });
+        step(20, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 16));
+        at(450, () -> sent[0] = 0);
+        at(900, () -> share("pipe: a line gets a share next to two fast chests", sent[0], 1, 450 * 16 / 20.0));
+    }
+
+    /**
+     * Where only one thing has room, that room stays empty while it is on its way. So a slow line must not get a turn all the time.
+     *
+     * @param mixed whether both have the same two things in a different order. Two that each wait with what the other one just sent must not wait for each other
+     */
+    private static void turnsForSingleItems(boolean mixed) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 1), target = bus.east(), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(0), target, 15);
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos from : new BlockPos[]{bus.west(), source}) chest(from, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        every(1, 900, () -> {
+            for (BlockPos from : new BlockPos[]{bus.west(), source}) {
+                Container chest = (Container) w.getBlockEntity(from);
+                chest.setItem(0, new ItemStack(mixed && from == source ? Items.IRON_PICKAXE : Items.IRON_SWORD));
+                if (mixed) chest.setItem(1, new ItemStack(from == source ? Items.IRON_SWORD : Items.IRON_PICKAXE));
+            }
+        });
+        long[] used = new long[1];
+        step(12, () -> used[0] += ((Container) w.getBlockEntity(target)).removeItem(26, 1).getCount());
+        at(100, () -> used[0] = 0);
+        at(900, () -> check("pipe: a long line does not keep a place for a single item empty" + (mixed ? ", also with two of them" : ""), used[0] > .45 * 800 / 12, used[0] + " of " + 800 / 12));
+    }
+
+    /** What a slow line sends would find the slot full each time if a fast one could fill it again before these goods arrive. */
+    private static void alwaysTooLate() {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 1), target = bus.east(), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(0), target, 7);
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos from : new BlockPos[]{bus.west(), source}) chest(from, Items.COAL, 27 * 64);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        step(40, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 64));
+        at(900, () -> {
+            long sent = 27 * 64 - count(source, Items.COAL) - carried(source.below(), ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.COAL)));
+            // The first one always arrives, because the slot is still empty then.
+            check("pipe: a slow line finds room again and again next to a fast one", sent > 1, sent);
+        });
+    }
+
+    /** A pipe that only asks has its turn once, also if its line leads to two sides of the same block. */
+    private static void asksOnTwoSides() {
+        long[] with = askedOnTwoSides(true), without = askedOnTwoSides(false);
+        at(900, () -> check("pipe: a pipe that only asks at two sides does not slow a line", with[0] > .7 * without[0] && with[0] > 0, with[0] + " items, without it " + without[0]));
+    }
+
+    private static long[] askedOnTwoSides(boolean asks) {
+        Block bus = TranspoRegistries.ITEM_TRANSFER_BUSES.get(2);
+        BlockPos first = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(3), 3), target = first.east(3), near = target.east();
+        chest(first.west(), Items.COAL, 0);
+        chest(target, Items.STICK, 26 * 64);
+        mode(w, first, PIPE, FaceMode.PULL);
+        for (BlockPos pos : new BlockPos[]{near, near.above(), target.above()}) w.setBlockAndUpdate(pos, bus.defaultBlockState());
+        w.setBlockAndUpdate(near.east(), Blocks.ENCHANTING_TABLE.defaultBlockState());
+        mode(w, near, Direction.WEST, FaceMode.PUSH);
+        mode(w, target.above(), Direction.DOWN, FaceMode.PUSH);
+        if (asks) every(1, 900, () -> TestPlatform.insertItem(w, near, Direction.EAST, Items.IRON_SWORD, 1, false));
+        long[] used = new long[1];
+        // One of these fills the slot.
+        every(1, 900, () -> ((Container) w.getBlockEntity(first.west())).setItem(0, new ItemStack(Items.IRON_SWORD)));
+        step(12, () -> used[0] += ((Container) w.getBlockEntity(target)).removeItem(26, 1).getCount());
+        at(301, () -> used[0] = 0);
+        return used;
+    }
+
+    /** Nobody knows how long goods were on their way that were loaded with the world, so their line must not leave the place alone because of them. */
+    private static void turnsAfterLoading() {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 1), target = bus.east(), source = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(0), target, 5);
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos from : new BlockPos[]{bus.west(), source}) chest(from, Items.COAL, 0);
+        long[] sent = new long[1];
+        every(1, 900, () -> {
+            ((Container) w.getBlockEntity(bus.west())).setItem(0, new ItemStack(Items.IRON_SWORD));
+            Container chest = (Container) w.getBlockEntity(source);
+            if (chest.getItem(0).isEmpty()) sent[0]++;
+            chest.setItem(0, new ItemStack(Items.IRON_SWORD));
+        });
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        // Only now, so the slow line is the first one to send something.
+        at(40, () -> mode(w, bus, PIPE, FaceMode.PULL));
+        at(70, () -> {
+            TransferBusBlockEntity entity = TransferBusBlockEntity.at(w, source.below());
+            entity.load(Game.save(entity));
+            check("pipe: a slow line has something on its way when it is loaded", carried(source.below(), ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.IRON_SWORD))) > 0, "");
+        });
+        step(20, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 1));
+        at(130, () -> sent[0] = 0);
+        at(900, () -> check("pipe: and it still gets its turn after that arrived", sent[0] > 0, sent[0]));
+    }
+
+    /**
+     * A long and a short line bring iron into a double chest, which has only one slot for it. A third line brings coal into the left half.
+     *
+     * @param same whether the long line ends at the left half as well. Otherwise both lines with iron end at the right one
+     */
+    private static void turnsInDoubleChest(boolean same) {
+        Block bus = TranspoRegistries.ITEM_TRANSFER_BUSES.get(1);
+        BlockPos first = longLine(bus, 3), target = first.east(3), right = target.east(), near = right.east();
+        chest(target, Items.STICK, 26 * 64);
+        chest(right, Items.STICK, 26 * 64);
+        ((Container) w.getBlockEntity(target)).setItem(26, new ItemStack(Items.IRON_INGOT));
+        ((Container) w.getBlockEntity(right)).setItem(26, new ItemStack(Items.COAL));
+        BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+        w.setBlockAndUpdate(target, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
+        w.setBlockAndUpdate(right, chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        BlockPos coal = first.west(), far = upwards(bus, same ? target : right, 10), close = near.east();
+        w.setBlockAndUpdate(near, bus.defaultBlockState());
+        for (BlockPos source : new BlockPos[]{coal, far, close}) chest(source, Items.COAL, 0);
+        mode(w, first, PIPE, FaceMode.PULL);
+        mode(w, far.below(), Direction.UP, FaceMode.PULL);
+        mode(w, near, Direction.WEST, FaceMode.PUSH);
+        mode(w, near, Direction.EAST, FaceMode.PULL);
+        long[] sent = new long[2];
+        every(5, 900, () -> {
+            refill(coal, 0, Items.COAL);
+            sent[0] += refill(far, 0, Items.IRON_INGOT);
+            sent[1] += refill(close, 0, Items.IRON_INGOT);
+        });
+        step(8, () -> {
+            for (BlockPos half : new BlockPos[]{target, right}) {
+                Container slots = (Container) w.getBlockEntity(half);
+                slots.removeItem(26, Math.min(4, slots.getItem(26).getCount() - 1));
+            }
+        });
+        at(450, () -> sent[0] = sent[1] = 0);
+        at(900, () -> {
+            String name = "pipe: a double chest with " + (same ? "coal at the long line's half" : "both lines at one half") + ": ";
+            share(name + "the long line gets a share", sent[0], 1, 450 / 2.0);
+            share(name + "the short line gets a share", sent[1], 1, 450 / 2.0);
+        });
+    }
+
+    /** A slow line that waits all the time gets a part of what it can carry, but it must not cost a fast one more than that. */
+    private static void slowNextToFast() {
+        // A fast line sometimes slows down for a while, also when it is alone. So this looks at three pairs.
+        long[][] pairs = {slowNextToFast(true), slowNextToFast(true), slowNextToFast(true)};
+        long[] without = slowNextToFast(false);
+        at(900, () -> {
+            share("pipe: a slow line gets a share next to a fast one", pairs[0][1], 0, 450 * 16 / 5.0);
+            long together = 0;
+            for (long[] pair : pairs) together += pair[0] + pair[1];
+            // It is a few percent less on average. An even part for the slow one would cost half.
+            check("pipe: and together they bring about as much as the fast one alone", together / 3 > .7 * without[0] && without[0] > 0, together / 3 + " items, alone " + without[0]);
+        });
+    }
+
+    private static long[] slowNextToFast(boolean slow) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(2), 9), target = bus.east(9), near = target.east();
+        chest(target, Items.STICK, 26 * 64);
+        for (BlockPos source : new BlockPos[]{bus.west(), near.east()}) chest(source, Items.COAL, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        if (slow) {
+            w.setBlockAndUpdate(near, TranspoRegistries.ITEM_TRANSFER_BUSES.get(0).defaultBlockState());
+            mode(w, near, Direction.WEST, FaceMode.PUSH);
+            mode(w, near, Direction.EAST, FaceMode.PULL);
+        }
+        long[] sent = new long[2];
+        every(1, 900, () -> {
+            sent[0] += refill(bus.west(), 0, Items.COAL);
+            sent[1] += refill(near.east(), 0, Items.COAL);
+        });
+        step(5, () -> ((Container) w.getBlockEntity(target)).removeItem(26, 16));
+        at(450, () -> sent[0] = sent[1] = 0);
+        return sent;
+    }
+
+    private static int refill(BlockPos chest, int slot, Item item) {
+        Container source = (Container) w.getBlockEntity(chest);
+        int left = source.getItem(slot).getCount();
+        source.setItem(slot, new ItemStack(item, 64));
+        return 64 - left;
+    }
+
+    private static void turnsForFluids() {
+        long[] sent = fluids(FluidPlace.TAKES, 1);
+        at(900, () -> {
+            check("pipe: a short line of fluid gets a share next to a long one", sent[1] > 100 * BUCKET, sent[1] / BUCKET + " buckets");
+            check("pipe: and leaves the long one its share", sent[0] > 60 * BUCKET, sent[0] / BUCKET + " buckets");
+        });
+    }
+
+    /**
+     * A target that only takes whole buckets, such as a cauldron, and sources that take nothing back. Whatever part of it a line gets, nothing
+     * smaller than a bucket may stay behind in a bus.
+     */
+    private static void wholeBuckets() {
+        BlockPos first = longLine(TranspoRegistries.FLUID_TRANSFER_BUSES.get(2), 9), target = first.east(9), near = target.east();
+        SimpleFluidStorage tank = place(target, 0, new SimpleFluidStorage() {
+            @Override
+            public long insert(FluidKey resource, long maxAmount, Transaction transaction) {
+                return super.insert(resource, maxAmount / BUCKET * BUCKET, transaction);
+            }
+
+            @Override
+            public long getCapacity() {
+                return 64 * BUCKET;
+            }
+        });
+        long much = 1L << 50;
+        SimpleFluidStorage[] sources = new SimpleFluidStorage[2];
+        for (int i = 0; i < 2; i++) {
+            // Without a capacity, they never have room for what comes back.
+            sources[i] = place(i == 0 ? first.west() : near.east(), much, 0);
+        }
+        w.setBlockAndUpdate(near, TranspoRegistries.FLUID_TRANSFER_BUSES.get(0).defaultBlockState());
+        mode(w, first, PIPE, FaceMode.PULL);
+        mode(w, near, Direction.WEST, FaceMode.PUSH);
+        mode(w, near, Direction.EAST, FaceMode.PULL);
+        long[] sent = new long[1], arrived = new long[1];
+        every(5, 890, () -> {
+            // At the end there is room for everything that is still on its way.
+            if (w.getGameTime() % 5 == 0 || sent[0] > 0) arrived[0] += Moves.extract(tank, FluidKey.of(Fluids.WATER), sent[0] > 0 ? 64 * BUCKET : 7 * BUCKET);
+        });
+        at(600, () -> {
+            for (SimpleFluidStorage source : sources) {
+                sent[0] += much - source.amount;
+                source.amount = 0;
+                source.fluid = FluidKey.BLANK;
+            }
+        });
+        at(895, () -> eq("pipe: a target that takes whole buckets leaves nothing in the line", sent[0], arrived[0] + tank.amount));
+    }
+
+    /**
+     * A source that never has enough for a target that only takes whole buckets must not keep the others waiting.
+     *
+     * @param every how often the target loses a bucket
+     * @param alone how many buckets the line brings without it
+     * @param grows whether there are three such sources, which slowly get more
+     */
+    private static void tooLittle(int tier, int length, int every, int alone, boolean grows) {
+        BlockPos bus = longLine(TranspoRegistries.FLUID_TRANSFER_BUSES.get(tier), length), target = bus.east(length), last = target.west();
+        SimpleFluidStorage tank = place(target, 0, new SimpleFluidStorage() {
+            @Override
+            public long insert(FluidKey resource, long maxAmount, Transaction transaction) {
+                return super.insert(resource, maxAmount / BUCKET * BUCKET, transaction);
+            }
+
+            @Override
+            public long getCapacity() {
+                return BUCKET;
+            }
+        });
+        place(bus.west(), 1L << 50, 0);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        for (Direction side : grows ? new Direction[]{Direction.UP, Direction.NORTH, Direction.SOUTH} : new Direction[]{Direction.UP}) {
+            SimpleFluidStorage little = place(last.relative(side), BUCKET / (side.ordinal() + 3), 0);
+            mode(w, last, side, FaceMode.PULL);
+            if (grows) every(1, 900, () -> little.amount += BUCKET / 4000);
+        }
+        long[] used = new long[1];
+        step(every, () -> used[0] += Moves.extract(tank, FluidKey.of(Fluids.WATER), BUCKET));
+        at(450, () -> used[0] = 0);
+        at(900, () -> check("pipe: " + (grows ? "three sources that slowly get more, but never enough for the target, do" : "a source with too little for the target does") + " not hold up another (" + tier + "/" + length + ")", used[0] > alone * BUCKET / 2, used[0] / BUCKET + " of " + alone + " buckets"));
+    }
+
+    /** A side that takes nothing must not take a turn from another side. */
+    private static void neverInHere() {
+        long[] with = fluids(FluidPlace.REFUSES, 2), without = fluids(FluidPlace.NONE, 2);
+        at(900, () -> check("pipe: a side that takes nothing does not slow the others", with[0] > .9 * without[0] && with[0] > 0, with[0] / BUCKET + " buckets, without it " + without[0] / BUCKET));
+    }
+
+    private enum FluidPlace {
+        TAKES, REFUSES, ASKS, NONE
+    }
+
+    /** A long line from the west and a short one from the east into a small tank that is emptied all the time. Returns what each of them sends from tick 450 to 900. */
+    private static long[] fluids(FluidPlace east, int tier) {
+        Block bus = TranspoRegistries.FLUID_TRANSFER_BUSES.get(tier);
+        BlockPos first = longLine(bus, 9), target = first.east(9), near = target.east();
+        long much = 1L << 50;
+        SimpleFluidStorage far = place(first.west(), much, much), tank = place(target, 0, 64 * BUCKET), close = place(near.east(2), much, much);
+        mode(w, first, PIPE, FaceMode.PULL);
+        if (east == FluidPlace.REFUSES) CLOSED.add(target);
+        line(w, near, bus, bus);
+        mode(w, near, Direction.WEST, FaceMode.PUSH);
+        if (east == FluidPlace.ASKS) {
+            w.setBlockAndUpdate(near.east(2), Blocks.ENCHANTING_TABLE.defaultBlockState());
+            for (int i = 5; i < 900; i += 5) at(i, () -> TestPlatform.insertFluid(w, near.east(), Direction.EAST, Fluids.WATER, 64 * BUCKET, false));
+        } else if (east != FluidPlace.NONE) {
+            mode(w, near.east(), Direction.EAST, FaceMode.PULL);
+        }
+        long[] sent = new long[2];
+        every(5, 900, () -> Moves.extract(tank, FluidKey.of(Fluids.WATER), (tier == 1 ? 1 : 8) * BUCKET));
+        at(450, () -> {
+            sent[0] = far.amount;
+            sent[1] = close.amount;
+        });
+        at(899, () -> {
+            sent[0] -= far.amount;
+            sent[1] -= close.amount;
+        });
+        return sent;
+    }
+
+    /** Some pipes ask all the time and never bring anything. */
+    private static void onlyAsks() {
+        long[] with = fluids(FluidPlace.ASKS, 2), without = fluids(FluidPlace.NONE, 2);
+        at(900, () -> check("pipe: a pipe that only asks does not slow a long line", with[0] > .9 * without[0] && with[0] > 0, with[0] / BUCKET + " buckets, without it " + without[0] / BUCKET));
+    }
+
+    private static void pipeWaits() {
+        long[] sent = besidePipe();
+        at(900, () -> {
+            check("pipe: a pipe at a short line gets a share next to a long line", sent[1] > 60, sent[1] + " items");
+            check("pipe: and leaves the long line its share", sent[0] > 60, sent[0] + " items");
+        });
+    }
+
+    /** A long line from the west into a slot, and a pipe at a short line from the east. Returns what each of them sends from tick 450 to 900. */
+    private static long[] besidePipe() {
+        Block bus = TranspoRegistries.ITEM_TRANSFER_BUSES.get(1);
+        BlockPos first = longLine(bus, 9), target = first.east(9), near = target.east();
+        chest(target, Items.STICK, 26 * 64);
+        chest(first.west(), Items.COAL, 0);
+        mode(w, first, PIPE, FaceMode.PULL);
+        line(w, near, bus, bus);
+        w.setBlockAndUpdate(near.east(2), Blocks.ENCHANTING_TABLE.defaultBlockState());
+        mode(w, near, Direction.WEST, FaceMode.PUSH);
+        long[] sent = new long[2];
+        for (int i = 5; i < 900; i++) {
+            int tick = i;
+            at(i, () -> {
+                sent[0] += refill(first.west(), 0, Items.COAL);
+                if (tick % 5 == 0) sent[1] += Math.max(0, TestPlatform.insertItem(w, near.east(), Direction.EAST, Items.COAL, 64, true));
+                if (tick % 8 == 0) ((Container) w.getBlockEntity(target)).removeItem(26, 6);
+                if (tick == 450) sent[0] = sent[1] = 0;
+            });
+        }
+        return sent;
     }
 
     /** A line that goes up from a block. Returns the place for its source. */

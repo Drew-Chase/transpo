@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +50,12 @@ public final class TransferEngine<R> {
     private static final long MEASURE = 1L << 40;
     /** Ticks after which to find out again whether two sides share their space. */
     private static final int COMPARE_AGAIN = 40;
+    /** For how long to count on it that a side does not take something. */
+    private static final int REFUSED_AGAIN = 1200;
+    /** When a line that waits for its turn looks again at the latest. Meanwhile the others leave the place empty for it. */
+    private static final int LOOK_AGAIN = 20;
+    /** How much longer than until its next try a line counts as waiting. */
+    private static final int WAIT_LONGER = 5;
     private static final int MAX_TRANSIT = 72000;
     private static final int UPKEEP_INTERVAL = 1200;
     private static final int CARRIER_INTERVAL = 40;
@@ -61,6 +68,8 @@ public final class TransferEngine<R> {
     private final BatteryIndex batteries;
     private final RandomSource random = RandomSource.create();
     private final Map<Face, Source> sources = new HashMap<>();
+    /** What each source sent lately. */
+    private final Map<Face, Flow.Window> lines = new HashMap<>();
     private final PriorityQueue<Source> polls = new PriorityQueue<>(Comparator.comparingLong(source -> source.due));
     private final Map<UUID, Drain> drains = new HashMap<>();
     private final PriorityQueue<Drain> drainPolls = new PriorityQueue<>(Comparator.comparingLong(drain -> drain.due));
@@ -152,7 +161,9 @@ public final class TransferEngine<R> {
         String obstacle = obstacle(source, from, end, offered);
         if (obstacle != null) return obstacle;
         ServerLevel level = system.server().getLevel(end.face.dimension());
-        return accept(level, end.face, target(end.face), offered, system.filter(end.face), kind.amount(end.tier), hold(source, end)).isEmpty() ? "target_full" : null;
+        Target<R> target = target(end.face);
+        // Without the others, because this only asks whether there is room.
+        return accept(level, end.face, target, offered, system.filter(end.face), kind.amount(end.tier), source, hold(source, end), List.of()).isEmpty() ? "target_full" : null;
     }
 
     /** The same, except that it does not ask whether there is room. */
@@ -349,7 +360,12 @@ public final class TransferEngine<R> {
         if (now % CARRIER_INTERVAL == 0) keepCarriersLoaded();
         if (now % UPKEEP_INTERVAL == 0) {
             endpoints.clear();
-            for (Long2ObjectMap<Target<R>> level : targets.values()) level.values().removeIf(target -> target.forgettable(now));
+            Set<Face> sending = new HashSet<>();
+            for (Long2ObjectMap<Target<R>> level : targets.values()) {
+                for (Target<R> target : level.values()) target.tidy(now, sending);
+                level.values().removeIf(target -> target.forgettable(now));
+            }
+            lines.keySet().retainAll(sending);
         }
     }
 
@@ -468,6 +484,7 @@ public final class TransferEngine<R> {
         if ((bus == null || !bus.isReceiving(side)) && (dispatch == null || dispatch.moved == 0 || kind.instant() && dispatch.moved < limit)) {
             Dispatch before = dispatch;
             dispatch = dispatch(source, level, endpoint(level, source.face), route, before == null ? limit : limit - before.moved, chargeable ? reached : null);
+            if (before != null) dispatch.again = Math.min(dispatch.again, before.again);
             if (before != null && before.moved > 0 && dispatch.moved == 0) dispatch = before;
         }
         if (dispatch != null && dispatch.moved > 0) {
@@ -541,6 +558,8 @@ public final class TransferEngine<R> {
         if (accepted.isEmpty()) {
             Target<R> other = partner(level, face);
             dispatch.again = Math.min(dispatch.again, Math.min(target.sampleOver(now), other == null ? Long.MAX_VALUE : other.sampleOver(now)));
+            Flow<R> flow = target.flow(face, source);
+            if (flow != null && flow.isWaiting(now)) dispatch.again = Math.min(dispatch.again, now + Math.max(LOOK_AGAIN, kind.interval(route.tier)));
             target.fail(now);
             return Result.REJECTED;
         }
@@ -552,6 +571,11 @@ public final class TransferEngine<R> {
                 long amount = filling(level, face, entry.getKey(), () -> move(dispatch, endpoint(level, face), entry.getKey(), entry.getLongValue()));
                 if (amount <= 0) continue;
                 moved = true;
+                if (source != null) {
+                    Flow<R> flow = target.sent(face, source, entry.getKey(), amount, now);
+                    flow.released(entry.getKey(), amount);
+                    flow.arrived(entry.getKey(), amount, now);
+                }
                 delivered(route.path(), entry.getKey(), amount);
                 continue;
             }
@@ -626,16 +650,42 @@ public final class TransferEngine<R> {
         return false;
     }
 
-    private Object2LongMap<R> accept(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, int hold) {
+    private Object2LongMap<R> accept(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, Face source, int hold, List<Flow<R>> place) {
+        Object2LongMap<R> accepted = tryOut(level, face, target, offered, filter, limit, hold, Object2LongMaps.emptyMap(), Object2LongMaps.emptyMap());
+        if (accepted.isEmpty()) {
+            Buffer<R> outlet = target.isIdle() ? null : endpoint(level, face).outlet().get();
+            return outlet != null && outlet.makeRoom() ? accept(level, face, target, offered, filter, limit, source, hold, place) : accepted;
+        }
+        Object2LongMap<R> shares = shares(level, face, target, accepted, limit, source, hold, place);
+        boolean enough = true;
+        for (Object2LongMap.Entry<R> share : shares.object2LongEntrySet()) enough &= share.getLongValue() >= accepted.getLong(share.getKey());
+        if (enough) return accepted;
+        // Without what is too much, there may be more of the rest.
+        if (total(accepted) >= limit) shares = shares(level, face, target, offered, limit, source, hold, place);
+        // The target has to confirm the smaller amounts as well, because some take only whole steps.
+        return tryOut(level, face, target, offered, filter, limit, hold, shares, accepted);
+    }
+
+    /**
+     * What a target would take, next to what is on its way there.
+     *
+     * @param shares the most of some resources
+     * @param before what it would take without the shares. The rest of that stays free for the others, also from the next resource
+     */
+    private Object2LongMap<R> tryOut(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, int hold, Object2LongMap<R> shares, Object2LongMap<R> before) {
         Object2LongLinkedOpenHashMap<R> accepted = null;
         Endpoint<R> endpoint = endpoint(level, face);
-        Target<R> before = busy;
+        Target<R> outer = busy;
         busy = target;
         try (Transaction transaction = Transaction.openAnywhere()) {
             reserve(level, face, target, hold, transaction);
             for (Object2LongMap.Entry<R> entry : offered.object2LongEntrySet()) {
                 if (filter != null && !kind.matches(filter, entry.getKey())) continue;
-                long inserted = endpoint.insert(entry.getKey(), Math.min(limit, entry.getLongValue()), transaction);
+                long most = Math.min(limit, entry.getLongValue());
+                if (shares.containsKey(entry.getKey())) most = Math.min(most, shares.getLong(entry.getKey()));
+                long inserted = most <= 0 ? 0 : endpoint.insert(entry.getKey(), most, transaction);
+                long free = shares.containsKey(entry.getKey()) ? before.getLong(entry.getKey()) - inserted : 0;
+                if (free > 0) endpoint.insert(entry.getKey(), free, transaction);
                 if (inserted <= 0) continue;
                 if (accepted == null) accepted = new Object2LongLinkedOpenHashMap<>();
                 accepted.put(entry.getKey(), inserted);
@@ -643,11 +693,9 @@ public final class TransferEngine<R> {
                 if (limit <= 0) break;
             }
         } finally {
-            busy = before;
+            busy = outer;
         }
-        if (accepted != null) return accepted;
-        Buffer<R> outlet = target.isIdle() ? null : endpoint.outlet().get();
-        return outlet != null && outlet.makeRoom() ? accept(level, face, target, offered, filter, limit, hold) : Object2LongMaps.emptyMap();
+        return accepted == null ? Object2LongMaps.emptyMap() : accepted;
     }
 
     /** The other half of a double chest, if something is or was on its way there. */
@@ -682,7 +730,8 @@ public final class TransferEngine<R> {
             if (side.isIdle()) continue;
             Endpoint<R> endpoint = endpoint(level, side.face);
             for (Object2LongMap.Entry<R> entry : side.amounts.object2LongEntrySet()) {
-                long covered = Math.min(credit, entry.getLongValue());
+                // What always comes back gets room that is there now, or the others fill it again before these goods arrive.
+                long covered = credit <= 0 ? 0 : Math.min(credit, Math.max(0, entry.getLongValue() - side.unsure(entry.getKey(), now)));
                 credit -= covered;
                 if (entry.getLongValue() > covered) endpoint.insert(entry.getKey(), entry.getLongValue() - covered, transaction);
             }
@@ -691,22 +740,224 @@ public final class TransferEngine<R> {
     }
 
     /** What a target takes now. If that is not all, because it has to keep room for what is on its way, this measures how fast it is emptied. */
-    private Object2LongMap<R> acceptOrSample(ServerLevel level, RouteNode end, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, @Nullable Face source) {
+    private Object2LongMap<R> acceptOrSample(ServerLevel level, RouteNode end, Target<R> target, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, Face source) {
         Target<R> other = partner(level, end.face);
         int hold = hold(source, end);
-        if (busy != null && (busy == target || busy == other)) return accept(level, end.face, target, offered, filter, limit, hold);
+        if (busy != null && (busy == target || busy == other)) return accept(level, end.face, target, offered, filter, limit, source, hold, place(target, other, end.face));
         Target<R> before = busy;
         busy = target;
         try {
             finishSamples(level, target);
             if (other != null) finishSamples(level, other);
-            if (!target.isIdle()) compare(level, target, target.sideOf(end.face), offered, filter);
-            Object2LongMap<R> accepted = accept(level, end.face, target, offered, filter, limit, hold);
+            // Without hold time nothing is ever on its way, but others may still wait because of it.
+            if (!target.isIdle() || target.isWaiting(now)) compare(level, target, target.sideOf(end.face), offered, filter);
+            List<Flow<R>> place = place(target, other, end.face);
+            Object2LongMap<R> accepted = accept(level, end.face, target, offered, filter, limit, source, hold, place);
             if (total(accepted) < Math.min(limit, total(offered))) sample(level, end.face, target, other, hold);
+            if (!isAlone(source, place)) takeTurns(level, end, target, other, offered, filter, limit, source, accepted, place);
             return accepted;
         } finally {
             busy = before;
         }
+    }
+
+    /** Everything that fills the same place. */
+    private List<Flow<R>> place(Target<R> target, @Nullable Target<R> other, Face face) {
+        List<Flow<R>> place = target.place(face);
+        if (other == null) return place;
+        place = new ArrayList<>(place);
+        other.addFlows(place);
+        return place;
+    }
+
+    /** Whether no other source fills this place. One that comes in through two sides does not compete with itself. */
+    private static <R> boolean isAlone(Face source, List<Flow<R>> place) {
+        for (Flow<R> flow : place) if (!flow.source.equals(source)) return false;
+        return true;
+    }
+
+    /**
+     * While others wait for their turn and fall behind, a source may only have its part of a place: of the room now, and of what is taken out until
+     * its goods arrive. The line with the longest way would otherwise claim every place before it is free, and the others would get none. Returns
+     * how much more it may send, for everything that somebody waits with.
+     */
+    private Object2LongMap<R> shares(ServerLevel level, Face face, Target<R> target, Object2LongMap<R> offered, long limit, Face source, int hold, List<Flow<R>> place) {
+        Target<R> other = partner(level, face);
+        if (place.size() < 2 || !target.isWaiting(now) && (other == null || !other.isWaiting(now))) return Object2LongMaps.emptyMap();
+        Object2LongMap<R> shares = null;
+        List<Flow<R>> waiting = new ArrayList<>();
+        for (Flow<R> flow : place) if (flow.source.equals(source)) flow.shortenRest(hold);
+        boolean rests = isResting(place, source);
+        for (Object2LongMap.Entry<R> entry : offered.object2LongEntrySet()) {
+            R resource = entry.getKey();
+            waiting.clear();
+            if (rests && isWanted(level, place, source, resource)) {
+                if (shares == null) shares = new Object2LongLinkedOpenHashMap<>();
+                shares.put(resource, 0L);
+                continue;
+            }
+            double sent = 0;
+            for (Flow<R> flow : place) if (flow.source.equals(source)) sent += flow.lately(resource, now);
+            if (sent <= 0) continue;
+            for (Flow<R> flow : place) if (!flow.source.equals(source) && flow.isBehind(resource, sent, now) && wants(level, place, flow, resource)) waiting.add(flow);
+            if (waiting.isEmpty()) continue;
+            // With a short way, only what arrived before shows how much of the place is used.
+            double past = Math.max(0, 1 - hold / (double) Flow.RECENT);
+            // Those that do not wait leave the part together.
+            double used = 0, recent = 0, lately = 0;
+            for (Flow<R> flow : place) {
+                Flow.Part part = flow.find(resource);
+                if (part == null) continue;
+                recent += part.recent(now);
+                lately += part.lately(now);
+                if (!waiting.contains(flow)) used += part.coming + part.recent(now) * past;
+            }
+            Target.Space<R> space = target.space(face);
+            // Only what it surely loses. The rest would take the part away again that is left for the others.
+            double rate = Math.max(space == null ? 0 : space.rate(), other == null ? 0 : other.rate()) / Target.Space.GROWTH;
+            // Not measured yet. What came lately must have left as well.
+            if (rate <= 0) rate = lately / Flow.LATELY;
+            // More room than this would not change the result.
+            double enough = (Math.min(limit, entry.getLongValue()) + used + 1) * (waiting.size() + 1);
+            double all = room(level, face, resource, enough < MEASURE ? (long) enough + 1 : MEASURE) + recent * past + rate * hold;
+            double share = all / (waiting.size() + 1);
+            double rest = all;
+            for (Flow<R> flow : waiting) rest -= Math.min(share, flow.find(resource).needs(Math.max(hold, Flow.RECENT)));
+            if (shares == null) shares = new Object2LongLinkedOpenHashMap<>();
+            // Rounded down, or this one would get every single place that becomes free.
+            shares.put(resource, Math.max(0, (long) (rest - used)));
+        }
+        return shares == null ? Object2LongMaps.emptyMap() : shares;
+    }
+
+    /** Whether a source waits for a place with this and could use a part of it. */
+    private boolean wants(ServerLevel level, List<Flow<R>> place, Flow<R> flow, R resource) {
+        Flow.Part part = flow.find(resource);
+        return part != null && part.isWaiting(now) && !isResting(place, flow.source) && !isTooSmall(level, flow, part, resource);
+    }
+
+    /** Whether any other source does. */
+    private boolean isWanted(ServerLevel level, List<Flow<R>> place, Face source, R resource) {
+        for (Flow<R> flow : place) if (!flow.source.equals(source) && wants(level, place, flow, resource)) return true;
+        return false;
+    }
+
+    /** Whether a target that has room takes nothing of what a source waits with, because it only takes larger steps. */
+    private boolean isTooSmall(ServerLevel level, Flow<R> flow, Flow.Part part, R resource) {
+        boolean known = part.wasTooSmall(now);
+        if (known ? !part.hasGrown() : !part.isUnchecked(now)) return known;
+        if (room(level, flow.target, resource, part.wanted()) > 0) {
+            part.fits(now);
+            return false;
+        }
+        // If the target is full, this says nothing new.
+        if (known || room(level, flow.target, resource) <= 0) return known;
+        part.tooSmall(now);
+        return true;
+    }
+
+    /** Whether a source leaves a place alone for now, on every side that it fills it from. */
+    private boolean isResting(List<Flow<R>> place, Face source) {
+        for (Flow<R> flow : place) if (flow.isResting(now) && flow.source.equals(source)) return true;
+        return false;
+    }
+
+    /** A line that kept a whole place empty until its goods arrived must not do so all the time. */
+    private void rest(ServerLevel level, Target<R> target, @Nullable Target<R> other, Cargo<R> cargo, Flow<R> own) {
+        // It was loaded with the world, so nobody knows what happened meanwhile.
+        if (cargo.way <= 0) return;
+        List<Flow<R>> place = place(target, other, cargo.target);
+        for (Flow<R> flow : place) {
+            Flow.Part part = flow.find(cargo.resource);
+            if (part != null && (part.arrivedSince(cargo.sent) || part.coming > 0 && !flow.source.equals(own.source))) return;
+        }
+        if (isWanted(level, place, own.source, cargo.resource) && room(level, cargo.target, cargo.resource, 1) <= 0) own.rest(cargo.way, now);
+    }
+
+    /** Remembers what a source could not send although others do, so that they leave it a part. */
+    private void takeTurns(ServerLevel level, RouteNode end, Target<R> target, @Nullable Target<R> other, Object2LongMap<R> offered, @Nullable BusFilter filter, long limit, Face source, Object2LongMap<R> accepted, List<Flow<R>> place) {
+        if (makesRoom(level, end.face)) return;
+        Flow<R> own = target.flow(end.face, source);
+        boolean done = total(accepted) >= limit;
+        // A pipe may ask for more than the line can carry.
+        long most = Math.min(limit, kind.amount(end.tier));
+        int interval = kind.interval(end.tier);
+        R refused = null;
+        for (Object2LongMap.Entry<R> entry : offered.object2LongEntrySet()) {
+            R resource = entry.getKey();
+            if (filter != null && !kind.matches(filter, resource)) continue;
+            long taken = accepted.getLong(resource);
+            Flow.Part part = own == null ? null : own.find(resource);
+            if (asking) {
+                // This is only the question of a pipe, which may bring less or nothing.
+                if (Flow.isPaused(place, source, now)) continue;
+                if (taken > 0 && part != null) own.pause(place, now);
+                if (taken > 0) continue;
+            } else if (done || taken >= entry.getLongValue()) {
+                if (part != null) part.served();
+                continue;
+            }
+            Flow<R> sending = sending(target, other, end.face, resource, source, place);
+            if (sending == null || taken == 0 && !takes(level, target.sideOf(end.face), resource, entry.getLongValue(), source, place)) continue;
+            if (own == null) own = target.flowOf(end.face, source);
+            long until = now + Math.max(Math.min(LOOK_AGAIN, Math.max(Settings.IDLE_DELAY.asInt(), Settings.CABLE_IDLE_DELAY.asInt())), interval) + WAIT_LONGER;
+            // If the source has less than the line can carry, that is all it needs.
+            own.waits(resource, now, until, Math.min(most, entry.getLongValue()), entry.getLongValue() < most ? 0 : most / (double) interval);
+            target.waits(until);
+            if (taken == 0) refused = resource;
+        }
+        if (refused == null || !own.isShutOut(now)) return;
+        Flow<R> busiest = null;
+        double sent = -1;
+        for (Flow<R> flow : place) {
+            Flow.Part part = flow.source.equals(source) ? null : flow.find(refused);
+            if (part == null || !part.isSent(now) || part.lately(now) <= sent) continue;
+            busiest = flow;
+            sent = part.lately(now);
+        }
+        if (busiest != null && busiest.target.pos().equals(end.face.pos())) target.follow(target.sideOf(end.face), target.sideOf(busiest.target), now);
+    }
+
+    /** Another source that sends this to the same place, or null. */
+    private @Nullable Flow<R> sending(Target<R> target, @Nullable Target<R> other, Face face, R resource, Face source, List<Flow<R>> place) {
+        Flow<R> last = target.last(resource), beside = other == null ? null : other.last(resource);
+        if (last == null && beside == null) return null;
+        if (last != null && isSending(last, resource, source) && target.isSamePlace(face, last.target)) return last;
+        if (beside != null && isSending(beside, resource, source)) return beside;
+        for (Flow<R> flow : place) if (isSending(flow, resource, source)) return flow;
+        return null;
+    }
+
+    private boolean isSending(Flow<R> flow, R resource, Face source) {
+        if (flow.source.equals(source)) return false;
+        Flow.Part part = flow.find(resource);
+        return part != null && part.isSent(now);
+    }
+
+    /** Whether this side takes something at all that others bring to the same block. A side that takes none must not wait for it. */
+    private boolean takes(ServerLevel level, Target.Side<R> side, R resource, long amount, Face source, List<Flow<R>> place) {
+        if (side.amounts.containsKey(resource)) return true;
+        Boolean known = side.takes(resource, now);
+        if (known != null) return known;
+        boolean takes = false;
+        int again = Target.Side.TAKES_AGAIN;
+        Face asked = null;
+        for (Flow<R> flow : place) {
+            if (flow.target.equals(asked) || !isSending(flow, resource, source)) continue;
+            asked = flow.target;
+            if (takes = side.isTogether(asked)) break;
+            // If that one is full as well, it says nothing.
+            if (takes = room(level, asked, resource, amount) <= 0) {
+                again = COMPARE_AGAIN;
+                break;
+            }
+        }
+        if (!takes) {
+            takes = room(level, side.face, resource, amount) > 0;
+            if (!takes) again = REFUSED_AGAIN;
+        }
+        side.takes(resource, takes, now + again);
+        return takes;
     }
 
     private void sample(ServerLevel level, Face face, Target<R> target, @Nullable Target<R> other, int hold) {
@@ -726,14 +977,14 @@ public final class TransferEngine<R> {
         if (now < asking.compareAt) return;
         List<Target.Side<R>> others = new ArrayList<>();
         for (Target.Space<R> space : target.spaces) {
-            for (Target.Side<R> side : space.sides) if (side != asking && !side.isIdle() && !side.isTogether(asking)) others.add(side);
+            for (Target.Side<R> side : space.sides) if (side != asking && !side.isTogether(asking) && side.sending(now) != null) others.add(side);
         }
         if (others.isEmpty()) return;
         asking.compareAt = now + COMPARE_AGAIN;
         R resource = asking.isIdle() ? fitting(level, asking.face, offered, filter) : asking.most();
         if (resource == null) return;
         for (Target.Side<R> side : others) {
-            R theirs = side.most();
+            R theirs = side.sending(now);
             long room = room(level, side.face, theirs);
             if (room <= 0) continue;
             try (Transaction transaction = Transaction.openAnywhere()) {
@@ -812,7 +1063,13 @@ public final class TransferEngine<R> {
         Target<R> other = partner(level, cargo.target);
         target.arrived(now);
         if (other != null) other.arrived(now);
+        if (inserted > 0 && cargo.flow != null) {
+            rest(level, target, other, cargo, cargo.flow);
+            cargo.flow.arrived(cargo.resource, inserted, now);
+        }
         if (inserted == cargo.amount) return inserted;
+        if (cargo.flow != null) cargo.flow.returned(cargo.resource, cargo.amount - inserted, cargo.sent, now);
+        cargo.flow = null;
         Target.Space<R> space = target.space(cargo.target);
         if (space != null) space.overfilled(cargo.sent, now);
         if (other != null) for (Target.Space<R> beside : other.spaces) beside.overfilled(cargo.sent, now);
@@ -820,8 +1077,12 @@ public final class TransferEngine<R> {
     }
 
     private long room(ServerLevel level, Face face, R resource) {
+        return room(level, face, resource, MEASURE);
+    }
+
+    private long room(ServerLevel level, Face face, R resource, long most) {
         try (Transaction transaction = Transaction.openAnywhere()) {
-            return endpoint(level, face).insert(resource, MEASURE, transaction);
+            return endpoint(level, face).insert(resource, most, transaction);
         }
     }
 
@@ -862,6 +1123,7 @@ public final class TransferEngine<R> {
         ServerLevel level = system.server().getLevel(source.dimension());
         Carrier bus = Carrier.at(level, source.bus(), kind.type());
         cargo.sent = now;
+        cargo.way = delay;
         enqueue(level, bus, cargo, delay);
         bus.held(kind).add(cargo);
         bus.changed();
@@ -872,7 +1134,7 @@ public final class TransferEngine<R> {
         cargo.queued = true;
         arrivals.add(new Arrival<>(level, bus, cargo));
         if (cargo.target == null) return;
-        target(cargo.target).reserve(cargo);
+        target(cargo.target).reserve(cargo, cargo.source(bus), now);
         if (carriers.add(bus)) {
             keepLoaded(level, bus.pos());
             keepLoaded(level, cargo.source(bus).pos());
@@ -969,7 +1231,7 @@ public final class TransferEngine<R> {
     }
 
     private Target<R> target(Face face) {
-        return targets.computeIfAbsent(face.dimension(), key -> new Long2ObjectOpenHashMap<>()).computeIfAbsent(face.pos().asLong(), key -> new Target<>());
+        return targets.computeIfAbsent(face.dimension(), key -> new Long2ObjectOpenHashMap<>()).computeIfAbsent(face.pos().asLong(), key -> new Target<>(lines));
     }
 
     private enum Result {

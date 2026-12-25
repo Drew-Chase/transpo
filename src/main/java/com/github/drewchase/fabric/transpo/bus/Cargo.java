@@ -21,8 +21,12 @@ public final class Cargo<R> {
     long due;
     /** Not saved, so what was on its way when the world was closed counts as sent long ago. */
     long sent;
+    /** How long it was meant to take. Not saved either. */
+    int way;
     int retries;
     boolean queued;
+    /** Where it counts as on its way, while it has a target. */
+    @Nullable Flow<R> flow;
 
     Cargo(R resource, long amount, Direction side, @Nullable Face target, RouteNode.Path path) {
         this.resource = resource;
