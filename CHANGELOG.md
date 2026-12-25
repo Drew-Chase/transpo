@@ -3,7 +3,7 @@
 Write what changes under a `## Unreleased` heading at the top. `just publish <version>` gives that heading the version, and uses the
 text below it on CurseForge, Modrinth, and GitHub.
 
-## Unreleased
+## 0.2.0
 
 Settings for everything, a fifth tier, pipes and controllers that connect to other mods, and working tanks on new Minecraft versions.
 
