@@ -180,7 +180,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
 
     @Override
     protected void refresh() {
-        list.rates(rates);
+        list.rates(rates, batteries);
         list.select(selected);
         for (TransferType type : types()) list.mode(type, menu.getMode(type));
         NetworkEntry network = selected == null ? null : networks.get(selected);
@@ -264,12 +264,14 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
             context.item(NetworkText.icon(type), x + 3, y + 4);
             Widgets.text(context, NetworkText.name(type), x + TEXT_X, y + 3, Widgets.TEXT);
             String name = linked != null ? linked.name() : NetworkText.of(channel.restricted() ? "private" : "not_linked").getString();
-            Widgets.text(context, Widgets.fit(name, CARD_WIDTH - TEXT_X - 4), x + TEXT_X, y + 12, linked != null ? mode.color() : Widgets.MUTED);
+            NetworkRate battery = linked == null ? null : batteries.get(linked.id());
+            String stored = battery == null ? "" : EnergyTransferKind.energy(battery.stored());
+            Widgets.text(context, Widgets.fit(name, CARD_WIDTH - TEXT_X - 4 - (stored.isEmpty() ? 0 : Widgets.font().width(stored) + 4)), x + TEXT_X, y + 12, linked != null ? mode.color() : Widgets.MUTED);
+            Widgets.textRight(context, stored, x + CARD_WIDTH - 4, y + 12, Widgets.MUTED);
             segment(context, ControllerMode.INPUT, mode, linked != null || !channel.restricted());
             segment(context, ControllerMode.OUTPUT, mode, linked != null || !channel.restricted());
             if (linked == null) return;
             Widgets.textRight(context, NetworkText.rate(type, rates.getOrDefault(linked.id(), 0F)), x + CARD_WIDTH - 4, y + 3, Widgets.MUTED);
-            NetworkRate battery = batteries.get(linked.id());
             if (battery != null) Widgets.energyBar(context, x + 58, y + 29, 36, 8, battery.stored(), battery.capacity());
             else if (channel.seconds() >= 0) Widgets.text(context, NetworkText.of("ago", NetworkText.elapsed(channel.seconds())), x + 58, y + 29, Widgets.MUTED);
         }
@@ -314,7 +316,7 @@ public class UniversalControllerScreen extends NetworkScreen<NetworkControllerMe
                 lines.add(NetworkText.of(input ? "channel.input" : "channel.output", linked.name()).copy().withStyle(input ? ChatFormatting.BLUE : ChatFormatting.GOLD));
                 lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(type, rates.getOrDefault(linked.id(), 0F))).copy().withStyle(ChatFormatting.GRAY));
                 NetworkRate battery = batteries.get(linked.id());
-                if (battery != null) lines.add(Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(battery.stored()), EnergyTransferKind.energy(battery.capacity())).withStyle(ChatFormatting.GRAY));
+                if (battery != null) lines.add(NetworkText.stored(battery));
                 lines.add(NetworkText.of("channel.unlink").copy().withStyle(ChatFormatting.YELLOW));
             }
             context.tooltip(Widgets.font(), lines, mouseX, mouseY);

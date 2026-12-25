@@ -1,10 +1,13 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -57,6 +60,11 @@ public final class NetworkText {
         ResourceLocation id = ResourceLocation.tryParse(dimension);
         String key = Vanilla.key("dimension", id);
         return Language.getInstance().has(key) ? Language.getInstance().getOrDefault(key) : titleCase(id.getPath());
+    }
+
+    /** What the batteries of a network hold, for tooltips. */
+    static Component stored(NetworkRate batteries) {
+        return Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(batteries.stored()), EnergyTransferKind.energy(batteries.capacity())).withStyle(ChatFormatting.GRAY);
     }
 
     static String rate(TransferType type, double rate) {

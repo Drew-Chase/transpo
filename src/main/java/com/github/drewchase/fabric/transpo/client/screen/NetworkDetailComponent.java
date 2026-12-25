@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
 import com.github.drewchase.fabric.transpo.platform.ClientOnly;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -26,14 +27,15 @@ public final class NetworkDetailComponent extends BaseComponent {
     private static final int WIDTH = RIGHT - LEFT;
     private static final int STATS_Y = 112;
     private static final int STAT_STEP = 11;
-    private static final int BATTERY_STAT_STEP = 9;
-    private static final int BAR_Y = 149;
-    private static final int BAR_HEIGHT = 12;
+    private static final int ENERGY_STAT_STEP = 9;
+    private static final int BAR_Y = 158;
+    private static final int BAR_HEIGHT = 5;
 
     private List<FormattedCharSequence> noSelection = Widgets.font().split(NetworkText.of("no_selection"), 80);
     private boolean unaffordable;
     private final String[] labels = {text("stat.world"), text("stat.inputs"), text("stat.outputs"), text("stat.rate")};
     private final String[] values = new String[labels.length];
+    private final String storedLabel = text("stat.stored");
 
     private @Nullable NetworkEntry network;
     private ItemStack icon = ItemStack.EMPTY;
@@ -62,7 +64,12 @@ public final class NetworkDetailComponent extends BaseComponent {
     public void show(@Nullable NetworkEntry network, @Nullable Boolean linked, float rate, ControllerMode mode, @Nullable NetworkRate battery) {
         this.network = network;
         this.battery = battery;
-        if (battery != null) stored = EnergyTransferKind.energy(battery.stored()).replace(" E", "") + " / " + EnergyTransferKind.energy(battery.capacity());
+        if (battery == null) {
+            stored = text("stored.none");
+        } else {
+            stored = EnergyTransferKind.energy(battery.stored()).replace(" E", "") + " / " + EnergyTransferKind.energy(battery.capacity()).replace(" E", "");
+            if (Widgets.font().width(stored) > WIDTH - Widgets.font().width(storedLabel) - 4) stored = EnergyTransferKind.energy(battery.stored());
+        }
         if (network == null) return;
         icon = NetworkText.icon(network);
         status = linked == null ? NetworkText.name(network.type()).getString() : text(linked ? "linked" : "not_linked");
@@ -135,17 +142,17 @@ public final class NetworkDetailComponent extends BaseComponent {
         Widgets.text(context, name, x + LEFT, y + 85, Widgets.TEXT);
         Widgets.text(context, owner, x + LEFT, y + 95, Widgets.MUTED);
         Widgets.draw(context, Widgets.DETAIL_DIVIDER, x + LEFT, y + 107);
+        boolean energy = network.type() == TransferType.ENERGY;
         for (int i = 0; i < labels.length; i++) {
-            int rowY = y + STATS_Y + i * (battery == null ? STAT_STEP : BATTERY_STAT_STEP);
+            int rowY = y + STATS_Y + i * (energy ? ENERGY_STAT_STEP : STAT_STEP);
             Widgets.text(context, labels[i], x + LEFT, rowY, Widgets.MUTED);
             Widgets.textRight(context, values[i], x + RIGHT, rowY, unaffordable && i == values.length - 1 ? Widgets.ERROR : Widgets.TEXT);
         }
-        if (battery != null) drawBattery(context, battery);
-    }
-
-    private void drawBattery(Canvas context, NetworkRate battery) {
-        Widgets.energyBar(context, x + LEFT, y + BAR_Y, WIDTH, BAR_HEIGHT, battery.stored(), battery.capacity());
-        context.drawString(Widgets.font(), stored, x + LEFT + (WIDTH - Widgets.font().width(stored)) / 2, y + BAR_Y + 2, 0xFFFFFF, true);
+        if (!energy) return;
+        int rowY = y + STATS_Y + labels.length * ENERGY_STAT_STEP;
+        Widgets.text(context, storedLabel, x + LEFT, rowY, Widgets.MUTED);
+        Widgets.textRight(context, stored, x + RIGHT, rowY, battery == null ? Widgets.MUTED : Widgets.TEXT);
+        if (battery != null) Widgets.energyBar(context, x + LEFT, y + BAR_Y, WIDTH, BAR_HEIGHT, battery.stored(), battery.capacity());
     }
 
     private static String text(String key) {

@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkRate;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.Destination;
 import com.github.drewchase.fabric.transpo.network.PortalPackets.PortalPeer;
@@ -73,6 +74,7 @@ public final class NetworkListComponent extends BaseComponent {
 
     private List<NetworkEntry> networks = List.of();
     private Map<UUID, Float> rates = Map.of();
+    private Map<UUID, NetworkRate> batteries = Map.of();
     private final Set<UUID> linked = new HashSet<>();
     private final Map<TransferType, ControllerMode> modes = new EnumMap<>(TransferType.class);
     private @Nullable UUID selected;
@@ -172,8 +174,9 @@ public final class NetworkListComponent extends BaseComponent {
         rebuild();
     }
 
-    public void rates(Map<UUID, Float> rates) {
+    public void rates(Map<UUID, Float> rates, Map<UUID, NetworkRate> batteries) {
         this.rates = rates;
+        this.batteries = batteries;
         rebuild();
     }
 
@@ -230,13 +233,13 @@ public final class NetworkListComponent extends BaseComponent {
     private Row header(int y, Enum<?> key, List<NetworkEntry> group) {
         boolean holdsLinked = !isOpen(key) && group.stream().anyMatch(network -> linked.contains(network.id()));
         String title = (key instanceof DyeColor color ? Component.translatable("color.minecraft." + color.getName()) : NetworkText.name((TransferType) key)).getString();
-        return new Row(y, null, key, title, Widgets.font().width(title), Integer.toString(group.size()), "", ItemStack.EMPTY, holdsLinked, null);
+        return new Row(y, null, key, title, Widgets.font().width(title), Integer.toString(group.size()), "", "", ItemStack.EMPTY, holdsLinked, null);
     }
 
     private Row row(int y, NetworkEntry network, PortalPeer peer) {
         String cost = peer.open() ? EnergyTransferKind.energy(peer.cost()) : EntityPortalScreen.text("closed").getString();
         String title = Widgets.fit(NodesPage.title(peer.node()), right - 4 - TITLE_X - Widgets.font().width(cost));
-        return new Row(y, network, group(network), title, Widgets.font().width(title), cost, "", ItemStack.EMPTY, false, peer);
+        return new Row(y, network, group(network), title, Widgets.font().width(title), cost, "", "", ItemStack.EMPTY, false, peer);
     }
 
     private Row row(int y, NetworkEntry network) {
@@ -248,7 +251,10 @@ public final class NetworkListComponent extends BaseComponent {
         String title = Widgets.fit(network.name(), titleWidth);
         String subtitle = portal ? EntityPortalScreen.text(network.inputs() == 1 ? "row.one" : "row", network.outputs() == 0 ? EntityPortalScreen.text("no_exit") : NetworkText.world(network), network.inputs()).getString()
                 : network.worlds() == 0 ? NetworkText.of("row.unused").getString() : NetworkText.of("row.subtitle", NetworkText.world(network), network.inputs(), network.outputs()).getString();
-        return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, this.right - TITLE_X), NetworkText.icon(network), isLinked, null);
+        NetworkRate battery = batteries.get(network.id());
+        String stored = battery == null ? "" : EnergyTransferKind.energy(battery.stored());
+        int subtitleWidth = this.right - TITLE_X - (stored.isEmpty() ? 0 : font.width(stored) + 4);
+        return new Row(y, network, group(network), title, font.width(title), right, Widgets.fit(subtitle, subtitleWidth), stored, NetworkText.icon(network), isLinked, null);
     }
 
     private String cost(NetworkEntry network) {
@@ -309,13 +315,14 @@ public final class NetworkListComponent extends BaseComponent {
         context.item(row.icon, x + 3, y + 3);
         Widgets.text(context, row.title, x + TITLE_X, y + 3, Widgets.TEXT);
         Widgets.text(context, row.subtitle, x + TITLE_X, y + 12, Widgets.MUTED);
+        Widgets.textRight(context, row.stored, x + right, y + 12, Widgets.MUTED);
         if (!row.network.isPublic()) Widgets.draw(context, Widgets.LOCK, x + TITLE_X + row.titleWidth + 3, y + 4);
         if (byType) Widgets.swatch(context, row.network.color(), x + TITLE_X + row.titleWidth + (row.network.isPublic() ? 3 : 11), y + 3);
         if (row.linked) {
             Sprite chip = chip(row.network);
             int chipX = x + right - chip.width();
-            Widgets.draw(context, chip, chipX, y + 2);
-            context.drawString(Widgets.font(), chip == Widgets.CHIP_EXIT ? exitText : linkedText, chipX + 4, y + 3, Widgets.WHITE, true);
+            Widgets.draw(context, chip, chipX, y + 1);
+            context.drawString(Widgets.font(), chip == Widgets.CHIP_EXIT ? exitText : linkedText, chipX + 4, y + 2, Widgets.WHITE, true);
         } else {
             Widgets.textRight(context, row.right, x + right, y + 3, Widgets.MUTED);
         }
@@ -346,6 +353,7 @@ public final class NetworkListComponent extends BaseComponent {
         } else {
             lines.add(NetworkText.of("tooltip.links", network.inputs(), network.outputs()).copy().withStyle(ChatFormatting.GRAY));
             lines.add(NetworkText.of("tooltip.rate", NetworkText.rate(network.type(), rates.getOrDefault(network.id(), 0f))).copy().withStyle(ChatFormatting.GRAY));
+            if (batteries.containsKey(network.id())) lines.add(NetworkText.stored(batteries.get(network.id())));
         }
         for (Component prompt : prompts.apply(network)) lines.add(prompt.copy().withStyle(ChatFormatting.YELLOW));
         context.tooltip(Widgets.font(), lines, mouseX, mouseY);
@@ -409,6 +417,6 @@ public final class NetworkListComponent extends BaseComponent {
         return true;
     }
 
-    private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, ItemStack icon, boolean linked, @Nullable PortalPeer peer) {
+    private record Row(int y, @Nullable NetworkEntry network, Enum<?> group, String title, int titleWidth, String right, String subtitle, String stored, ItemStack icon, boolean linked, @Nullable PortalPeer peer) {
     }
 }

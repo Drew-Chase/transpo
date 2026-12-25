@@ -162,7 +162,7 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
         NetworkEntry network = selected == null ? null : networks.get(selected);
         ChannelState channel = channel(type);
         boolean isLinked = network != null && isLinked(network);
-        list.rates(rates);
+        list.rates(rates, batteries);
         list.select(selected);
         list.mode(type, mode);
         detail.show(network, menu.handheld() ? null : isLinked, network == null ? 0 : rates.getOrDefault(selected, 0f), mode, network == null ? null : batteries.get(selected));
