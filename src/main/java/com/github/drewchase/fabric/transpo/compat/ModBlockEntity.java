@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.compat;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -8,7 +9,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.NotNull;
 *///?}
@@ -22,6 +22,11 @@ import net.minecraft.world.level.storage.ValueOutput;
 public abstract class ModBlockEntity extends BlockEntity {
     protected ModBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    /** What the dropped item keeps from 1.20.5 on, where a loot table cannot choose parts of it. */
+    protected void saveForItem(CompoundTag tag) {
+        saveAdditional(tag);
     }
     //? if >=1.20.5 {
 
@@ -81,7 +86,7 @@ public abstract class ModBlockEntity extends BlockEntity {
         super.collectImplicitComponents(components);
         if (level == null) return;
         CompoundTag tag = new CompoundTag();
-        DataScope.run(level.registryAccess(), () -> saveAdditional(tag));
+        DataScope.run(level.registryAccess(), () -> saveForItem(tag));
         if (tag.isEmpty()) return;
         tag.putString("id", String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(getType())));
         components.set(DataComponents.BLOCK_ENTITY_DATA, /^? if >=1.21.9 {^//^net.minecraft.world.item.component.TypedEntityData.of(getType(), tag)^//^?} else {^/CustomData.of(tag)/^?}^/);

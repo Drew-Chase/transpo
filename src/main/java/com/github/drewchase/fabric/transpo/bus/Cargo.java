@@ -6,7 +6,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -33,11 +32,11 @@ public final class Cargo<R> {
         this.path = path;
     }
 
-    Face source(BlockEntity bus) {
-        return Face.ofBus(bus.getLevel().dimension(), bus.getBlockPos(), side);
+    Face source(Carrier carrier) {
+        return Face.ofBus(carrier.level().dimension(), carrier.pos(), side);
     }
 
-    /** The side of the bus it came in through. */
+    /** The side it came in through. */
     public Direction side() {
         return side;
     }

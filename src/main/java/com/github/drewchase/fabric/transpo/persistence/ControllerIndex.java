@@ -7,6 +7,7 @@ import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,10 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -97,6 +100,22 @@ public class ControllerIndex extends ModSavedData {
         changed(port, link.network());
     }
 
+    /** Whether a pipe of another mod is connected to a side. */
+    public void setConnected(Port port, Direction side, boolean connected) {
+        ControllerLink link = links.get(port);
+        if (link == null || link.connects(side) == connected) return;
+        links.put(port, link.withSide(side, connected));
+        changed(port, link.network());
+    }
+
+    /** Remembers who connected a pipe of another mod to a side, or forgets it with null. A new link starts without any. */
+    public void setOpener(Port port, Direction side, @Nullable UUID player) {
+        ControllerLink link = links.get(port);
+        if (link == null || Objects.equals(link.openers().get(side), player)) return;
+        links.put(port, link.withOpener(side, player));
+        changed(port, link.network());
+    }
+
     public void unlinkAll(UUID network) {
         List.copyOf(controllers(network)).forEach(this::unlink);
     }
@@ -104,11 +123,27 @@ public class ControllerIndex extends ModSavedData {
     public void unlinkRevoked(MinecraftServer server, Network network) {
         for (Port port : List.copyOf(controllers(network.getId()))) {
             if (revoked(server, network, links.get(port).linkedBy())) unlink(port);
+            // Pipes of other mods connect by themselves only while the network is public.
+            else changed(port, network.getId());
         }
     }
 
-    /** Whether the player who made a link may no longer use the network. */
-    static boolean revoked(MinecraftServer server, Network network, UUID linkedBy) {
+    private static Map<Direction, UUID> openers(ListTag list) {
+        Map<Direction, UUID> openers = new EnumMap<>(Direction.class);
+        for (Tag element : list) {
+            CompoundTag opener = (CompoundTag) element;
+            if (opener.hasUUID("player")) openers.put(Direction.from3DDataValue(opener.getByte("side")), opener.getUUID("player"));
+        }
+        return openers;
+    }
+
+    /** Someone got access, so pipes of other mods that they connected may work again. */
+    public void accessChanged(UUID network) {
+        for (Port port : List.copyOf(controllers(network))) changed(port, network);
+    }
+
+    /** Whether the player who made a link, or connected something to it, may no longer use the network. */
+    public static boolean revoked(MinecraftServer server, Network network, UUID linkedBy) {
         if (network.allows(linkedBy)) return false;
         ServerPlayer player = server.getPlayerList().getPlayer(linkedBy);
         return player != null ? !network.canLink(player) : !server.getPlayerList().isOp(new /*? if >=1.21.9 {*//*net.minecraft.server.players.NameAndId*//*?} else {*/com.mojang.authlib.GameProfile/*?}*/(linkedBy, "unknown"));
@@ -136,6 +171,15 @@ public class ControllerIndex extends ModSavedData {
             entry.putUUID("linkedBy", link.linkedBy());
             entry.putString("mode", link.mode().getSerializedName());
             entry.putString("order", link.order().getId());
+            if (link.sides() != 0) entry.putInt("sides", link.sides());
+            ListTag openers = new ListTag();
+            link.openers().forEach((side, player) -> {
+                CompoundTag opener = new CompoundTag();
+                opener.putByte("side", (byte) side.get3DDataValue());
+                opener.putUUID("player", player);
+                openers.add(opener);
+            });
+            if (!openers.isEmpty()) entry.put("openers", openers);
             list.add(entry);
         });
         tag.putInt("DataVersion", 2);
@@ -156,7 +200,7 @@ public class ControllerIndex extends ModSavedData {
             Network network = networks.network(entry.getUUID("network"));
             if (network == null) continue;
             GlobalPos pos = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(entry.getLong("pos")));
-            index.put(new Port(pos, network.getType()), new ControllerLink(entry.getUUID("network"), entry.getUUID("linkedBy"), mode, order));
+            index.put(new Port(pos, network.getType()), new ControllerLink(entry.getUUID("network"), entry.getUUID("linkedBy"), mode, order, entry.getInt("sides"), openers(entry.getList("openers", Tag.TAG_COMPOUND))));
         }
         return index;
     }

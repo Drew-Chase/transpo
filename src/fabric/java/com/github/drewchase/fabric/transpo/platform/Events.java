@@ -29,6 +29,11 @@ public final class Events {
         ServerLifecycleEvents.SERVER_STARTED.register(listener::accept);
     }
 
+    /** Before the world is saved for the last time. */
+    public static void serverStopping(Consumer<MinecraftServer> listener) {
+        ServerLifecycleEvents.SERVER_STOPPING.register(listener::accept);
+    }
+
     public static void serverStopped(Consumer<MinecraftServer> listener) {
         ServerLifecycleEvents.SERVER_STOPPED.register(listener::accept);
     }

@@ -186,6 +186,9 @@ public final class TranspoRegistries {
         for (Block bus : ITEM_TRANSFER_BUSES) BlockStorages.ITEMS.register(bus, (level, pos, side) -> Hatch.find(ItemTransferKind.INSTANCE, level, pos, side));
         for (Block bus : FLUID_TRANSFER_BUSES) BlockStorages.FLUIDS.register(bus, (level, pos, side) -> Hatch.find(FluidTransferKind.INSTANCE, level, pos, side));
         for (Block cable : ENERGY_CABLES) BlockStorages.ENERGY.register(cable, Hatch::energy);
+        for (Block controller : List.of(ITEM_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER)) BlockStorages.ITEMS.register(controller, (level, pos, side) -> Hatch.find(ItemTransferKind.INSTANCE, level, pos, side));
+        for (Block controller : List.of(FLUID_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER)) BlockStorages.FLUIDS.register(controller, (level, pos, side) -> Hatch.find(FluidTransferKind.INSTANCE, level, pos, side));
+        for (Block controller : List.of(ENERGY_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER)) BlockStorages.ENERGY.register(controller, Hatch::energy);
     }
 
     /** Portals stand up to creepers, since a trip should not end in a hole. */

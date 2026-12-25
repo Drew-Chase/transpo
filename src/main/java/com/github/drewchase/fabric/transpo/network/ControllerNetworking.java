@@ -185,7 +185,7 @@ public final class ControllerNetworking {
         MemberResult result;
         if (network.getOwner().equals(player)) result = MemberResult.OWNER;
         else if (network.getMembers().containsKey(player)) result = MemberResult.ALREADY_ADDED;
-        else result = viewer.networks().addMember(network, player, name) ? MemberResult.ADDED : MemberResult.FULL;
+        else result = viewer.networks().addMember(viewer.player.server, network, player, name) ? MemberResult.ADDED : MemberResult.FULL;
         viewer.memberResult(network, name, result);
         if (result != MemberResult.ADDED) return;
         sync(viewer.player.server);

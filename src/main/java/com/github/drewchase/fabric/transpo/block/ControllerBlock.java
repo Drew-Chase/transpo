@@ -4,6 +4,8 @@ import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.StackData;
 import com.github.drewchase.fabric.transpo.compat.ModBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
+import com.github.drewchase.fabric.transpo.bus.Carrier;
 import com.github.drewchase.fabric.transpo.menu.NetworkMenuFactory;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
@@ -11,10 +13,12 @@ import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.platform.Menus;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
+import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.ControllerLink;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,8 +60,14 @@ public abstract class ControllerBlock extends ModBlock implements EntityBlock, N
     @Override
     @SuppressWarnings("deprecation")
     public @NotNull InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) Menus.open(player, NetworkMenuFactory.block(controller, types, 0, getName()));
+        // Next to something that could be a pipe of another mod, the wrench connects that.
+        if (player.mayBuild() && player.getItemInHand(hand).is(TranspoRegistries.WRENCH) && BusSystem.isForeign(level.getBlockState(pos.relative(hit.getDirection())))) return InteractionResult.PASS;
+        if (!level.isClientSide()) open(level, pos, player);
         return Vanilla.success(level.isClientSide());
+    }
+
+    public void open(Level level, BlockPos pos, Player player) {
+        if (level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) Menus.open(player, NetworkMenuFactory.block(controller, types, 0, getName()));
     }
 
     @Override
@@ -102,8 +113,19 @@ public abstract class ControllerBlock extends ModBlock implements EntityBlock, N
 
     @Override
     @SuppressWarnings("deprecation")
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos neighbor, boolean moved) {
+        super.neighborChanged(state, level, pos, block, neighbor, moved);
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        for (TransferType type : types) for (Direction direction : Direction.values()) BusSystem.recheck(serverLevel, pos, direction, type);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!newState.is(this) && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) controller.unlinkRemoved();
+        if (!newState.is(this) && level.getBlockEntity(pos) instanceof NetworkControllerBlockEntity controller) {
+            if (level instanceof ServerLevel serverLevel) for (Carrier carrier : controller.carriers()) BusSystem.drop(serverLevel, carrier);
+            controller.unlinkRemoved();
+        }
         if (!newState.is(this) && level instanceof ServerLevel serverLevel) PortalSystem.partRemoved(serverLevel, pos);
         super.onRemove(state, level, pos, newState, moved);
     }

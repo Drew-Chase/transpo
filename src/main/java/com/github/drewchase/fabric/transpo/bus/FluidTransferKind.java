@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -108,8 +109,19 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
         return variant.isBlank() ? null : variant;
     }
 
+    /** At the end of the tick: while the block is still being removed, fluid in its place would keep it from dropping. */
     @Override
     public void drop(ServerLevel level, BlockPos pos, FluidKey resource, long amount) {
+        BusSystem.get(level.getServer()).afterwards(() -> spill(level, pos, resource, amount));
+    }
+
+    /** Not what Minecraft lets a fluid replace, because since 1.20 that is everything thin, such as buses. */
+    private static boolean isFree(BlockState state) {
+        if (state.isAir()) return true;
+        return state./*? if <1.19.4 {*//*getMaterial().isReplaceable*//*?} else {*/canBeReplaced/*?}*/() && !state.hasBlockEntity() && !(state.getBlock() instanceof LiquidBlockContainer);
+    }
+
+    private static void spill(ServerLevel level, BlockPos pos, FluidKey resource, long amount) {
         long blocks = amount / FluidStorage.BUCKET;
         BlockState fluid = resource.getFluid().defaultFluidState().createLegacyBlock();
         if (blocks <= 0 || fluid.isAir()) return;
@@ -117,6 +129,8 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
             return;
         }
+        // What drops here would burn.
+        boolean burns = resource.getFluid().builtInRegistryHolder().is(FluidTags.LAVA);
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         LongOpenHashSet seen = new LongOpenHashSet();
         queue.enqueue(pos.asLong());
@@ -125,8 +139,10 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
         while (!queue.isEmpty() && blocks > 0 && seen.size() < SPILL_SEARCH) {
             at.set(queue.dequeueLong());
             BlockState state = level.getBlockState(at);
-            if (!state.isAir() && !state.canBeReplaced(resource.getFluid())) continue;
-            if (!state.getFluidState().isSource()) {
+            boolean free = isFree(state);
+            // Something else may stand where the block was.
+            if (!free && at.asLong() != pos.asLong()) continue;
+            if (free && !state.getFluidState().isSource() && !(burns && at.getX() == pos.getX() && at.getZ() == pos.getZ())) {
                 level.setBlock(at, fluid, 3);
                 blocks--;
             }

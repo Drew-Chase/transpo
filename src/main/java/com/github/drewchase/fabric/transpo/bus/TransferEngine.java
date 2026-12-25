@@ -1,7 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
 import com.github.drewchase.fabric.transpo.compat.ChunkTicket;
-import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
@@ -68,7 +67,7 @@ public final class TransferEngine<R> {
     private final Map<ResourceKey<Level>, Long2ObjectMap<List<Source>>> asleep = new HashMap<>();
     private final PriorityQueue<Arrival<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(arrival -> arrival.cargo.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<Target<R>>> targets = new HashMap<>();
-    private final Set<TransferBusBlockEntity> carriers = new ReferenceOpenHashSet<>();
+    private final Set<Carrier> carriers = new ReferenceOpenHashSet<>();
     private final Map<Face, Endpoint<R>> endpoints = new HashMap<>();
     private long now;
     /** Set while a pipe of another mod waits for an answer, which may depend on what that same pipe takes elsewhere. */
@@ -107,7 +106,7 @@ public final class TransferEngine<R> {
             reasons.add(new Reason("not_loaded", 0));
             return reasons;
         }
-        TransferBusBlockEntity bus = level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity found ? found : null;
+        Carrier bus = Carrier.find(level, face.bus(), kind.type());
         if (bus != null && kind.instant() && !bus.held(kind).isEmpty()) reasons.add(new Reason("rest", 0));
         BusFilter filter = system.filter(face);
         long limit = kind.amount(source.tier);
@@ -122,8 +121,8 @@ public final class TransferEngine<R> {
         else if (all.isEmpty()) reasons.add(new Reason("empty", 0));
         else if (offered.isEmpty()) reasons.add(new Reason("filtered", 0));
         List<RouteNode> ends = new ArrayList<>();
-        collect(system.router().route(face), ends);
-        List<BatteryIndex.Pool> pools = kind.instant() ? system.router().reached(face).keySet().stream().map(batteries::pool).filter(Objects::nonNull).toList() : List.of();
+        collect(system.router().route(face, kind.type()), ends);
+        List<BatteryIndex.Pool> pools = kind.instant() ? system.router().reached(face, kind.type()).keySet().stream().map(batteries::pool).filter(Objects::nonNull).toList() : List.of();
         List<BatteryIndex.Pool> near = pools.stream().filter(pool -> pool.supplies(face.dimension())).toList();
         boolean charging = Settings.BATTERIES.on() && near.stream().anyMatch(pool -> pool.getAmount() < pool.getCapacity());
         if (ends.isEmpty() && !charging) {
@@ -180,11 +179,11 @@ public final class TransferEngine<R> {
         if (asking || amount <= 0 || !kind.enabled() || buffer.refuses(resource, tick)) return 0;
         BusFilter filter = system.filter(source);
         if (filter != null && !kind.matches(filter, resource)) return 0;
-        RouteNode route = system.router().route(source);
+        RouteNode route = system.router().route(source, kind.type());
         long wanted;
         int pause = Buffer.REFUSED_TICKS;
         if (kind.instant()) {
-            wanted = route.children.isEmpty() && !chargeable(system.router().reached(source)) ? 0 : amount;
+            wanted = route.children.isEmpty() && !chargeable(system.router().reached(source, kind.type())) ? 0 : amount;
         } else {
             List<RouteNode> ends = new ArrayList<>();
             collect(route, ends);
@@ -221,16 +220,18 @@ public final class TransferEngine<R> {
     /** What a pipe of another mod brought to this side, or null if there is nothing. */
     private @Nullable Buffer<R> filled(ServerLevel level, Face face) {
         Direction side = face.side().getOpposite();
-        return level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus && bus.isFilled(side) ? bus.buffer(kind, side) : null;
+        Carrier bus = Carrier.find(level, face.bus(), kind.type());
+        return bus != null && bus.isFilled(side) ? bus.buffer(kind, side) : null;
     }
 
     /** Where a pipe of another mod takes goods from a side that pushes, or null while none does. */
     private @Nullable Buffer<R> outlet(ServerLevel level, Face face) {
         if (!system.hasAskers(now)) return null;
         Direction side = face.side().getOpposite();
-        if (!(level.getBlockEntity(face.bus()) instanceof TransferBusBlockEntity bus) || !bus.isTouched(side)) return null;
+        Carrier bus = Carrier.find(level, face.bus(), kind.type());
+        if (bus == null || !bus.isTouched(side)) return null;
         Buffer<R> buffer = bus.buffer(kind, side);
-        return buffer.isAsked(system.server().overworld().getGameTime()) && system.mode(level, face.bus(), side) == FaceMode.PUSH ? buffer : null;
+        return buffer.isAsked(system.server().overworld().getGameTime()) && system.mode(level, face.bus(), side, kind.type()) == FaceMode.PUSH ? buffer : null;
     }
 
     /** Something came in, so the source does not wait out its pause. */
@@ -245,7 +246,7 @@ public final class TransferEngine<R> {
     public record Reason(String key, int count) {
     }
 
-    void attach(ServerLevel level, TransferBusBlockEntity bus) {
+    void attach(ServerLevel level, Carrier bus) {
         now = system.server().overworld().getGameTime();
         for (Cargo<R> cargo : bus.held(kind)) {
             if (cargo.queued) continue;
@@ -253,7 +254,7 @@ public final class TransferEngine<R> {
         }
     }
 
-    void detach(TransferBusBlockEntity bus) {
+    void detach(Carrier bus) {
         List<Cargo<R>> held = bus.held(kind);
         if (held.isEmpty()) return;
         arrivals.removeIf(arrival -> arrival.bus == bus);
@@ -264,18 +265,24 @@ public final class TransferEngine<R> {
         }
     }
 
-    void drop(ServerLevel level, TransferBusBlockEntity bus) {
+    void drop(ServerLevel level, Carrier bus) {
         detach(bus);
         List<Cargo<R>> held = bus.held(kind);
-        for (Cargo<R> cargo : held) kind.drop(level, bus.getBlockPos(), cargo.resource, cargo.amount);
-        held.clear();
+        for (Cargo<R> cargo : held) kind.drop(level, bus.pos(), cargo.resource, cargo.amount);
         for (Direction side : Direction.values()) {
             if (!bus.isFilled(side)) continue;
             Buffer<R> buffer = bus.buffer(kind, side);
-            for (R resource : buffer.resources()) kind.drop(level, bus.getBlockPos(), resource, buffer.amount(resource));
-            buffer.clear();
+            for (R resource : buffer.resources()) kind.drop(level, bus.pos(), resource, buffer.amount(resource));
         }
-        bus.heldChanged();
+        clear(bus);
+    }
+
+    /** Deletes all that a bus or controller holds. */
+    void clear(Carrier bus) {
+        detach(bus);
+        bus.held(kind).clear();
+        for (Direction side : Direction.values()) if (bus.isFilled(side)) bus.buffer(kind, side).clear();
+        bus.changed();
     }
 
     void add(Face face, BusTier tier) {
@@ -291,6 +298,10 @@ public final class TransferEngine<R> {
         Drain drain = new Drain(network);
         drains.put(network, drain);
         schedule(drain, 1);
+    }
+
+    boolean has(Face face) {
+        return sources.containsKey(face);
     }
 
     void remove(Face face) {
@@ -343,16 +354,16 @@ public final class TransferEngine<R> {
     }
 
     private void keepCarriersLoaded() {
-        for (Iterator<TransferBusBlockEntity> iterator = carriers.iterator(); iterator.hasNext(); ) {
-            TransferBusBlockEntity bus = iterator.next();
+        for (Iterator<Carrier> iterator = carriers.iterator(); iterator.hasNext(); ) {
+            Carrier bus = iterator.next();
             boolean carrying = false;
             for (Cargo<R> cargo : bus.held(kind)) {
                 if (cargo.target == null) continue;
-                keepLoaded((ServerLevel) bus.getLevel(), cargo.source(bus).pos());
+                keepLoaded((ServerLevel) bus.level(), cargo.source(bus).pos());
                 carrying = true;
                 break;
             }
-            if (carrying) keepLoaded((ServerLevel) bus.getLevel(), bus.getBlockPos());
+            if (carrying) keepLoaded((ServerLevel) bus.level(), bus.pos());
             else iterator.remove();
         }
     }
@@ -432,15 +443,15 @@ public final class TransferEngine<R> {
             schedule(source, Settings.IDLE_DELAY.asInt());
             return;
         }
-        if (!system.verify(level, source.face.bus())) return;
-        TransferBusBlockEntity bus = level.getBlockEntity(source.face.bus()) instanceof TransferBusBlockEntity found ? found : null;
+        if (!system.verify(level, source.face.bus(), kind.type())) return;
+        Carrier bus = Carrier.find(level, source.face.bus(), kind.type());
         // A cable only holds energy that found no place. It takes no more before that is gone.
         if (kind.instant() && bus != null && !bus.held(kind).isEmpty()) {
             schedule(source, Settings.CABLE_IDLE_DELAY.asInt());
             return;
         }
-        RouteNode route = system.router().route(source.face);
-        Map<UUID, BusTier> reached = system.router().reached(source.face);
+        RouteNode route = system.router().route(source.face, kind.type());
+        Map<UUID, BusTier> reached = system.router().reached(source.face, kind.type());
         boolean chargeable = kind.instant() && chargeable(reached);
         if (route.children.isEmpty() && !chargeable) {
             source.stalled = true;
@@ -486,7 +497,7 @@ public final class TransferEngine<R> {
         if (node.face != null) return dispatch(node, dispatch);
         Source origin = node.parent == null ? dispatch.origin : null;
         TransferOrder order = origin == null ? node.order : system.order(origin.face.dimension(), origin.face.bus());
-        List<RouteNode> children = origin != null && order == TransferOrder.NEAREST_FIRST ? system.router().nearest(origin.face) : node.children;
+        List<RouteNode> children = origin != null && order == TransferOrder.NEAREST_FIRST ? system.router().nearest(origin.face, kind.type()) : node.children;
         int count = children.size();
         int start = count == 0 ? 0 : switch (order) {
             case ROUND_ROBIN -> Math.floorMod(origin == null ? node.cursor : origin.cursor, count);
@@ -607,7 +618,7 @@ public final class TransferEngine<R> {
 
     private int hold(Face source, RouteNode route) {
         int hold = kind.hold(route.tier);
-        return hold == 0 ? 0 : hold * system.router().length(source, route);
+        return hold == 0 ? 0 : hold * system.router().length(source, route, kind.type());
     }
 
     private boolean anyMatch(BusFilter filter, Object2LongMap<R> offered) {
@@ -849,23 +860,21 @@ public final class TransferEngine<R> {
 
     private void send(Face source, Cargo<R> cargo, int delay) {
         ServerLevel level = system.server().getLevel(source.dimension());
-        BlockPos pos = source.bus();
-        TransferBusBlockEntity bus = level.getBlockEntity(pos) instanceof TransferBusBlockEntity existing ? existing : new TransferBusBlockEntity(pos, level.getBlockState(pos));
-        if (bus.getLevel() == null) level.setBlockEntity(bus);
+        Carrier bus = Carrier.at(level, source.bus(), kind.type());
         cargo.sent = now;
         enqueue(level, bus, cargo, delay);
         bus.held(kind).add(cargo);
-        bus.heldChanged();
+        bus.changed();
     }
 
-    private void enqueue(ServerLevel level, TransferBusBlockEntity bus, Cargo<R> cargo, int delay) {
+    private void enqueue(ServerLevel level, Carrier bus, Cargo<R> cargo, int delay) {
         cargo.due = now + delay;
         cargo.queued = true;
         arrivals.add(new Arrival<>(level, bus, cargo));
         if (cargo.target == null) return;
         target(cargo.target).reserve(cargo);
         if (carriers.add(bus)) {
-            keepLoaded(level, bus.getBlockPos());
+            keepLoaded(level, bus.pos());
             keepLoaded(level, cargo.source(bus).pos());
         }
     }
@@ -876,8 +885,8 @@ public final class TransferEngine<R> {
 
     private void arrive(Arrival<R> arrival) {
         Cargo<R> cargo = arrival.cargo;
-        TransferBusBlockEntity bus = arrival.bus;
-        BlockPos pos = bus.getBlockPos();
+        Carrier bus = arrival.bus;
+        BlockPos pos = bus.pos();
         release(cargo);
         if (arrival.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
             enqueue(arrival.level, bus, cargo, LOADING_DELAY);
@@ -904,12 +913,12 @@ public final class TransferEngine<R> {
             cargo.queued = false;
             bus.held(kind).remove(cargo);
         }
-        bus.heldChanged();
+        bus.changed();
     }
 
     private boolean reaches(Face source, Face target) {
-        boolean reaches = system.router().reaches(source, target);
-        if (!sources.containsKey(source)) system.router().remove(source);
+        boolean reaches = system.router().reaches(source, target, kind.type());
+        if (!sources.containsKey(source)) system.router().remove(source, kind.type());
         return reaches;
     }
 
@@ -920,14 +929,14 @@ public final class TransferEngine<R> {
         }
         Source origin = sources.get(source);
         if (cargo.amount > 0 && origin != null) {
-            RouteNode route = system.router().route(source);
+            RouteNode route = system.router().route(source, kind.type());
             Result result = Result.MOVED;
             while (cargo.amount > 0 && result == Result.MOVED) {
                 Dispatch dispatch = new Dispatch(origin, null, single(cargo), null, cargo.amount);
                 result = walk(route, dispatch);
                 cargo.amount -= dispatch.moved;
                 if (kind.instant() && cargo.amount > 0) {
-                    charge(dispatch, system.router().reached(source));
+                    charge(dispatch, system.router().reached(source, kind.type()));
                     cargo.amount = dispatch.remaining;
                 }
             }
@@ -994,7 +1003,7 @@ public final class TransferEngine<R> {
         }
     }
 
-    private record Arrival<R>(ServerLevel level, TransferBusBlockEntity bus, Cargo<R> cargo) {
+    private record Arrival<R>(ServerLevel level, Carrier bus, Cargo<R> cargo) {
     }
 
     private final class Dispatch {

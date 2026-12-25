@@ -1,7 +1,5 @@
 package com.github.drewchase.fabric.transpo.bus;
 
-import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
-import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.storage.Slots;
 import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
@@ -19,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Goods on one side of a bus that a pipe of another mod brought, or that it may take. The mode of the side says which of the two.
+ * Goods on one side of a bus or controller that a pipe of another mod brought, or that it may take. The mode of the side says which of the two.
  * {@link Hatch} is how those pipes reach it, and the engine empties or fills it like any other storage.
  */
 public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implements Slots<R> {
@@ -31,7 +29,7 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
     private static final int MAX_KINDS = 256;
     private static final int STACKS = 64;
 
-    private final TransferBusBlockEntity bus;
+    private final Carrier carrier;
     private final TransferKind<R> kind;
     private final Direction side;
     private Object2LongLinkedOpenHashMap<R> contents = new Object2LongLinkedOpenHashMap<>();
@@ -64,8 +62,8 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
     private long lastTotal;
     private long lastStacks;
 
-    public Buffer(TransferBusBlockEntity bus, TransferKind<R> kind, Direction side) {
-        this.bus = bus;
+    public Buffer(Carrier carrier, TransferKind<R> kind, Direction side) {
+        this.carrier = carrier;
         this.kind = kind;
         this.side = side;
     }
@@ -115,7 +113,7 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
     }
 
     boolean isReceiving() {
-        return bus.isReceiving(side);
+        return carrier.isReceiving(side);
     }
 
     @Override
@@ -183,7 +181,7 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
 
     @Override
     public long promised(R resource, int slot, long slotSize) {
-        long now = bus.getLevel() instanceof ServerLevel level ? BusSystem.now(level) : 0;
+        long now = carrier.level() instanceof ServerLevel level ? BusSystem.now(level) : 0;
         if (promisedAt != now || promises.size() >= MAX_KINDS) promises.clear();
         promisedAt = now;
         Promise before = promises.get(resource);
@@ -215,8 +213,9 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
 
     /** How much there may be beyond that, of all kinds together. */
     private long pool() {
-        if (!(bus.getBlockState().getBlock() instanceof TransferBusBlock block)) return 0;
-        long start = kind.buffer(block.tier());
+        BusTier tier = carrier.tier();
+        if (tier == null) return 0;
+        long start = kind.buffer(tier);
         // Someone changed the settings.
         if (start != first) grown = 0;
         first = start;
@@ -265,7 +264,8 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
      * everything as soon as it arrives. So this makes more room for as long as that is the case. Returns whether it did.
      */
     boolean makeRoom() {
-        if (!(bus.getBlockState().getBlock() instanceof TransferBusBlock block) || total > kind.amount(block.tier())) return false;
+        BusTier tier = carrier.tier();
+        if (tier == null || total > kind.amount(tier)) return false;
         if (taken < pool() / 2 && takenStacks < places() / 2 || pool() >= kind.largestBuffer()) return false;
         grow();
         return true;
@@ -345,12 +345,13 @@ public final class Buffer<R> extends SnapshotParticipant<Buffer.State<R>> implem
             peakStacks = Math.max(peakStacks, stacks);
         } else {
             // On a line without a limit it was well filled, and all of that is gone at once, so there is room for more.
-            if (bus.getBlockState().getBlock() instanceof TransferBusBlock block && kind.amount(block.tier()) == TransferKind.UNLIMITED && (peak >= pool() / 2 || peakStacks >= places() / 2)) grow();
+            BusTier tier = carrier.tier();
+            if (tier != null && kind.amount(tier) == TransferKind.UNLIMITED && (peak >= pool() / 2 || peakStacks >= places() / 2)) grow();
             peak = 0;
             peakStacks = 0;
         }
-        bus.heldChanged();
-        BusSystem.bufferChanged(bus, side);
+        carrier.changed();
+        BusSystem.bufferChanged(carrier, side);
     }
 
     record State<R>(Object2LongLinkedOpenHashMap<R> contents, long total, long stacks, long beyond, @Nullable List<Part<R>> parts,

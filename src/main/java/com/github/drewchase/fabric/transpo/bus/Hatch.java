@@ -1,7 +1,7 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.block.NetworkPort;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
-import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.storage.Energy;
 import com.github.drewchase.fabric.transpo.storage.EnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.Slots;
@@ -11,23 +11,25 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 /**
- * How pipes and cables of other mods see one side of a bus. They can put things in wherever the side does not push, which makes a
- * side that nobody set yet receive them, and they can take things out where it does. On a client it only shows that there is a
- * connection.
+ * How pipes and cables of other mods see one side of a bus or controller. They can put things in wherever the side does not push, which
+ * makes a side that nobody set yet receive them, and they can take things out where it does. An Input controller takes, and an Output
+ * controller gives. On a client it only shows that there is a connection.
  */
 public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Direction side) implements Slots<R> {
     /** Null on a side that a player switched off. */
     public static <R> @Nullable Hatch<R> find(TransferKind<R> kind, @Nullable Level level, BlockPos pos, @Nullable Direction side) {
         if (level == null || side == null) return null;
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus) {
+        Carrier carrier = level instanceof ServerLevel ? Carrier.find(level, pos, kind.type()) : null;
+        if (carrier != null) {
             // Also at a side that is off: some pipes become another block then, and a player can still set the side for that one.
-            bus.touch(side);
-            if (bus.isClosed(side)) return null;
+            carrier.touch(side);
+            if (carrier.isClosed(side)) return null;
         }
         return new Hatch<>(kind, level, pos.immutable(), side);
     }
@@ -42,17 +44,24 @@ public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Directio
     }
 
     private @Nullable FaceMode mode() {
-        if (!(level instanceof ServerLevel server) || !(level.getBlockState(pos).getBlock() instanceof TransferBusBlock)) return null;
-        return BusSystem.get(server.getServer()).mode(server, pos, side);
+        if (!(level instanceof ServerLevel server) || tier() == null) return null;
+        return BusSystem.get(server.getServer()).mode(server, pos, side, kind.type());
+    }
+
+    private @Nullable BusTier tier() {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof TransferBusBlock bus) return bus.tier();
+        return NetworkPort.modeOf(state, kind.type()) == null ? null : BusTier.FASTEST;
     }
 
     private @Nullable Buffer<R> buffer() {
-        return level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus ? bus.buffer(kind, side) : null;
+        Carrier carrier = level instanceof ServerLevel ? Carrier.find(level, pos, kind.type()) : null;
+        return carrier == null ? null : carrier.buffer(kind, side);
     }
 
-    /** Some pipes keep a hatch for long, and the bus may have forgotten them meanwhile. */
-    private void used(TransferBusBlockEntity bus) {
-        if (!bus.isTouched(side) && !bus.isClosed(side)) bus.touch(side);
+    /** Some pipes keep a hatch for long, and the block may have forgotten them meanwhile. */
+    private void used(Carrier carrier) {
+        if (!carrier.isTouched(side) && !carrier.isClosed(side)) carrier.touch(side);
     }
 
     @Override
@@ -70,9 +79,9 @@ public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Directio
         FaceMode mode = mode();
         if (mode == null || mode == FaceMode.PUSH || maxAmount <= 0) return 0;
         ServerLevel server = (ServerLevel) level;
-        TransferBusBlockEntity bus = TransferBusBlockEntity.at(server, pos);
-        used(bus);
-        Buffer<R> buffer = bus.buffer(kind, side);
+        Carrier carrier = Carrier.at(server, pos, kind.type());
+        used(carrier);
+        Buffer<R> buffer = carrier.buffer(kind, side);
         long amount = BusSystem.get(server.getServer()).wanted(server, Face.ofBus(level.dimension(), pos, side), kind, buffer, resource, Math.min(maxAmount, buffer.room(resource)));
         return amount <= 0 ? 0 : buffer.insert(resource, amount, transaction);
     }
@@ -86,9 +95,10 @@ public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Directio
     /** What can be taken out, or null if this side does not push. Looking is enough to be given something. */
     private @Nullable Buffer<R> asked() {
         if (mode() != FaceMode.PUSH) return null;
-        if (!(level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus)) return null;
-        used(bus);
-        Buffer<R> buffer = bus.buffer(kind, side);
+        Carrier carrier = Carrier.find(level, pos, kind.type());
+        if (carrier == null) return null;
+        used(carrier);
+        Buffer<R> buffer = carrier.buffer(kind, side);
         BusSystem.get(((ServerLevel) level).getServer()).asked(buffer, BusSystem.now((ServerLevel) level));
         return buffer;
     }
@@ -113,13 +123,13 @@ public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Directio
 
     @Override
     public long promised(R resource, int slot, long slotSize) {
-        Buffer<R> buffer = level instanceof ServerLevel ? buffer() : null;
+        Buffer<R> buffer = buffer();
         return buffer == null ? 0 : buffer.promised(resource, slot, slotSize);
     }
 
     @Override
     public void promise(R resource, int slot, long amount) {
-        Buffer<R> buffer = level instanceof ServerLevel ? buffer() : null;
+        Buffer<R> buffer = buffer();
         if (buffer != null) buffer.promise(resource, slot, amount);
     }
 
@@ -132,15 +142,16 @@ public record Hatch<R>(TransferKind<R> kind, Level level, BlockPos pos, Directio
     /** What is in there, also if it cannot be taken out here. */
     private long total() {
         asked();
-        Buffer<R> buffer = level instanceof ServerLevel ? buffer() : null;
+        Buffer<R> buffer = buffer();
         return buffer == null ? 0 : buffer.total();
     }
 
     @Override
     public long capacity() {
-        Buffer<R> buffer = level instanceof ServerLevel ? buffer() : null;
+        Buffer<R> buffer = buffer();
         if (buffer != null) return buffer.capacity();
-        return level.getBlockState(pos).getBlock() instanceof TransferBusBlock block ? kind.buffer(block.tier()) + kind.own() : 0;
+        BusTier tier = tier();
+        return tier == null ? 0 : kind.buffer(tier) + kind.own();
     }
 
     /** The same for energy, which has an amount instead of resources. */

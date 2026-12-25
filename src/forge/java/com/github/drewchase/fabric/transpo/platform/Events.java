@@ -22,6 +22,7 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 //? if forge && >=1.21.6 {
 /*import net.minecraftforge.eventbus.api.bus.CancellableEventBus;
 import net.minecraftforge.eventbus.api.bus.EventBus;
@@ -65,6 +66,11 @@ public final class Events {
 
     public static void serverStarted(Consumer<MinecraftServer> listener) {
         on(ServerStartedEvent.class, event -> listener.accept(event.getServer()));
+    }
+
+    /** Before the world is saved for the last time. */
+    public static void serverStopping(Consumer<MinecraftServer> listener) {
+        on(ServerStoppingEvent.class, event -> listener.accept(event.getServer()));
     }
 
     public static void serverStopped(Consumer<MinecraftServer> listener) {

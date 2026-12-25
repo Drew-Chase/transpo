@@ -3,14 +3,19 @@ package com.github.drewchase.fabric.transpo.item;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.compat.ModItem;
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.block.ControllerBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.platform.Events;
+import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Changes the sides of buses and cables, and picks up any Transpo block with everything in it while sneaking. */
+/** Changes the sides of buses and cables, connects pipes of other mods to controllers, and picks up any Transpo block with everything in it while sneaking. */
 public class WrenchItem extends ModItem {
     public WrenchItem(Properties properties) {
         super(properties);
@@ -41,18 +46,39 @@ public class WrenchItem extends ModItem {
         Player player = context.getPlayer();
         if (player == null || !player.mayBuild()) return InteractionResult.PASS;
         boolean pickUp = player.isSecondaryUseActive();
-        if (pickUp ? !isTranspo(state) : !(state.getBlock() instanceof TransferBusBlock)) return InteractionResult.PASS;
+        Direction face = context.getClickedFace();
+        boolean controller = state.getBlock() instanceof ControllerBlock && BusSystem.isForeign(level.getBlockState(pos.relative(face)));
+        if (pickUp ? !isTranspo(state) : !(state.getBlock() instanceof TransferBusBlock) && !controller) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         if (!server.mayInteract(player, pos)) return InteractionResult.FAIL;
         if (pickUp) return pickUp(server, pos, state, player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         BusSystem system = BusSystem.get(server.getServer());
+        if (controller) return cycle(system, server, pos, (ControllerBlock) state.getBlock(), face, player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
         system.verify(server, pos);
         if (!system.canUse(server, pos, player)) {
             BusSystem.deny(player);
             return InteractionResult.FAIL;
         }
-        Vanilla.tell(player, ((TransferBusBlock) state.getBlock()).cycle(server, pos, state, context.getClickLocation(), context.getClickedFace()));
+        Vanilla.tell(player, ((TransferBusBlock) state.getBlock()).cycle(server, pos, state, context.getClickLocation(), face));
         return InteractionResult.CONSUME;
+    }
+
+    /** Connects the pipe of another mod beside a controller, or keeps it out. Next to anything else, the controller opens as always. */
+    private static boolean cycle(BusSystem system, ServerLevel level, BlockPos pos, ControllerBlock block, Direction side, Player player) {
+        List<TransferType> types = system.pipes(level, pos, block, side);
+        if (types.isEmpty()) {
+            block.open(level, pos, player);
+            return true;
+        }
+        // A universal controller can be linked to networks of several players.
+        types.removeIf(type -> !system.canUseController(level, pos, type, player));
+        if (types.isEmpty()) return BusSystem.deny(player);
+        boolean on = types.stream().noneMatch(type -> system.connects(level, pos, side, type));
+        system.allow(level, pos, types, side, player, on);
+        level.playSound(null, pos, SoundEvents.SPYGLASS_USE, SoundSource.BLOCKS, 1, 1.4F);
+        Component state = Component.translatable("message.transpo.wrench." + (on ? "allowed" : "refused")).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
+        Vanilla.tell(player, Component.translatable("message.transpo.wrench.side", Component.translatable("screen.transpo.transfer_bus.side." + side.getSerializedName()), level.getBlockState(pos.relative(side)).getBlock().getName(), state));
+        return true;
     }
 
     private static boolean isTranspo(BlockState state) {
@@ -74,6 +100,7 @@ public class WrenchItem extends ModItem {
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @Nullable Level level, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         tooltip.add(Component.translatable("item.transpo.wrench.tooltip.cycle").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.transpo.wrench.tooltip.controller").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.transpo.wrench.tooltip.pick_up").withStyle(ChatFormatting.GRAY));
     }
 }

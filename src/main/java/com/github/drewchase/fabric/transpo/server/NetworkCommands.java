@@ -233,7 +233,7 @@ final class NetworkCommands {
         }
         MinecraftServer server = talk.source().getServer();
         String before = network.getOwnerName();
-        TranspoNetworks.get(server).setOwner(network, player, name);
+        TranspoNetworks.get(server).setOwner(server, network, player, name);
         ControllerNetworking.sync(server);
         ControllerNetworking.syncMembers(server, network);
         talk.changed(talk.text("networks.owner", name, network.getName(), before));
@@ -243,7 +243,7 @@ final class NetworkCommands {
         MinecraftServer server = talk.source().getServer();
         if (network.isMember(player)) {
             talk.fail("networks.members.already", name, network.getName());
-        } else if (!TranspoNetworks.get(server).addMember(network, player, name)) {
+        } else if (!TranspoNetworks.get(server).addMember(server, network, player, name)) {
             talk.fail("networks.members.full", network.getName());
         } else {
             ControllerNetworking.sync(server);

@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 
 public final class BusRouter extends ModSavedData {
     private static final int DATA_VERSION = 2;
@@ -46,34 +48,42 @@ public final class BusRouter extends ModSavedData {
     private final Map<ResourceKey<Level>, BusGraph> graphs;
     private final ControllerIndex controllers;
     private final TranspoNetworks networks;
+    /** Whether a pipe of another mod at a side of a controller may use its network. */
+    private final BiPredicate<ControllerLink, Direction> allowed;
     private final BiConsumer<TransferType, Face> wake;
-    private final Map<Face, Plan> plans = new HashMap<>();
+    /** By type, because a universal controller carries several through the same side. */
+    private final Map<TransferType, Map<Face, Plan>> plans = new EnumMap<>(TransferType.class);
     private final Map<UUID, Set<Plan>> byNetwork = new HashMap<>();
     /** Plans that start at a network's batteries. They are rebuilt on demand, so they are not saved. */
     private final Map<UUID, Plan> storagePlans = new HashMap<>();
 
-    BusRouter(Map<ResourceKey<Level>, BusGraph> graphs, ControllerIndex controllers, TranspoNetworks networks, BiConsumer<TransferType, Face> wake) {
+    BusRouter(Map<ResourceKey<Level>, BusGraph> graphs, ControllerIndex controllers, TranspoNetworks networks, BiPredicate<ControllerLink, Direction> allowed, BiConsumer<TransferType, Face> wake) {
         this.graphs = graphs;
         this.controllers = controllers;
         this.networks = networks;
+        this.allowed = allowed;
         this.wake = wake;
+        for (TransferType type : TransferType.values()) plans.put(type, new HashMap<>());
     }
 
-    RouteNode route(Face source) {
-        Plan plan = plans.get(source);
+    RouteNode route(Face source, TransferType type) {
+        return plan(source, type).root;
+    }
+
+    private Plan plan(Face source, TransferType type) {
+        Plan plan = plans.get(type).get(source);
         if (plan == null) {
-            plan = find(source);
+            plan = find(source, type);
             plan.sources.add(source);
-            plans.put(source, plan);
+            plans.get(type).put(source, plan);
             setDirty();
         }
-        return plan.root;
+        return plan;
     }
 
     /** The networks a source reaches, each with the slowest bus on the way there. */
-    Map<UUID, BusTier> reached(Face source) {
-        route(source);
-        return plans.get(source).reached;
+    Map<UUID, BusTier> reached(Face source, TransferType type) {
+        return plan(source, type).reached;
     }
 
     /** The routes from a network's batteries, one branch for each Output controller. */
@@ -86,20 +96,19 @@ public final class BusRouter extends ModSavedData {
         return plan.root;
     }
 
-    List<RouteNode> nearest(Face source) {
-        Plan plan = plans.get(source);
+    List<RouteNode> nearest(Face source, TransferType type) {
+        Plan plan = plan(source, type);
         return plan.nearest.computeIfAbsent(source.bus(), bus -> {
             List<RouteNode> sorted = new ArrayList<>(plan.root.children);
-            sorted.sort(Comparator.comparingInt(node -> length(source, node)));
+            sorted.sort(Comparator.comparingInt(node -> length(source, node, type)));
             return sorted;
         });
     }
 
-    boolean reaches(Face source, Face target) {
+    boolean reaches(Face source, Face target, TransferType type) {
         BusGraph graph = graphs.get(source.dimension());
-        if (graph == null || graph.lineAt(source.bus().asLong()) == null) return false;
-        route(source);
-        Plan plan = plans.get(source);
+        if (graph == null || graph.lineAt(source.bus().asLong()) == null && controllers.get(port(source, type)) == null) return false;
+        Plan plan = plan(source, type);
         if (plan.destinations == null) {
             plan.destinations = new HashSet<>();
             collect(plan.root, plan.destinations);
@@ -112,12 +121,14 @@ public final class BusRouter extends ModSavedData {
         for (RouteNode child : node.children) collect(child, destinations);
     }
 
-    int length(Face source, RouteNode destination) {
-        Plan plan = plans.get(source);
+    int length(Face source, RouteNode destination, TransferType type) {
+        Plan plan = plan(source, type);
         int tier = destination.tier.ordinal();
         int length = 0;
         for (RouteNode end = destination; ; end = end.parent.parent) {
             GlobalPos from = end.parent.controller;
+            // It starts at the Input controller itself.
+            if (from == null && plan.start == null) return length + 1;
             Reach reach = new Reach(from != null ? from : GlobalPos.of(source.dimension(), source.bus()), from != null, tier);
             Long2IntOpenHashMap steps = plan.steps.computeIfAbsent(reach, key -> measure(plan.type, key));
             length += end.face != null ? steps.get(end.face.bus().asLong()) : nearest(steps, end.controller.pos()) + 1;
@@ -146,21 +157,34 @@ public final class BusRouter extends ModSavedData {
     }
 
     public int planCount() {
-        return plans.size();
+        int count = 0;
+        for (Map<Face, Plan> sources : plans.values()) count += sources.size();
+        return count;
     }
 
-    private Plan find(Face source) {
+    private static Port port(Face face, TransferType type) {
+        return new Port(GlobalPos.of(face.dimension(), face.bus()), type);
+    }
+
+    private Plan find(Face source, TransferType type) {
         BusGraph graph = graphs.get(source.dimension());
         long bus = source.bus().asLong();
         BusGraph.Line line = graph.lineAt(bus);
+        if (line == null) {
+            for (Direction direction : DIRECTIONS) {
+                Plan plan = plans.get(type).get(Face.ofBus(source.dimension(), source.bus(), direction));
+                if (plan != null) return plan;
+            }
+            return new Builder(port(source, type)).build();
+        }
         if (line.uniform()) {
             for (Plan plan : line.plans) if (plan.start == line && plan.root.tier.ordinal() == BusGraph.tier(graph.node(bus))) return plan;
         }
         return new Builder(source, graph, bus, line).build();
     }
 
-    void remove(Face source) {
-        Plan plan = plans.remove(source);
+    void remove(Face source, TransferType type) {
+        Plan plan = plans.get(type).remove(source);
         if (plan == null) return;
         plan.sources.remove(source);
         if (plan.sources.isEmpty()) forget(plan);
@@ -180,19 +204,25 @@ public final class BusRouter extends ModSavedData {
 
     /** Forgets every route. Returns how many there were. */
     int invalidateAll() {
-        int count = plans.size();
-        new HashSet<>(plans.values()).forEach(this::invalidate);
+        int count = planCount();
+        all().forEach(this::invalidate);
         storagePlans.values().forEach(this::forget);
         storagePlans.clear();
         setDirty();
         return count;
     }
 
+    private Set<Plan> all() {
+        Set<Plan> all = new ReferenceOpenHashSet<>();
+        for (Map<Face, Plan> sources : plans.values()) all.addAll(sources.values());
+        return all;
+    }
+
     private void invalidate(Plan plan) {
         forget(plan);
         if (plan.root.network != null) storagePlans.remove(plan.root.network, plan);
         for (Face source : plan.sources) {
-            plans.remove(source);
+            plans.get(plan.type).remove(source);
             wake.accept(plan.type, source);
         }
     }
@@ -215,6 +245,7 @@ public final class BusRouter extends ModSavedData {
 
     static final class Plan {
         private final TransferType type;
+        /** Null if it starts at a controller or at batteries. Those are rebuilt on demand, so they are not saved. */
         private final @Nullable BusGraph.Line start;
         private final RouteNode root;
         private final Map<BusGraph.Line, ResourceKey<Level>> dimensions = new LinkedHashMap<>();
@@ -253,6 +284,15 @@ public final class BusRouter extends ModSavedData {
             this.plan = new Plan(type, line, RouteNode.root(startTier));
             for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
             enter(source.dimension(), graph, bus, plan.root, startTier, true);
+        }
+
+        /** Starts at an Input controller, where pipes of other mods bring something. */
+        private Builder(Port port) {
+            this.type = port.type();
+            this.startTier = BusTier.FASTEST;
+            this.plan = new Plan(type, null, RouteNode.root(startTier));
+            for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
+            cross(port.block(), plan.root, startTier);
         }
 
         /** Starts at the batteries of a network, with nothing slower than the buses behind its outputs. */
@@ -317,7 +357,7 @@ public final class BusRouter extends ModSavedData {
                     step.parent.children.add(RouteNode.destination(step.parent, Face.ofBus(step.dimension, bus, direction), carried));
                 } else if (mode == FaceMode.PULL && shared) {
                     Face source = Face.ofBus(step.dimension, bus, direction);
-                    if (plans.putIfAbsent(source, plan) == null) plan.sources.add(source);
+                    if (plans.get(type).putIfAbsent(source, plan) == null) plan.sources.add(source);
                 }
                 if (BusGraph.touchesController(node)) cross(GlobalPos.of(step.dimension, bus.relative(direction)), step.parent, carried);
             }
@@ -341,6 +381,8 @@ public final class BusRouter extends ModSavedData {
                 if (graph == null || exit.mode() != ControllerMode.OUTPUT || !visitedControllers.add(output)) continue;
                 RouteNode branch = branch(RouteNode.controller(entry, output, null, exit.order(), carried));
                 for (Direction direction : DIRECTIONS) {
+                    // The link remembers the pipe also while its chunk is not loaded, whoever may use the network meanwhile.
+                    if (exit.connects(direction) && allowed.test(exit, direction)) branch.children.add(RouteNode.destination(branch, Face.ofBus(output.dimension(), output.pos(), direction), carried));
                     enter(output.dimension(), graph, output.pos().relative(direction).asLong(), branch, carried, false);
                 }
             }
@@ -357,7 +399,7 @@ public final class BusRouter extends ModSavedData {
         CompoundTag revisions = new CompoundTag();
         graphs.forEach((dimension, graph) -> revisions.putInt(dimension.location().toString(), graph.revision()));
         ListTag list = new ListTag();
-        for (Plan plan : new ReferenceOpenHashSet<>(plans.values())) list.add(savePlan(plan));
+        for (Plan plan : all()) if (plan.start != null) list.add(savePlan(plan));
         tag.putInt("DataVersion", DATA_VERSION);
         tag.put("revisions", revisions);
         tag.put("plans", list);
@@ -461,7 +503,7 @@ public final class BusRouter extends ModSavedData {
         }
         for (Tag element : tag.getList("sources", Tag.TAG_COMPOUND)) {
             Face source = Face.load((CompoundTag) element);
-            if (source != null && plans.putIfAbsent(source, plan) == null) plan.sources.add(source);
+            if (source != null && plans.get(plan.type).putIfAbsent(source, plan) == null) plan.sources.add(source);
         }
         if (!plan.sources.isEmpty()) remember(plan);
     }

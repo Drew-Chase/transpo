@@ -48,6 +48,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -161,6 +162,12 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
 
     @Override
     @SuppressWarnings("deprecation")
+    public boolean canBeReplaced(BlockState state, Fluid fluid) {
+        return false;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
     public @NotNull FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.defaultFluidState() : super.getFluidState(state);
     }
@@ -181,7 +188,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     private BusLink link(LevelAccessor level, BlockPos neighborPos, BlockState neighbor, Direction direction) {
         if (neighbor.getBlock() instanceof TransferBusBlock bus) return bus.kind == kind ? BusLink.PIPE : BusLink.NONE;
         if (neighbor.getBlock() instanceof NetworkPort port) return port.mode(neighbor, kind.type()) == null ? BusLink.NONE : BusLink.END;
-        if (level instanceof ServerLevel server && BusSystem.isPipe(server, neighborPos.relative(direction.getOpposite()), direction)) return BusLink.END;
+        if (level instanceof ServerLevel server && BusSystem.isPipe(server, neighborPos.relative(direction.getOpposite()), direction, kind.type())) return BusLink.END;
         if (!neighbor.hasBlockEntity() || !(level instanceof Level world) || !kind.exposes(world, neighborPos, direction.getOpposite())) return BusLink.NONE;
         return BusLink.END;
     }
@@ -412,7 +419,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
         if (!(level instanceof ServerLevel serverLevel)) return;
         BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
         meet(serverLevel, pos, state);
-        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity) for (Direction direction : DIRECTIONS) BusSystem.recheck(serverLevel, pos, direction);
+        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity) for (Direction direction : DIRECTIONS) BusSystem.recheck(serverLevel, pos, direction, kind.type());
     }
 
     @Override

@@ -9,6 +9,7 @@ import com.github.drewchase.fabric.transpo.bus.BusFilter;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.bus.Cargo;
+import com.github.drewchase.fabric.transpo.bus.Carrier;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.TransferBusMenu;
 import com.github.drewchase.fabric.transpo.network.BusPackets.*;
@@ -193,13 +194,13 @@ public final class BusNetworking {
             BusFilter filter = system().filter(level, pos);
             List<Integer> filtered = filter == null ? List.of() : filter.items().stream().map(BuiltInRegistries.ITEM::getId).sorted().toList();
             Object2LongLinkedOpenHashMap<Item> waiting = new Object2LongLinkedOpenHashMap<>();
-            long moving = level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus ? held(bus.kind(), bus, waiting) : 0;
+            long moving = level.getBlockEntity(pos) instanceof TransferBusBlockEntity bus ? held(bus.carrier().kind(), bus.carrier(), waiting) : 0;
             List<HeldItem> items = new ArrayList<>();
             waiting.object2LongEntrySet().stream().limit(MAX_WAITING).forEach(entry -> items.add(new HeldItem(BuiltInRegistries.ITEM.getId(entry.getKey()), entry.getLongValue())));
             return new BusState(shown, filter != null, filter == null || filter.allow(), filtered, moving, items);
         }
 
-        private static <R> long held(TransferKind<R> kind, TransferBusBlockEntity bus, Object2LongLinkedOpenHashMap<Item> waiting) {
+        private static <R> long held(TransferKind<R> kind, Carrier bus, Object2LongLinkedOpenHashMap<Item> waiting) {
             long moving = 0;
             for (Cargo<R> cargo : bus.held(kind)) {
                 if (cargo.moving()) moving += cargo.amount();

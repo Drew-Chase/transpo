@@ -55,14 +55,17 @@ public class TranspoNetworks extends ModSavedData {
         setDirty();
     }
 
-    public boolean addMember(Network network, UUID player, String name) {
+    public boolean addMember(MinecraftServer server, Network network, UUID player, String name) {
         boolean added = network.addMember(player, name);
-        if (added) setDirty();
-        return added;
+        if (!added) return false;
+        ControllerIndex.get(server).accessChanged(network.getId());
+        setDirty();
+        return true;
     }
 
-    public void setOwner(Network network, UUID player, String name) {
+    public void setOwner(MinecraftServer server, Network network, UUID player, String name) {
         network.setOwner(player, name);
+        ControllerIndex.get(server).accessChanged(network.getId());
         setDirty();
     }
 
