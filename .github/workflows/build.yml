@@ -122,7 +122,8 @@ jobs:
       - uses: ./.github/actions/gradle
         with:
           arguments: -Pbuilt=built -Ptargets=${{ matrix.group.targets }}
-      - run: sudo apt-get update && sudo apt-get install --yes xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
+      # No drivers for Vulkan: the game takes none that run without a graphics card, and uses OpenGL then.
+      - run: sudo apt-get update && sudo apt-get install --yes xvfb libgl1-mesa-dri libglx-mesa0
       - uses: actions/download-artifact@v7
         with:
           pattern: target-*

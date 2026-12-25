@@ -386,6 +386,8 @@ When reasoning about a change or answering a question about impact, work through
 - A slow computer, such as a runner of GitHub, does up to ten ticks for one frame. So `TestClient.shot` waits for drawn frames (`frame`) and for
   finished chunks, not for ticks, and moves the pointer away first, or a tooltip is in some pictures and not in others. It also builds the terrain once
   more (`rebuild`), because up to 1.21.5 Minecraft can lose see-through blocks after a teleport: an old sort ends after the new blocks were built.
+- From 26.4 on, Minecraft prefers Vulkan, but only with a graphics card. GitHub has none, so it tests OpenGL there. Only a run on a computer with a card tests Vulkan:
+  run `just test-client` for the newest version on one before a release.
 - `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
 - Click blocks in `ClientSteps` with `press`, which goes through the whole client, and check the world with `expect`: water next to a tank is no error by itself.
 - Test code runs with production names, so never look up a Minecraft method by its name.
