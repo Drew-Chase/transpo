@@ -383,6 +383,9 @@ When reasoning about a change or answering a question about impact, work through
   `-PclientPrefix="gamescope --backend headless --"` hides the windows, and `-Pparts=items` runs one of its three parts.
 - `Pictures` compares those pictures with the ones of `1.20.1-fabric` and fails a target if more than 3% differs. It ignores the portal waves and the corner
   with the player's hand, and of the settings it compares only the panel. `-Pwith=<folder>` adds jars of other mods to the clients, such as Mod Menu. Give everything that is drawn a picture, because a missing overlay raises no error.
+- A slow computer, such as a runner of GitHub, does up to ten ticks for one frame. So `TestClient.shot` waits for drawn frames (`frame`) and for
+  finished chunks, not for ticks, and moves the pointer away first, or a tooltip is in some pictures and not in others. It also builds the terrain once
+  more (`rebuild`), because up to 1.21.5 Minecraft can lose see-through blocks after a teleport: an old sort ends after the new blocks were built.
 - `buildSrc/TranspoPlugin` holds what all loader builds share. The build scripts only add what is special about a loader.
 - Click blocks in `ClientSteps` with `press`, which goes through the whole client, and check the world with `expect`: water next to a tank is no error by itself.
 - Test code runs with production names, so never look up a Minecraft method by its name.

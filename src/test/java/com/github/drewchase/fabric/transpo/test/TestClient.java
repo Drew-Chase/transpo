@@ -4,11 +4,13 @@ import com.github.drewchase.fabric.transpo.storage.Moves;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -42,6 +44,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -62,6 +65,10 @@ public class TestClient  {
     /** Only while the steps are written down. */
     private boolean sneaking;
     private int waited;
+    /** Set at the start of the next frame, when the one before it is drawn. */
+    private volatile boolean drawn;
+    private boolean lit;
+    private int answered;
     private volatile int shots;
     private volatile int missing;
 
@@ -80,6 +87,8 @@ public class TestClient  {
     private void tick() {
         if (!created && client.getOverlay() == null && client.screen instanceof TitleScreen) {
             created = true;
+            // Builds changed blocks nearby before the next frame. Otherwise they appear whenever another thread is done, and nothing says for sure when.
+            client.options.prioritizeChunkUpdates/*? if >=1.19 {*/().set(PrioritizeChunkUpdates.NEARBY)/*?} else {*//* = PrioritizeChunkUpdates.NEARBY*//*?}*/;
             createWorld();
         }
         if (client.player == null || client.level == null || wait-- > 0) return;
@@ -89,7 +98,7 @@ public class TestClient  {
             return;
         }
         // Whatever took long is given the usual time as well.
-        if (step != null && waited > 0 && waited < PATIENCE) {
+        if (step != null && step.settles() && waited > 0 && waited < PATIENCE) {
             waited = PATIENCE;
             wait = SETTLE;
             return;
@@ -142,8 +151,47 @@ public class TestClient  {
 
     /** Does something as soon as it is possible. */
     private TestClient then(BooleanSupplier ready, int wait, Runnable action) {
-        steps.add(new Step(ready, wait, action));
+        steps.add(new Step(ready, wait, action, true));
         return this;
+    }
+
+    /** Waits until the server had time to answer. It stands still while a screen pauses the game. */
+    private void answer() {
+        then(0, () -> answered = client.getSingleplayerServer().getTickCount() + 3);
+        steps.add(new Step(() -> client.isPaused() || client.getSingleplayerServer().getTickCount() >= answered, 0, () -> {
+        }, false));
+    }
+
+    /** Waits until all chunks that came have their light. Only a few get it in each frame, and up to 1.19.4 no changed block is drawn in the others. */
+    private void light() {
+        then(0, () -> {
+            lit = false;
+            client.level.queueLightUpdate(() -> lit = true);
+        });
+        steps.add(new Step(() -> lit, 0, () -> {
+        }, false));
+    }
+
+    /**
+     * Builds what is near the player once more. After a teleport, Minecraft sorts see-through blocks on another thread. Up to 1.21.5, a sort of
+     * what was there before can end after the blocks were built again. Then new ones, such as tanks, are missing until the player moves.
+     */
+    private void rebuild() {
+        then(0, () -> {
+            SectionPos at = SectionPos.of(client.player.blockPosition());
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) client.level.setSectionDirtyWithNeighbors(at.x() + x, at.y(), at.z() + z);
+        });
+    }
+
+    /** Waits until everything is drawn as it is now. A slow computer does up to ten ticks for one frame, so ticks say nothing about that. */
+    private void frame() {
+        // Only what comes from another thread waits for the next frame.
+        then(0, () -> {
+            drawn = false;
+            CompletableFuture.runAsync(() -> client.execute(() -> drawn = true));
+        });
+        steps.add(new Step(() -> drawn, 0, () -> {
+        }, false));
     }
 
     void pause(int ticks) {
@@ -186,6 +234,9 @@ public class TestClient  {
     TestClient press(BlockPos pos) {
         // The eyes are 1.62 above the feet, or 1.27 while sneaking, two blocks away from the middle.
         commands("tp @a " + (pos.getX() + 0.5) + " " + pos.getY() + " " + (pos.getZ() - 1.5) + " 0 " + Math.toDegrees(Math.atan2(sneaking ? 0.77 : 1.12, 2)));
+        // The server ignores the key until the client is where it was sent.
+        answer();
+        frame();
         then(() -> client.screen == null && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos), SETTLE, () -> {
             if (!(client.hitResult instanceof BlockHitResult aimed) || !aimed.getBlockPos().equals(pos)) fail("aim at " + pos, (client.hitResult instanceof BlockHitResult hit ? hit.getBlockPos() : client.hitResult) + " " + client.screen);
             KeyMapping.click(client.options.keyUse.getDefaultKey());
@@ -196,6 +247,7 @@ public class TestClient  {
 
     /** Checks something on the server. */
     TestClient expect(String name, Predicate<MinecraftServer> check) {
+        answer();
         server(server -> {
             if (check.test(server)) shots++;
             else fail(name, "");
@@ -238,7 +290,7 @@ public class TestClient  {
 
     /** Clicks at a point of a centered panel with this size. */
     TestClient click(int width, int height, double x, double y) {
-        return then(SETTLE, () -> clickNow(width, height, x, y));
+        return then(() -> client.screen != null, SETTLE, () -> clickNow(width, height, x, y));
     }
 
     private void clickNow(int width, int height, double x, double y) {
@@ -255,7 +307,7 @@ public class TestClient  {
     }
 
     TestClient type(int width, int height, double x, double y, String text) {
-        return then(SETTLE, () -> {
+        return then(() -> client.screen != null, SETTLE, () -> {
             clickNow(width, height, x, y);
             //? if >=26.1 {
             /*for (char character : text.toCharArray()) client.screen.charTyped(new net.minecraft.client.input.CharacterEvent(character));
@@ -281,7 +333,31 @@ public class TestClient  {
     /** Takes a picture. Its name says whether a screen must be open: pictures of the world start with "world". */
     TestClient shot(String name) {
         boolean world = name.startsWith("world");
-        return then(() -> world == (client.screen == null), 4, () -> {
+        then(() -> world == (client.screen == null), 4, () -> {
+        });
+        answer();
+        frame();
+        if (world) {
+            // What is further away comes from other threads. While one of them is busy, nothing waits in line, so this asks more than once.
+            for (int i = 0; i < 3; i++) {
+                light();
+                if (i == 1) rebuild();
+                frame();
+                then(() -> client.levelRenderer./*? if >=1.20.2 {*//*hasRenderedAllSections*//*?} else {*/hasRenderedAllChunks/*?}*/(), 0, () -> {
+                    // These versions can lose chunks that are finished while they look for the visible ones, so they look again.
+                    //? if <1.20.2
+                    client.levelRenderer.needsUpdate();
+                });
+                frame();
+            }
+        } else {
+            // Opening a screen puts the cursor in the middle, and the window says so only after the next frame.
+            frame();
+            moveMouse(1, 1);
+            frame();
+        }
+        frame();
+        return then(4, () -> {
             if (world == (client.screen != null)) fail(name, "screen " + client.screen);
             else shots++;
             Screenshot.grab(client.gameDirectory, name + ".png", client.getMainRenderTarget(), /*? if >=1.21.6 {*//*1, *//*?}*/message -> {
@@ -306,6 +382,7 @@ public class TestClient  {
         });
     }
 
-    private record Step(BooleanSupplier ready, int ticks, Runnable action) {
+    /** What settles gets some more time once it is ready, if it had to wait for that. */
+    private record Step(BooleanSupplier ready, int ticks, Runnable action, boolean settles) {
     }
 }
