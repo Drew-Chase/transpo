@@ -55,7 +55,23 @@ Current state (update this as features land):
   its goods are delivered (`BusSystem.recheck`, and `audit` for what no block update reports). The bus remembers which block asked, so it also notices a
   pipe that was replaced without air in between. Pipes such as Oritech's become another block when a side is switched off, so `Hatch.find` notes who
   asks also at such a side. A hatch takes only what some target would take now.
-  Controllers and batteries expose nothing.
+  Batteries expose nothing.
+- `Carrier` is what a block holds for one `TransferKind`: its cargo, its six buffers, and which sides a pipe of another mod asked at. A bus has one,
+  and a controller one for each of its types (NBT `Pipes`), so code that finds one by position needs the type (`Carrier.find`).
+- A pipe beside a linked controller sets a bit in `ControllerLink.sides` (`BusSystem.recheckController`): on public networks by itself, on private
+  ones only where a member used the wrench (`ControllerLink.openers`, checked again whenever access changes), or strangers could tap them. An Input side with that bit is a source of the engine, and
+  an Output side a destination of `BusRouter`. Both are tier 5, so only the pipe limits them. Such a source has no line of buses, so its plan is not saved.
+  Our own buses and controllers ask for storages as well and must not count (`BusSystem.isForeign`).
+- From 1.20.5 on, a loot table copies all that a block entity saves. What falls to the ground must therefore not be in `ModBlockEntity.saveForItem`, or it
+  exists twice.
+- Never place a block where one is being removed (`onRemove`), because the removal then counts as failed and nothing drops. `BusSystem.afterwards` does it at
+  the end of the tick, or before the world is saved for the last time. Never ask `canBeReplaced(state, fluid)` where fluid may go: since 1.20 it is true for
+  everything thin, such as buses (`FluidTransferKind.isFree`).
+- `ControllerLink.sides` of an Output says that a pipe is there, and `BusRouter` asks for the access when it builds the route. So a side in an unloaded chunk
+  works again once the network is public again. Routes remember who had access, so whatever changes it must invalidate them: `ControllerIndex.accessChanged`
+  for members, and `BusSystem.auditAccess` for operators, which nothing reports. An Input keeps the bit only while the pipe may bring something, or until what it brought has left.
+- `/clone`, `/setblock` and `/fill` empty a block before they replace it (`Clearable`, from 1.21.5 on a flag that `ChunkMixin` reads). A block that holds goods
+  needs that, or `/clone … move` doubles them.
 - Where a loader counts slots, ours start with empty ones that take everything (`Slots.INPUTS`, 9 for items), because Mekanism counts a slot as taken
   while an item is on its way to it. What can be taken out follows, from `Slots.parts()`. That list is cached in the `Buffer`, because pipes walk over all
   slots. From the first extraction on, every part keeps its slot for the rest of the tick, even when it is empty. Otherwise a pipe that empties one slot
@@ -135,7 +151,7 @@ Current state (update this as features land):
 - `NodeIndex` holds node names by position. `NodeNetworking` sends nodes and graphs only to players watching that tab, and
   leaves out coordinates on the server for strangers on a public network. Clients address nodes by an unsaved ID.
 - `VoidGeneratorBlock` turns each item into `ENERGY_PER_ITEM` and refuses items it has no room for.
-- `WrenchItem` cycles a bus side, and while sneaking picks up any Transpo block through `PlayerBlockBreakEvents.BEFORE`. What
+- `WrenchItem` cycles a bus side, connects a pipe of another mod to a controller or keeps it out, and while sneaking picks up any Transpo block through `PlayerBlockBreakEvents.BEFORE`. What
   a block keeps comes from its loot table (`copy_nbt`), so a new block that stores something needs that.
 - Entity portals (`portal/`) are a rectangle of frame blocks, standing or flat, with exactly one portal controller and at least
   one power source: a power module, or a network controller that carries energy. All corners are required. `PortalFinder` finds and

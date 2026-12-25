@@ -5,7 +5,7 @@ text below it on CurseForge, Modrinth, and GitHub.
 
 ## Unreleased
 
-Settings for everything, a fifth tier, pipes that connect to other mods, and working tanks on new Minecraft versions.
+Settings for everything, a fifth tier, pipes and controllers that connect to other mods, and working tanks on new Minecraft versions.
 
 In multiplayer, the server and every player need this version. Your worlds keep everything.
 
@@ -14,12 +14,14 @@ In multiplayer, the server and every player need this version. Your worlds keep 
 - **Tier 5** of the Item Transfer Bus, the Fluid Transfer Bus, and the Energy Cable, without any limit or hold time. Its core takes a tier 4 core, 4 Netherite Ingots, 2 Nether Stars, and 2 bottles of Dragon's Breath.
 - **Settings** for what every tier moves and holds, hold times, portals, and limits, and switches for whole features. Open them from Mod Menu on Fabric, from the Config button on Forge and NeoForge, or with `/transpo config`. They are saved in `config/transpo.json5`, and a server's settings count for all its players.
 - **Commands** to change and reload settings, to manage networks, portals, batteries, and statistics, and to find out why a bus moves nothing (`/transpo debug why`)
-- **Pipes, cables, and hoppers of other mods connect** to Transpo's buses, cables, tanks, pumps, Void Generators, and portal power modules. A side that they push into receives by itself, and a side set to Push gives. Controllers and batteries need a bus or cable in between.
+- **Pipes, cables, and hoppers of other mods connect** to Transpo's network controllers, buses, cables, tanks, pumps, Void Generators, and portal power modules. An Input controller takes what they bring, and an Output controller gives. A side of a bus receives by itself when they push into it, and gives when you set it to Push. Batteries still need a controller.
+- The **Wrench** turns a pipe of another mod beside a controller on and off. In a private network, you turn it on once, so nobody else can tap your network.
 - Energy networks show what their batteries hold next to their rate
 
 ### Changed
 
-- Pipes of other mods that already touch a Transpo line will connect to it. Set a side to Off if you don't want that.
+- Pipes of other mods that already touch a Transpo line, or a controller of a public network, will connect to it. Set the side of a bus to Off, or use the Wrench on the controller, if you don't want that.
+- A Void Generator or pump right beside an Input controller fills its network, without a bus in between
 - `/transpo networks create` needs the type before the name, such as `/transpo networks create item Storage`
 
 ### Fixed
@@ -31,12 +33,14 @@ In multiplayer, the server and every player need this version. Your worlds keep 
 - On Minecraft 1.21.5 and newer, changing the tier of a bus deleted what waited in it if no block was beside it anymore
 - A long line into a machine could stay far too slow because another slot of that machine needed little
 - Loading a bus with a command such as `/data merge` could duplicate what it carried
+- Breaking a fluid bus that held a bucket or more did not drop the bus itself, and the fluid could delete buses, cables, and other thin blocks around it
+- Moving a bus with `/clone … move` duplicated what it carried
 - A server on Minecraft 1.21 or 1.21.1 could hang while it stopped
 
 ### Known problems
 
 - If several lines fill the same slot of a machine or chest, one of them can get very little or stop, while the others keep delivering. Nothing is lost.
-- Breaking a cable that still holds energy, because neither the machine nor the source took it, loses that energy
+- Energy that still waits in a cable or controller is lost if you break it. A controller first gives it to the batteries of its network.
 - On Forge for Minecraft 1.20.6 and newer, tanks and pumps can only be filled and emptied by hand with buckets, not with fluid containers of other mods
 
 ## 0.1.0

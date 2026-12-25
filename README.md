@@ -54,16 +54,20 @@ Tier 5 moves everything there is in a single tick. Its core is expensive: a tier
 - **Changing tiers in place:** hold a bus of another tier, sneak, and look at a placed bus. Scroll to choose that bus or the whole line, then right-click.
 - **Water:** pipes and cables can be waterlogged, and flowing water and lava do not wash them away.
 - **Unloaded chunks:** a line may run through them. Only the source has to be loaded by a player or a chunk loader.
-- **Nothing gets lost:** cargo that cannot be delivered goes back to where it came from, or waits in the bus. Only energy that waits in a cable is lost if you break that cable.
+- **Nothing gets lost:** cargo that cannot be delivered goes back to where it came from, or waits in the bus. Only energy that waits in a cable or controller is lost if you break it. A controller first gives it to the batteries of its network.
 
 ### Pipes of other mods
 
-Pipes, cables, and hoppers of other mods connect to buses, cables, tanks, pumps, Void Generators, and portal power modules.
+Pipes, cables, and hoppers of other mods connect to network controllers, buses, cables, tanks, pumps, Void Generators, and portal power modules.
+
+Transpo uses the shared interfaces of your loader for this, so it needs nothing special for each mod. A pipe that only talks to blocks of its own mod cannot connect.
 
 - **Bringing something to a Transpo line** works by itself. The side they touch starts to receive.
 - **Taking something out of a Transpo line** works on sides that you set to **Push**.
 - **Off** disconnects a side. On a private line, its owner has to set the side by hand.
-- **Controllers and batteries** do not connect to other mods directly. Put one bus or cable in between.
+- **Controllers** need no bus in between. An **Input** controller takes what a pipe brings, and an **Output** controller gives. Between two controllers, only the pipes themselves limit the speed.
+- **Private networks** connect a pipe only where a member right-clicks that side of the controller with the Wrench. Another click turns it off, which also works in public networks.
+- **Batteries** connect to nothing. Their network charges and drains them.
 
 ## Networks
 

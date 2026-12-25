@@ -81,7 +81,7 @@ In multiplayer, install the same version on the server and on every client.
 
 Transpo connects to chests, tanks, and machines from other mods through the APIs of your loader: the Fabric Transfer API and Team Reborn Energy on Fabric, and items, fluids, and FE on Forge and NeoForge (1 E is 1 FE). On Fabric, energy from other mods needs a mod that includes Team Reborn Energy, such as Tech Reborn.
 
-Pipes and cables from other mods connect to Transpo's pipes, cables, tanks, pumps, and machines. Pipez, Oritech, Mekanism, and Tech Reborn are tested.
+Pipes and cables from other mods connect to Transpo's network controllers, pipes, cables, tanks, pumps, and machines. This works through the shared interfaces of your loader, so most mods need nothing special. Pipez, Oritech, Mekanism, and Tech Reborn are tested.
 
 Worlds from Minecraft 1.20.1 keep their networks, cargo, filters, and portals when you update the game. Back up your world first, because Minecraft cannot take it back to an older version.
 
