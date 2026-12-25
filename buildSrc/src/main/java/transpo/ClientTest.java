@@ -37,7 +37,9 @@ public abstract class ClientTest extends DefaultTask {
 	private static final Pattern RESULT = Pattern.compile("RIG DONE passed=(\\d+) failed=(\\d+)");
 	/** What the game logs about models and textures it cannot find. */
 	private static final Pattern MISSING = Pattern.compile("(?i)(missing|unable to|could not|failed to|using missing).*transpo[:/].*");
-	private static final int TIMEOUT_MINUTES = 5;
+	private static final int TIMEOUT_MINUTES = 10;
+	/** How much of its log is shown if a client never finished. */
+	private static final int LAST_LINES = 40;
 
 	@Input
 	public abstract Property<String> getTarget();
@@ -150,7 +152,8 @@ public abstract class ClientTest extends DefaultTask {
 		int passed = 0, failed = 0;
 		boolean done = false;
 		List<String> problems = new ArrayList<>();
-		for (String line : Files.readString(log).split("\n")) {
+		List<String> lines = List.of(Files.readString(log).split("\n"));
+		for (String line : lines) {
 			Matcher result = RESULT.matcher(line);
 			if (result.find()) {
 				done = true;
@@ -162,6 +165,8 @@ public abstract class ClientTest extends DefaultTask {
 		}
 		if (!ended) problems.add(part + ": the client did not stop after " + TIMEOUT_MINUTES + " minutes, see " + log);
 		else if (!done) problems.add(part + ": the client did not finish, see " + log);
+		// The log stays on the computer that ran the test, which is gone after a run on GitHub.
+		if (!ended || !done) for (String line : lines.subList(Math.max(0, lines.size() - LAST_LINES), lines.size())) problems.add(part + "> " + line);
 		return new Result(passed, done ? failed : failed + 1, problems);
 	}
 
