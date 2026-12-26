@@ -3,6 +3,26 @@
 Write what changes under a `## Unreleased` heading at the top. `just publish <version>` gives that heading the version, and uses the
 text below it on CurseForge, Modrinth, and GitHub.
 
+## Unreleased
+
+In multiplayer, the server and every player need this version. Your worlds keep everything.
+
+### Added
+
+- The statistics of an energy network show **Input**, **Output**, and **Stored**. Input is everything that comes in, also what goes into batteries. Output is what leaves the network, also what comes out of batteries.
+- **Batteries of one network charge those of another**, if an Output controller of the first leads to an Input controller of the second. Machines come first. If two networks lead into each other, their batteries exchange nothing.
+
+### Changed
+
+- The rate of an energy network counts what goes into its batteries. It shows input or output, whichever is higher.
+- The bars of all graphs show how much moved in their time, not how much per tick. Moving 1B E at once shows as 1B E in every range. Older bars of energy networks only have output.
+- If you break a block at a bus or cable, that side turns off and forgets its setting. Set it again if you place a new block there, also for shulker boxes that a machine breaks and places. A block that another one replaces directly keeps the setting.
+
+### Fixed
+
+- Buses and cables no longer look open where they meet a thinner one
+- The texture of buses and cables was turned the wrong way on some sides
+
 ## 0.2.1
 
 ### Fixed

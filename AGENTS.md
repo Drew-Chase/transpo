@@ -122,6 +122,10 @@ Current state (update this as features land):
   on one axis draws a straight tube instead of its hub; the blockstates decide that from the six sides. All of this is visual only;
   `BusGraph` decides links and modes. The hub grows per tier (`HUB`), and the blockstates are multipart (hub or `_straight`, plus rotated
   `_pipe` models). The bus screen opens only next to a storage or matching controller.
+- A side whose block is gone turns off at the end of the tick (`BusSystem.recheckBus`, and `audit` for old worlds), but not in unloaded chunks. If goods from
+  there are still in the bus, it receives until they are delivered, so nothing is lost and it pulls nothing from a new block.
+- An arm has an end face, which `TransferBusBlock.skipRendering` shows only next to a thinner bus. `_pipe_back` (south and west) and `_pipe_up` are the same arm
+  with turned textures, because the blockstates rotate the model and would swap its light and dark edges.
 - Buses are waterloggable, which also keeps water and lava from washing them away. Never add side values or properties
   without counting: with the end modes in the state, 31,250 states per block needed more than 4 GB on the client. Now there are 1,458.
 - Tanks of the same tier join (`PipeBlock.PROPERTY_BY_DIRECTION` on `TankBlock`): the multipart blockstate draws frame
@@ -148,8 +152,9 @@ Current state (update this as features land):
   `BatteryIndex` is the only source of truth for their energy and links: one `Pool` per network, and a battery that leaves
   takes its share by capacity. The energy in the block entity NBT is only for the dropped item and is never loaded back.
 - Batteries charge from what a source's outputs leave over (`TransferEngine.charge`, capped by the tier in
-  `BusRouter.reached`) and supply outputs after all sources (`Drain`, over `BusRouter.storageRoute`). Draining never charges
-  another network and never loads a chunk. Only deliveries count toward a network's rate, not charging.
+  `BusRouter.reached`) and supply outputs after all sources (`Drain`, over `BusRouter.storageRoute`). Draining never loads a chunk.
+  After the outputs, a drain charges the batteries of the networks that its Output controllers lead into (`TransferEngine.chargeOthers`), through what those
+  cables have left, but not of networks that lead back (`BusRouter.reachedFromStorage`), or the same energy would go around forever.
 - `BusRouter` discards saved routes with another `DATA_VERSION`; routes rebuild on demand.
 - `NetworkControllerBlock` serves every transfer type: the item, fluid and energy controllers are three blocks with one block entity
   type and one menu type, and the menu carries the `TransferType`. Batteries reuse that menu and screen through
@@ -176,9 +181,10 @@ Current state (update this as features land):
   `NetworkControllerBlock` where any controller will do.
 - `WirelessControllerItem` opens the network screens without a block (`NetworkMenuFactory`, null target). The server refuses
   link, mode and order requests from such a menu.
-- `TransferHistory` keeps what each network and node moved, and what batteries held: 60 points for each of 60 seconds, 5
-  minutes, 1 hour and 24 hours. Only the two long ranges are saved. Time counts server ticks. Record at delivery, once for the
-  network and once for each controller on the route.
+- `TransferHistory` keeps the input and output of each network, what each node moved, and what batteries held: 60 points for each of 60 seconds, 5
+  minutes, 1 hour and 24 hours. Only the two long ranges are saved. Time counts server ticks. Record at delivery with
+  `TransferEngine.record`, for every network and controller on the way. What goes into batteries is only input of their network, and what comes out only output.
+  The rate is the higher of both. A bar of a graph is an amount, never divided by its time, and only the average is a rate. The output is saved as `moved`.
 - `NodeIndex` holds node names by position. `NodeNetworking` sends nodes and graphs only to players watching that tab, and
   leaves out coordinates on the server for strangers on a public network. Clients address nodes by an unsaved ID.
 - `VoidGeneratorBlock` turns each item into `ENERGY_PER_ITEM` and refuses items it has no room for.

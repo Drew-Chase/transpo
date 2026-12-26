@@ -85,9 +85,9 @@ An **Input** controller takes from the line beside it, and an **Output** control
 Every network screen has two more tabs:
 
 - **Nodes** lists the controllers, batteries, and portals on the network. You can name each one. On a public network, other players do not see the coordinates.
-- **Statistics** shows what moved, or how much energy was stored, over 60 seconds, 5 minutes, 1 hour, or 24 hours.
+- **Statistics** shows what moved over 60 seconds, 5 minutes, 1 hour, or 24 hours. For energy you can switch between input, output, and what the batteries stored.
 
-Energy networks show how much their batteries hold next to their rate.
+Energy networks show how much their batteries hold next to their rate. The rate is their input or output, whichever is higher, and counts what goes into batteries.
 
 ![Statistics tab with a graph of the last 60 seconds](docs/images/statistics.png)
 
@@ -101,7 +101,7 @@ Energy networks show how much their batteries hold next to their rate.
 | 4 | 1,048,576 B | 1B E |
 
 - **Fluid Tanks** of the same tier join into one large tank when they touch.
-- **Network Batteries** store energy for the energy network you link them to. They charge from what is left over and supply it when it runs short.
+- **Network Batteries** store energy for the energy network you link them to. They charge from what is left over and supply it when it runs short. They also charge the batteries of another network, if an Output controller of theirs leads to an Input controller of that one.
 - The **Void Generator** destroys any item for 1 E each. It stops taking items when it is full.
 
 | Tier | Fluid Pump area | Speed | Holds |
