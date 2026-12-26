@@ -343,9 +343,14 @@ public final class BusSystem {
     private void recheck(End end) {
         Face face = end.face;
         ServerLevel level = server.getLevel(face.dimension());
-        Carrier carrier = level == null || !loaded(level, face.bus()) ? null : Carrier.find(level, face.bus(), end.type);
+        if (level == null || !loaded(level, face.bus())) return;
         Direction side = face.side().getOpposite();
-        if (carrier == null) return;
+        Carrier carrier = Carrier.find(level, face.bus(), end.type);
+        if (carrier == null) {
+            // A bus has none while it holds nothing and nothing is beside it.
+            if (isAbandoned(level, face.bus(), side)) setMode(level, face.bus(), side, FaceMode.IGNORE);
+            return;
+        }
         BlockState neighbor = level.getBlockState(face.pos());
         boolean gone = isNothing(neighbor);
         if (!gone && carrier.isReplaced(side, neighbor.getBlock())) {
@@ -404,6 +409,11 @@ public final class BusSystem {
         Face face = end.face;
         BlockPos pos = face.bus();
         Direction side = face.side().getOpposite();
+        if (!bus.isReceiving(side) && isAbandoned(level, pos, side)) {
+            // What the line still has from there leaves first. A side that receives takes nothing from a block that is placed there meanwhile.
+            if (mode(level, pos, side) == FaceMode.PULL && (bus.isFilled(side) || bus.holds(side))) bus.setReceiving(side, true);
+            else setMode(level, pos, side, FaceMode.IGNORE);
+        }
         FaceMode mode = mode(level, pos, side);
         if (bus.isReceiving(side) && !bus.isTouched(side)) {
             // The pipe is gone, whatever stands there now.
@@ -426,8 +436,28 @@ public final class BusSystem {
         TransferBusBlock.refresh(level, pos, side);
     }
 
-    /** Looks after sides where something still waits, though nothing beside them changes. */
+    /** Whether a side of a bus is set to pull or push, but the block it was set for is gone, and nothing there could be meant instead. */
+    private boolean isAbandoned(ServerLevel level, BlockPos pos, Direction side) {
+        int node = graph(level).node(pos.asLong());
+        if (node == 0 || BusGraph.mode(node, side) == FaceMode.IGNORE) return false;
+        BlockState neighbor = level.getBlockState(pos.relative(side));
+        if (isNothing(neighbor) || neighbor.getBlock() instanceof TransferBusBlock) return true;
+        // Machines can hide their storages for a while, so only a block that never had one counts.
+        TransferKind<?> kind = TransferKind.of(BusGraph.type(node));
+        return !neighbor.hasBlockEntity() && !allows(level, pos, side, kind, FaceMode.PULL) && !allows(level, pos, side, kind, FaceMode.PUSH);
+    }
+
+    /** Looks at all sides of a bus again at the end of the tick, after something beside it changed. */
+    public static void recheckBus(ServerLevel level, BlockPos pos, TransferType type) {
+        boolean holds = level.getBlockEntity(pos) instanceof TransferBusBlockEntity;
+        int node = holds ? 0 : get(level.getServer()).graph(level).node(pos.asLong());
+        for (Direction side : DIRECTIONS) if (holds || BusGraph.mode(node, side) != FaceMode.IGNORE) recheck(level, pos, side, type);
+    }
+
+    /** Looks after sides where something still waits, or whose block is gone, though nothing reported a change beside them. */
     private void audit(ServerLevel level, BlockPos pos) {
+        int node = graph(level).node(pos.asLong());
+        for (Direction side : DIRECTIONS) if (isAbandoned(level, pos, side)) recheck(level, pos, side, BusGraph.type(node));
         if (!(level.getBlockEntity(pos) instanceof TransferBusBlockEntity entity)) return;
         Carrier bus = entity.carrier();
         long now = now(level);

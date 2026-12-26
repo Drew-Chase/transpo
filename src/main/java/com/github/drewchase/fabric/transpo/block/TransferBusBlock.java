@@ -419,7 +419,7 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
         if (!(level instanceof ServerLevel serverLevel)) return;
         BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
         meet(serverLevel, pos, state);
-        if (level.getBlockEntity(pos) instanceof TransferBusBlockEntity) for (Direction direction : DIRECTIONS) BusSystem.recheck(serverLevel, pos, direction, kind.type());
+        BusSystem.recheckBus(serverLevel, pos, kind.type());
     }
 
     @Override
