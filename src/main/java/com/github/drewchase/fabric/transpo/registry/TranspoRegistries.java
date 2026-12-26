@@ -39,6 +39,7 @@ import com.github.drewchase.fabric.transpo.bus.Hatch;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.item.FilterMeshItem;
+import com.github.drewchase.fabric.transpo.item.NetworkBatteryItem;
 import com.github.drewchase.fabric.transpo.item.NetworkControllerItem;
 import com.github.drewchase.fabric.transpo.item.TransferBusItem;
 import com.github.drewchase.fabric.transpo.item.WirelessControllerItem;
@@ -98,7 +99,7 @@ public final class TranspoRegistries {
     public static final Item UNIVERSAL_CONTROLLER_ITEM = create(BuiltInRegistries.ITEM, "universal_controller", id -> new NetworkControllerItem(UNIVERSAL_CONTROLLER, ModProperties.blockItem(id)));
     public static final BlockEntityType<NetworkControllerBlockEntity> NETWORK_CONTROLLER_BLOCK_ENTITY = Registrar.blockEntity("item_network_controller", NetworkControllerBlockEntity::new, ITEM_NETWORK_CONTROLLER_BLOCK, FLUID_NETWORK_CONTROLLER_BLOCK, ENERGY_NETWORK_CONTROLLER_BLOCK, UNIVERSAL_CONTROLLER);
     public static final MenuType<NetworkControllerMenu> NETWORK_CONTROLLER_MENU = register(BuiltInRegistries.MENU, "item_network_controller", Menus.withData((syncId, inventory, buffer) -> new NetworkControllerMenu(syncId, buffer)));
-    public static final List<Block> NETWORK_BATTERIES = BusTier.OF_MACHINES.stream().map(tier -> registerBlock("network_battery_tier_" + tier.level(), id -> new NetworkBatteryBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
+    public static final List<Block> NETWORK_BATTERIES = BusTier.OF_MACHINES.stream().map(tier -> registerBattery("network_battery_tier_" + tier.level(), id -> new NetworkBatteryBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion(), tier))).toList();
     public static final BlockEntityType<NetworkBatteryBlockEntity> NETWORK_BATTERY_BLOCK_ENTITY = Registrar.blockEntity("network_battery", NetworkBatteryBlockEntity::new, NETWORK_BATTERIES.toArray(Block[]::new));
     public static final List<Block> ITEM_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("item_transfer_bus_tier_" + tier.level(), ItemTransferKind.INSTANCE, tier)).toList();
     public static final List<Block> FLUID_TRANSFER_BUSES = Arrays.stream(BusTier.values()).map(tier -> registerBus("fluid_transfer_bus_tier_" + tier.level(), FluidTransferKind.INSTANCE, tier)).toList();
@@ -221,6 +222,12 @@ public final class TranspoRegistries {
 
     private static Item registerItem(String path) {
         return create(BuiltInRegistries.ITEM, path, id -> new Item(ModProperties.item(id)));
+    }
+
+    private static Block registerBattery(String path, Function<String, Block> create) {
+        Block block = create(BuiltInRegistries.BLOCK, path, create);
+        create(BuiltInRegistries.ITEM, path, id -> new NetworkBatteryItem(block, ModProperties.blockItem(id)));
+        return block;
     }
 
     private static Block registerBlock(String path, Function<String, Block> create) {

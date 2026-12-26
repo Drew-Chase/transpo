@@ -48,7 +48,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -156,7 +155,7 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock, Conver
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction against = context.getClickedFace().getOpposite();
-        boolean battery = !context.getLevel().isClientSide() && context.getLevel().getBlockState(context.getClickedPos().relative(against)).is(this);
+        boolean battery = !context.getLevel().isClientSide() && context.getLevel().getBlockState(context.getClickedPos().relative(against)).getBlock() instanceof NetworkBatteryBlock;
         return defaultBlockState().setValue(side(against), battery);
     }
 
@@ -222,15 +221,18 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock, Conver
         // It may already have a share of what the batteries beside it hold.
         if (tag != null) index.fill(key, index.energy(key) + tag.getLong("Energy"));
         if (placer instanceof Player player) {
-            Network network = tag != null && tag.hasUUID("NetworkId") ? networks.network(tag.getUUID("NetworkId")) : null;
-            if (network != null && network.canLink(player)) {
-                index.link(key, network.getId(), player.getUUID());
-                for (GlobalPos neighbor : neighbors(index, key, state)) {
-                    if (index.network(neighbor) == null) index.link(index.group(neighbor).members(), network.getId(), player.getUUID());
+            GlobalPos against = against(index, key, state);
+            List<GlobalPos> neighbors = neighbors(index, key);
+            Network own = tag != null && tag.hasUUID("NetworkId") ? networks.network(tag.getUUID("NetworkId")) : null;
+            // Whoever places it on a battery wants it there. On the ground beside one, what the item remembers counts more.
+            Network network = against == null ? null : open(index, networks, List.of(against), player);
+            if (network == null && own != null && own.canLink(player)) network = own;
+            if (network == null && against == null) network = open(index, networks, neighbors, player);
+            if (network != null) index.link(key, network.getId(), player.getUUID());
+            if (network != null && network == own) {
+                for (GlobalPos neighbor : neighbors) {
+                    if (index.tier(neighbor) == tier && index.network(neighbor) == null) index.link(index.group(neighbor).members(), network.getId(), player.getUUID());
                 }
-            } else {
-                network = around(index, networks, key, state, player);
-                if (network != null) index.link(key, network.getId(), player.getUUID());
             }
         }
         // What was there before names the new one, not the other way round.
@@ -242,22 +244,31 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock, Conver
         battery.refreshAll();
     }
 
-    /** The batteries of this tier beside it, first the one it was placed against. */
-    private List<GlobalPos> neighbors(BatteryIndex index, GlobalPos pos, BlockState state) {
-        List<GlobalPos> found = new ArrayList<>();
+    /** The battery it was placed against, of any tier. */
+    private static @Nullable GlobalPos against(BatteryIndex index, GlobalPos pos, BlockState state) {
         for (Direction side : Direction.values()) {
             GlobalPos neighbor = GlobalPos.of(pos.dimension(), pos.pos().relative(side));
-            if (index.tier(neighbor) == tier) found.add(state.getValue(side(side)) ? 0 : found.size(), neighbor);
+            if (state.getValue(side(side)) && index.tier(neighbor) != null) return neighbor;
+        }
+        return null;
+    }
+
+    /** The batteries beside it, first those of this tier. */
+    private List<GlobalPos> neighbors(BatteryIndex index, GlobalPos pos) {
+        List<GlobalPos> found = new ArrayList<>();
+        int same = 0;
+        for (Direction side : Direction.values()) {
+            GlobalPos neighbor = GlobalPos.of(pos.dimension(), pos.pos().relative(side));
+            BusTier other = index.tier(neighbor);
+            if (other != null) found.add(other == tier ? same++ : found.size(), neighbor);
         }
         return found;
     }
 
-    /** The network a new battery takes over: that of the battery it was placed against, or else of one beside it. Never one that is closed to the player. */
-    private @Nullable Network around(BatteryIndex index, TranspoNetworks networks, GlobalPos pos, BlockState state, Player player) {
-        List<GlobalPos> neighbors = neighbors(index, pos, state);
-        boolean against = Arrays.stream(Direction.values()).anyMatch(side -> state.getValue(side(side)));
-        for (GlobalPos neighbor : against ? neighbors.subList(0, Math.min(1, neighbors.size())) : neighbors) {
-            Network network = index.network(neighbor) == null ? null : networks.network(index.network(neighbor));
+    /** The first network of these batteries that the player may use. */
+    private static @Nullable Network open(BatteryIndex index, TranspoNetworks networks, List<GlobalPos> batteries, Player player) {
+        for (GlobalPos battery : batteries) {
+            Network network = index.network(battery) == null ? null : networks.network(index.network(battery));
             if (network != null && network.canLink(player)) return network;
         }
         return null;
@@ -282,5 +293,6 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock, Conver
         if (!name.isEmpty()) tooltip.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.name", Component.literal(name).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
         if (!network.isEmpty()) tooltip.add(Component.translatable("item.transpo.item_network_controller_block.tooltip.network", Component.literal(network).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("block.transpo.network_battery.tooltip.link").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
