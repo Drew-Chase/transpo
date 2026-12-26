@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Locale;
@@ -52,6 +53,7 @@ final class BrokenBlockTests {
         }
         replaced();
         remembered();
+        hidden();
         delivers();
         waits();
         comesBack();
@@ -131,6 +133,29 @@ final class BrokenBlockTests {
         BusSystem.get(server).graph(w).setMode(bus.asLong(), Direction.WEST, FaceMode.PUSH);
         BusSystem.get(server).setMode(w, bus, Direction.EAST, FaceMode.PULL);
         once(() -> forgot(bus, Direction.WEST) && forgot(bus, Direction.EAST), 400, () -> check("broken block: sides of older worlds are forgotten", forgot(bus, Direction.WEST) && forgot(bus, Direction.EAST), side(bus, Direction.WEST) + "; " + side(bus, Direction.EAST)));
+    }
+
+    /** On Forge a composter shows no storage while it is full, and a cauldron becomes another block with every fluid. */
+    private static void hidden() {
+        BlockPos items = next(), fluids = items.south(4);
+        w.setBlockAndUpdate(items.below(), Blocks.COMPOSTER.defaultBlockState());
+        w.setBlockAndUpdate(items, bus(ItemTransferKind.INSTANCE).defaultBlockState());
+        w.setBlockAndUpdate(fluids.below(), Blocks.CAULDRON.defaultBlockState());
+        w.setBlockAndUpdate(fluids, bus(FluidTransferKind.INSTANCE).defaultBlockState());
+        mode(w, items, Direction.DOWN, FaceMode.PUSH);
+        mode(w, fluids, Direction.DOWN, FaceMode.PUSH);
+        Block[] cauldrons = {Blocks.WATER_CAULDRON, Blocks.CAULDRON, Blocks.LAVA_CAULDRON, Blocks.CAULDRON};
+        for (int i = 0; i <= 8; i++) {
+            int level = i;
+            at(10 + 10 * i, () -> {
+                w.setBlockAndUpdate(items.below(), Blocks.COMPOSTER.defaultBlockState().setValue(ComposterBlock.LEVEL, level));
+                w.setBlockAndUpdate(fluids.below(), cauldrons[level % 4].defaultBlockState());
+            });
+            at(15 + 10 * i, () -> {
+                check("broken block: a composter with level " + level + " keeps its side", BusSystem.get(server).mode(w, items, Direction.DOWN) == FaceMode.PUSH, side(items, Direction.DOWN));
+                check("broken block: a cauldron keeps its side " + level, BusSystem.get(server).mode(w, fluids, Direction.DOWN) == FaceMode.PUSH, side(fluids, Direction.DOWN));
+            });
+        }
     }
 
     private static void chest(BlockPos pos, Item item, int count) {

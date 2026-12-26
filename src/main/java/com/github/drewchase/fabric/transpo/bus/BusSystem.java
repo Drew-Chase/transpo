@@ -29,13 +29,16 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -442,9 +445,15 @@ public final class BusSystem {
         if (node == 0 || BusGraph.mode(node, side) == FaceMode.IGNORE) return false;
         BlockState neighbor = level.getBlockState(pos.relative(side));
         if (isNothing(neighbor) || neighbor.getBlock() instanceof TransferBusBlock) return true;
-        // Machines can hide their storages for a while, so only a block that never had one counts.
+        // Blocks can hide their storages for a while, so only one that never has any counts.
+        if (neighbor.hasBlockEntity() || mayHide(neighbor.getBlock())) return false;
         TransferKind<?> kind = TransferKind.of(BusGraph.type(node));
-        return !neighbor.hasBlockEntity() && !allows(level, pos, side, kind, FaceMode.PULL) && !allows(level, pos, side, kind, FaceMode.PUSH);
+        return !allows(level, pos, side, kind, FaceMode.PULL) && !allows(level, pos, side, kind, FaceMode.PUSH);
+    }
+
+    /** Whether a block without a block entity could still hold something. On Forge, a composter shows nothing once it is full. */
+    private static boolean mayHide(Block block) {
+        return block instanceof WorldlyContainerHolder || block instanceof AbstractCauldronBlock || !BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft");
     }
 
     /** Looks at all sides of a bus again at the end of the tick, after something beside it changed. */

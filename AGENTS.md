@@ -124,6 +124,7 @@ Current state (update this as features land):
   `_pipe` models). The bus screen opens only next to a storage or matching controller.
 - A side whose block is gone turns off at the end of the tick (`BusSystem.recheckBus`, and `audit` for old worlds), but not in unloaded chunks. If goods from
   there are still in the bus, it receives until they are delivered, so nothing is lost and it pulls nothing from a new block.
+  A block that is there but shows no storage only counts as gone if it can never have one (`mayHide`): on Forge a full composter shows none.
 - An arm has an end face, which `TransferBusBlock.skipRendering` shows only next to a thinner bus. `_pipe_back` (south and west) and `_pipe_up` are the same arm
   with turned textures, because the blockstates rotate the model and would swap its light and dark edges.
 - Buses are waterloggable, which also keeps water and lava from washing them away. Never add side values or properties
