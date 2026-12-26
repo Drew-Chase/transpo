@@ -47,6 +47,10 @@ public final class ControllerPackets {
     public record MemberAdded(UUID network, String name, MemberResult result) {
     }
 
+    /** The large battery whose screen is open: how many blocks it has and what is in it. */
+    public record BatteryState(int count, long stored, long capacity) {
+    }
+
     public record RequestList() {
     }
 

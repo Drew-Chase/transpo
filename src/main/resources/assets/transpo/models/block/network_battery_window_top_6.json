@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "full": "transpo:block/network_battery_full",
+    "empty": "transpo:block/network_battery_empty",
+    "particle": "transpo:block/network_battery_casing"
+  },
+  "elements": [
+    {
+      "name": "full",
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            16,
+            16
+          ],
+          "texture": "#full"
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "from": [
+        0,
+        11,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            5
+          ],
+          "texture": "#empty"
+        }
+      }
+    }
+  ]
+}

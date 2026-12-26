@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -118,6 +119,15 @@ public final class TankGroup extends SnapshotParticipant<TankGroup.Totals> imple
 
     public int size() {
         return members.length;
+    }
+
+    public List<BlockPos> positions() {
+        return Arrays.stream(members).map(TankBlockEntity::getBlockPos).toList();
+    }
+
+    /** Whether the fluid still finds room if each tank holds only that much. */
+    public boolean fits(long memberCapacity) {
+        return !mixed && amount <= memberCapacity * members.length;
     }
 
     private int size(int layer) {

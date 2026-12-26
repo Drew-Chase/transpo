@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TankBlock extends ModBlock implements EntityBlock {
+public class TankBlock extends ModBlock implements EntityBlock, ConvertibleStorage {
     private final BusTier tier;
 
     public TankBlock(Properties properties, BusTier tier) {
@@ -69,10 +69,12 @@ public class TankBlock extends ModBlock implements EntityBlock {
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        return stateAt(context.getLevel(), context.getClickedPos());
+    }
+
+    private BlockState stateAt(Level level, BlockPos pos) {
         BlockState state = defaultBlockState();
-        for (Direction direction : Direction.values()) {
-            state = state.setValue(side(direction), joins(context.getLevel().getBlockState(context.getClickedPos().relative(direction))));
-        }
+        for (Direction direction : Direction.values()) state = state.setValue(side(direction), joins(level.getBlockState(pos.relative(direction))));
         return state;
     }
 
@@ -88,8 +90,55 @@ public class TankBlock extends ModBlock implements EntityBlock {
         return state.setValue(side(direction), joined);
     }
 
+    @Override
     public BusTier tier() {
         return tier;
+    }
+
+    @Override
+    public String family() {
+        return "tank";
+    }
+
+    @Override
+    public boolean convertsTo(Block other) {
+        return other instanceof TankBlock tank && tank.tier != tier;
+    }
+
+    @Override
+    public boolean canConvert(ServerLevel level, BlockPos pos, Player player) {
+        return true;
+    }
+
+    @Override
+    public List<BlockPos> joined(ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof TankBlockEntity tank ? tank.group().positions() : List.of();
+    }
+
+    /** If all joined tanks change, they share their fluid again. Otherwise each has to hold its own. */
+    @Override
+    public List<BlockPos> fitting(ServerLevel level, List<BlockPos> blocks, ConvertibleStorage target) {
+        long capacity = ((TankBlock) target).capacity();
+        if (capacity >= capacity() || !(level.getBlockEntity(blocks.get(0)) instanceof TankBlockEntity first)) return blocks;
+        TankGroup group = first.group();
+        if (group.size() == blocks.size() && group.fits(capacity)) return blocks;
+        return blocks.stream().filter(pos -> level.getBlockEntity(pos) instanceof TankBlockEntity tank && tank.amount() <= capacity).toList();
+    }
+
+    @Override
+    public int replace(ServerLevel level, List<BlockPos> blocks, ConvertibleStorage target) {
+        int replaced = 0;
+        for (BlockPos pos : blocks) {
+            if (!(level.getBlockEntity(pos) instanceof TankBlockEntity old)) continue;
+            FluidKey fluid = old.fluid();
+            long amount = old.amount();
+            if (!level.setBlock(pos, ((TankBlock) target).stateAt(level, pos), Block.UPDATE_ALL)) continue;
+            // Minecraft makes a new block entity for the new block.
+            if (level.getBlockEntity(pos) instanceof TankBlockEntity tank) tank.replaceContent(fluid, amount);
+            level.scheduleTick(pos, target.block(), 1);
+            replaced++;
+        }
+        return replaced;
     }
 
     public long capacity() {

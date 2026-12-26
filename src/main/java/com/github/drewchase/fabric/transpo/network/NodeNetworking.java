@@ -1,6 +1,7 @@
 package com.github.drewchase.fabric.transpo.network;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
@@ -65,7 +66,9 @@ public final class NodeNetworking {
         if (network == null) return;
         for (Node node : nodes(viewer.player().server, network)) {
             if (node.id() != packet.node() || !canRename(node, network, viewer.player())) continue;
-            NodeIndex.get(viewer.player().server).rename(node.port().block(), packet.name());
+            NodeIndex names = NodeIndex.get(viewer.player().server);
+            if (node.kind() == NodeKind.BATTERY) names.rename(BatteryIndex.get(viewer.player().server).group(node.port().block()), packet.name());
+            else names.rename(node.port().block(), packet.name());
             ControllerNetworking.sync(viewer.player().server);
             return;
         }
@@ -93,7 +96,7 @@ public final class NodeNetworking {
             List<Long> stored = new ArrayList<>(shown.size());
             for (Node node : shown) {
                 rates.add((float) (history.rate(history.moved(network.getId(), node.port())) / unit));
-                stored.add(node.kind() == NodeKind.BATTERY ? batteries.energy(node.port().block()) : 0);
+                stored.add(node.kind() == NodeKind.BATTERY ? batteries.group(node.port().block()).energy() : 0);
             }
             Packets.send(viewer.player(), new NodeValues(network.getId(), rates, stored));
         }
@@ -124,11 +127,14 @@ public final class NodeNetworking {
         List<Node> nodes = new ArrayList<>();
         for (Port port : controllers.controllers(network.getId())) {
             ControllerLink link = controllers.get(port);
-            nodes.add(new Node(index.id(port), port, index.name(port.block()), link.mode() == ControllerMode.INPUT ? NodeKind.INPUT : NodeKind.OUTPUT, link.linkedBy(), 0));
+            nodes.add(new Node(index.id(port), port, index.name(port.block()), link.mode() == ControllerMode.INPUT ? NodeKind.INPUT : NodeKind.OUTPUT, link.linkedBy(), 0, 1));
         }
+        // Joined batteries are one node, and the lowest corner stands for it.
         for (GlobalPos pos : batteries.members(network.getId())) {
+            BatteryIndex.Group group = batteries.group(pos);
+            if (!group.root().equals(pos)) continue;
             Port port = new Port(pos, network.getType());
-            nodes.add(new Node(index.id(port), port, index.name(pos), NodeKind.BATTERY, batteries.linkedBy(pos), batteries.tier(pos).level()));
+            nodes.add(new Node(index.id(port), port, index.name(group), NodeKind.BATTERY, batteries.linkedBy(pos), group.tier().level(), group.size()));
         }
         nodes.sort(ORDER);
         return nodes;
@@ -139,14 +145,14 @@ public final class NodeNetworking {
         ServerPlayer player = viewer.player();
         boolean trusted = network.isMember(player.getUUID()) || Vanilla.operator(player) || player.getUUID().equals(node.linkedBy());
         boolean here = viewer.menu().target() instanceof BlockEntity block && block.getLevel() != null
-                && block.getBlockPos().equals(node.port().pos()) && block.getLevel().dimension() == node.port().dimension();
-        return new NodeEntry(node.id(), node.name(), trusted || here ? Optional.of(node.port().pos()) : Optional.empty(), node.port().dimension().location().toString(), node.kind(), node.tier(), canRename(node, network, player), here);
+                && (block instanceof NetworkBatteryBlockEntity battery ? battery.group().root().pos() : block.getBlockPos()).equals(node.port().pos()) && block.getLevel().dimension() == node.port().dimension();
+        return new NodeEntry(node.id(), node.name(), trusted || here ? Optional.of(node.port().pos()) : Optional.empty(), node.port().dimension().location().toString(), node.kind(), node.tier(), node.count(), canRename(node, network, player), here);
     }
 
     private static boolean canRename(Node node, Network network, ServerPlayer player) {
         return network.canEdit(player) || player.getUUID().equals(node.linkedBy());
     }
 
-    public record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier) {
+    public record Node(int id, Port port, String name, NodeKind kind, @Nullable UUID linkedBy, int tier, int count) {
     }
 }

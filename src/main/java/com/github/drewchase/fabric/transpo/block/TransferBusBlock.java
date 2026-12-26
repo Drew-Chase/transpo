@@ -66,7 +66,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWaterloggedBlock {
+public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWaterloggedBlock, ConvertibleBlock {
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.##");
     private static final String TOOLTIP = "block.transpo.transfer_bus.tooltip.";
 
@@ -351,8 +351,19 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
         return kind;
     }
 
+    @Override
     public BusTier tier() {
         return tier;
+    }
+
+    @Override
+    public String family() {
+        return "bus";
+    }
+
+    @Override
+    public boolean convertsTo(Block other) {
+        return other instanceof TransferBusBlock bus && bus.kind == kind && bus.tier != tier;
     }
 
     /** A bucket that would fill this block with water, or take it out. */

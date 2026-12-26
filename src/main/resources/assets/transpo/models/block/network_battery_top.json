@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "casing": "transpo:block/network_battery_casing",
+    "particle": "transpo:block/network_battery_casing"
+  },
+  "elements": [
+    {
+      "name": "top",
+      "from": [
+        0,
+        15,
+        0
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#casing"
+        }
+      }
+    }
+  ]
+}

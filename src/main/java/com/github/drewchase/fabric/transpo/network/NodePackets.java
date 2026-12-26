@@ -18,8 +18,8 @@ public final class NodePackets {
         INPUT, OUTPUT, BATTERY
     }
 
-    /** One block linked to the network. The position is missing when this player may not know it. */
-    public record NodeEntry(int id, String name, Optional<BlockPos> pos, String dimension, NodeKind kind, int tier, boolean canRename, boolean here) {
+    /** One block linked to the network, or {@code count} joined batteries. The position is missing when this player may not know it. */
+    public record NodeEntry(int id, String name, Optional<BlockPos> pos, String dimension, NodeKind kind, int tier, int count, boolean canRename, boolean here) {
     }
 
     /** {@code more} is how many nodes the list leaves out. */

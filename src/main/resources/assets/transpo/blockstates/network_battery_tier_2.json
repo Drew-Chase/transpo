@@ -1,19 +1,3641 @@
 {
-  "variants": {
-    "charge=0": {
-      "model": "transpo:block/network_battery_tier_2_0"
+  "multipart": [
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_0"
+      }
     },
-    "charge=1": {
-      "model": "transpo:block/network_battery_tier_2_1"
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_1"
+      }
     },
-    "charge=2": {
-      "model": "transpo:block/network_battery_tier_2_2"
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_2"
+      }
     },
-    "charge=3": {
-      "model": "transpo:block/network_battery_tier_2_3"
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_3"
+      }
     },
-    "charge=4": {
-      "model": "transpo:block/network_battery_tier_2_4"
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_4"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_5"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_6"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_7"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_8"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "false",
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "down": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "down": "false",
+            "north": "false",
+            "west": "true"
+          },
+          {
+            "down": "false",
+            "north": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "false",
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "down": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "down": "false",
+            "south": "false",
+            "west": "true"
+          },
+          {
+            "down": "false",
+            "south": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "up": "false",
+            "north": "false",
+            "down": "true"
+          },
+          {
+            "up": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "up": "false",
+            "north": "false",
+            "west": "true"
+          },
+          {
+            "up": "false",
+            "north": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "up": "false",
+            "south": "false",
+            "down": "true"
+          },
+          {
+            "up": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "up": "false",
+            "south": "false",
+            "west": "true"
+          },
+          {
+            "up": "false",
+            "south": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "north": "false",
+            "down": "true"
+          },
+          {
+            "west": "false",
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "north": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "south": "false",
+            "down": "true"
+          },
+          {
+            "west": "false",
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "south": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "north": "false",
+            "down": "true"
+          },
+          {
+            "east": "false",
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "north": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "south": "false",
+            "down": "true"
+          },
+          {
+            "east": "false",
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "south": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end"
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_edge_end",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "north": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "south": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "up": "false",
+            "north": "false",
+            "down": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "north": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "up": "false",
+            "south": "false",
+            "down": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "up": "false",
+            "south": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "north": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "north": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "south": "false",
+            "up": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "south": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "up": "false",
+            "north": "false",
+            "down": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "north": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "up": "false",
+            "south": "false",
+            "down": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "south": "false",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "up": "false",
+            "south": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_tier_2_corner",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_0"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_1"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_2"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_3"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_4"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_5"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_6"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_7"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_8"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_0"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_1"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_2"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_3"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_4"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_5"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_6"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_7"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_8"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_0"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_1"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_2"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_3"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_4"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_5"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_6"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_7"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_8"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_0"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_1"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_2"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_3"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_4"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_5"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_6"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_7"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_8"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "north": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "north": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "west": "true"
+          },
+          {
+            "south": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "0",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "1",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "2",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "3",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "4",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "5",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "6",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "7",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "north": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "south": "true"
+          },
+          {
+            "west": "false",
+            "down": "false",
+            "up": "false",
+            "charge": "8",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_single_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_bottom_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "false",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_top_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "0"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "1"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "2"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "3"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "5"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "6"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "7"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "true",
+        "up": "true",
+        "charge": "8"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_window_middle_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "up": "false",
+            "north": "true"
+          },
+          {
+            "up": "false",
+            "south": "true"
+          },
+          {
+            "up": "false",
+            "west": "true"
+          },
+          {
+            "up": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_top"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "down": "false",
+            "up": "true"
+          },
+          {
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "down": "false",
+            "west": "true"
+          },
+          {
+            "down": "false",
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_bottom"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_down_north"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_down_south"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_down_west"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_down_east"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_up_north"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_up_south"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_up_west"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_up_east"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_north_down"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_north_up"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_north_west"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_north_east"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_south_down"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_south_up"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_south_west"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_south_east"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_west_down"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_west_up"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_west_north"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_west_south"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_east_down"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_east_up"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_east_north"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "transpo:block/network_battery_seam_east_south"
+      }
     }
-  }
+  ]
 }

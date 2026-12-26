@@ -67,6 +67,12 @@ public final class NetworkText {
         return Component.translatable("block.transpo.network_battery.tooltip.energy", EnergyTransferKind.energy(batteries.stored()), EnergyTransferKind.energy(batteries.capacity())).withStyle(ChatFormatting.GRAY);
     }
 
+    /** Never 100% before it is full, and never 0% while anything is in it. */
+    static String percent(long stored, long capacity) {
+        long percent = (long) Math.floor(100.0 * stored / Math.max(1, capacity));
+        return percent == 0 && stored > 0 ? "<1%" : percent + "%";
+    }
+
     static String rate(TransferType type, double rate) {
         // Rates count buckets per second, and one of those is 50 mB per tick.
         if (type == TransferType.FLUID) rate *= 50;

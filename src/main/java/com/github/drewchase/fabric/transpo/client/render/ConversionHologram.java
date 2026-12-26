@@ -1,6 +1,6 @@
 package com.github.drewchase.fabric.transpo.client.render;
 
-import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
+import com.github.drewchase.fabric.transpo.block.ConvertibleBlock;
 import com.github.drewchase.fabric.transpo.client.screen.Widgets;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
@@ -50,7 +51,7 @@ public final class ConversionHologram {
     private static final int DENIED = 0xFFFF5555;
 
     private static @Nullable BlockPos target;
-    private static @Nullable TransferBusBlock held;
+    private static @Nullable ConvertibleBlock held;
     private static @Nullable ConversionPreview preview;
     private static ItemStack from = ItemStack.EMPTY;
     private static ItemStack to = ItemStack.EMPTY;
@@ -79,16 +80,16 @@ public final class ConversionHologram {
         return true;
     }
 
-    private static @Nullable TransferBusBlock convertible(Player player, Level level, BlockPos pos) {
+    private static @Nullable ConvertibleBlock convertible(Player player, Level level, BlockPos pos) {
         if (!player.isShiftKeyDown() || player.isSpectator()) return null;
-        if (!(player.getMainHandItem().getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock block)) return null;
-        return level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus && bus.kind() == block.kind() && bus.tier() != block.tier() ? block : null;
+        if (!(player.getMainHandItem().getItem() instanceof BlockItem item) || !(item.getBlock() instanceof ConvertibleBlock block)) return null;
+        return level.getBlockState(pos).getBlock() instanceof ConvertibleBlock old && old.convertsTo(item.getBlock()) ? block : null;
     }
 
     private static void tick(Minecraft client) {
         if (!client.options.keyUse.isDown()) used = false;
         BlockPos looking = client.player != null && client.screen == null && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
-        TransferBusBlock block = looking == null ? null : convertible(client.player, client.level, looking);
+        ConvertibleBlock block = looking == null ? null : convertible(client.player, client.level, looking);
         if (block == null) {
             target = null;
             held = null;
@@ -102,7 +103,7 @@ public final class ConversionHologram {
             held = block;
             preview = null;
             age = 0;
-            to = new ItemStack(block);
+            to = new ItemStack((Block) block);
         }
         from = new ItemStack(client.level.getBlockState(target).getBlock());
         if (age++ % REFRESH_TICKS == 0) Packets.sendToServer(new PreviewConversion(target));
@@ -123,24 +124,24 @@ public final class ConversionHologram {
         Minecraft client = Minecraft.getInstance();
         if (!Settings.UPGRADE_HOLOGRAM.on()) option = 0;
         if (!Settings.UPGRADE_HOLOGRAM.on() || target == null || held == null || from.isEmpty() || client.player == null || client.options.hideGui || client.screen != null) return;
-        if (!(from.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock bus)) return;
+        if (!(from.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof ConvertibleBlock old)) return;
         Font font = client.font;
-        boolean upgrade = bus.tier().ordinal() < held.tier().ordinal();
+        boolean upgrade = old.tier().ordinal() < held.tier().ordinal();
         boolean denied = preview != null && !preview.allowed();
         boolean creative = client.player.getAbilities().instabuild;
-        int owned = client.player.getInventory().countItem(to.getItem());
+        int owned = ConvertibleBlock.available(client.player.getInventory(), to.getItem());
         int needed = option == 0 ? 1 : preview == null ? -1 : preview.line();
         boolean missing = needed > owned;
 
         Component title = Component.translatable(KEY + (upgrade ? "upgrade" : "downgrade")).withStyle(ChatFormatting.BOLD);
-        Component tiers = Component.translatable(KEY + "tiers", bus.tier().level(), held.tier().level());
-        Component single = Component.translatable(KEY + "single");
-        Component line = Component.translatable(KEY + "line");
+        Component tiers = Component.translatable(KEY + "tiers", old.tier().level(), held.tier().level());
+        Component single = Component.translatable(KEY + "single." + held.family());
+        Component line = Component.translatable(KEY + "line." + held.family());
         String lineCount = preview == null ? "..." : Integer.toString(preview.line());
         Component inventory = Component.translatable(KEY + "inventory");
         String count = owned + " / " + (needed < 0 ? "..." : needed);
         Component nearest = Component.translatable(KEY + "nearest", owned);
-        Component deniedText = Component.translatable(KEY + "denied");
+        Component deniedText = Component.translatable(KEY + "denied." + held.family());
         Component scroll = Component.translatable(KEY + "scroll");
         Component choose = Component.translatable(KEY + "choose");
         Component use = client.options.keyUse.getTranslatedKeyMessage();

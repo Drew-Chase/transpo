@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.network;
 
+import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.BatteryState;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
@@ -70,6 +72,7 @@ public final class ControllerNetworking {
         Packets.toClient(NetworkCreated.class);
         Packets.toClient(NetworkMembers.class);
         Packets.toClient(MemberAdded.class);
+        Packets.toClient(BatteryState.class);
 
         handle(RequestList.class, (packet, viewer) -> {
             viewer.send(true);
@@ -267,6 +270,13 @@ public final class ControllerNetworking {
             if (force || !rates.equals(menu.sentRates)) {
                 menu.sentRates = rates;
                 Packets.send(player, rates);
+            }
+            if (!(menu.target() instanceof NetworkBatteryBlockEntity battery)) return;
+            BatteryIndex.Group group = battery.group();
+            BatteryState state = new BatteryState(group.size(), group.energy(), group.capacity());
+            if (force || !state.equals(menu.sentBattery)) {
+                menu.sentBattery = state;
+                Packets.send(player, state);
             }
         }
 

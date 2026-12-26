@@ -78,6 +78,12 @@ public class TankBlockEntity extends ModBlockEntity {
         changed();
     }
 
+    /** For a tank that takes the place of another one. */
+    public void replaceContent(FluidKey fluid, long amount) {
+        set(fluid, amount);
+        invalidateGroup();
+    }
+
     public FluidKey fluid() {
         return storage.fluid;
     }

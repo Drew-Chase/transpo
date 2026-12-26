@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.menu;
 
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.BatteryState;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
@@ -43,6 +44,7 @@ public class NetworkControllerMenu extends AbstractContainerMenu {
 
     public @Nullable NetworkList sentList;
     public @Nullable NetworkRates sentRates;
+    public @Nullable BatteryState sentBattery;
     public boolean lookingUpPlayer;
     /** What the open tab of the screen shows. Null for the network list. */
     public @Nullable Watch watch;

@@ -167,7 +167,8 @@ public final class NodesPage extends NetworkPage {
 
     private static String kind(NodeEntry node, TransferType type) {
         String portal = type == TransferType.ENTITY ? "portal." : "";
-        return NetworkText.of("node." + portal + node.kind().name().toLowerCase(Locale.ROOT), node.tier()).getString();
+        String several = node.count() > 1 ? ".joined" : "";
+        return NetworkText.of("node." + portal + node.kind().name().toLowerCase(Locale.ROOT) + several, node.tier(), node.count()).getString();
     }
 
     private static int color(NodeEntry node) {
@@ -203,7 +204,7 @@ public final class NodesPage extends NetworkPage {
         stat(context, 0, "stat.world", NetworkText.world(node.dimension()));
         stat(context, 1, "stat.position", node.pos().map(NodesPage::position).orElseGet(() -> NetworkText.of("node.hidden").getString()));
         if (node.kind() == NodeKind.BATTERY) {
-            long capacity = BatteryIndex.capacity(BusTier.byOrdinal(node.tier() - 1));
+            long capacity = node.count() * BatteryIndex.capacity(BusTier.byOrdinal(node.tier() - 1));
             stat(context, 2, "stat.stored", EnergyTransferKind.energy(stored(node)));
             stat(context, 3, "stat.capacity", EnergyTransferKind.energy(capacity));
             Widgets.energyBar(context, left, y + STATS_Y + 4 * STAT_STEP + 2, detailWidth, 12, stored(node), capacity);

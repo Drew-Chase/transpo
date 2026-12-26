@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "empty": "transpo:block/network_battery_empty",
+    "particle": "transpo:block/network_battery_casing"
+  },
+  "elements": [
+    {
+      "name": "empty",
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#empty"
+        }
+      }
+    }
+  ]
+}

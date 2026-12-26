@@ -1,5 +1,9 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
+import org.jetbrains.annotations.Nullable;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.BatteryState;
+import com.github.drewchase.fabric.transpo.client.ui.Canvas;
+import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
 import com.github.drewchase.fabric.transpo.Transpo;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.client.ui.ButtonComponent;
@@ -63,6 +67,7 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
     private FlowLayout emptyState;
     private NetworkListComponent list;
     private NetworkDetailComponent detail;
+    private @Nullable BatteryState battery;
 
     public NetworkControllerScreen(NetworkControllerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 320, 208);
@@ -85,11 +90,35 @@ public class NetworkControllerScreen extends NetworkScreen<NetworkControllerMenu
         }), order -> send(type, order));
         buildInputOutputToggle();
         buildNetworks();
-        if (menu.batteryCapacity() > 0) hideControllerOptions(NetworkText.of("battery.desc", EnergyTransferKind.energy(menu.batteryCapacity())));
+        if (menu.batteryCapacity() > 0) {
+            hideControllerOptions(NetworkText.of("battery.desc", EnergyTransferKind.energy(menu.batteryCapacity())));
+            panel.child(new Gauge());
+        }
         if (menu.handheld()) {
             hideControllerOptions(NetworkText.of("handheld.desc." + type.id()));
             panel.removeChild(linkButton);
             editButton.positioning(Positioning.absolute(EDIT_X, 164)).horizontalSizing(Sizing.fixed(EDIT_WIDTH));
+        }
+    }
+
+    /** What the whole battery holds, however many blocks it has. */
+    public void showBattery(BatteryState state) {
+        battery = state;
+        String key = state.count() > 1 ? "battery.stored.joined" : "battery.stored";
+        modeLineLabel.text(NetworkText.of(key, EnergyTransferKind.energy(state.stored()), EnergyTransferKind.energy(state.capacity()), state.count()));
+    }
+
+    /** The charge of the battery, where a controller has its direction. */
+    private final class Gauge extends BaseComponent {
+        private Gauge() {
+            positioning(Positioning.absolute(TOGGLE_SLOT_X, TOGGLE_SLOT_Y + 1));
+            sizing(Sizing.fixed(TOGGLE_SLOT_WIDTH), Sizing.fixed(TOGGLE_SLOT_HEIGHT - 2));
+        }
+
+        @Override
+        public void draw(Canvas context, int mouseX, int mouseY) {
+            Widgets.energyBar(context, x, y, TOGGLE_SLOT_WIDTH, TOGGLE_SLOT_HEIGHT - 2, battery == null ? 0 : battery.stored(), battery == null ? 1 : battery.capacity());
+            if (battery != null) context.drawCenteredString(Widgets.font(), Component.literal(NetworkText.percent(battery.stored(), battery.capacity())), x + TOGGLE_SLOT_WIDTH / 2, y + 4, Widgets.LIGHT);
         }
     }
 

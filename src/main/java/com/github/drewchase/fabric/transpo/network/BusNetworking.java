@@ -3,6 +3,8 @@ package com.github.drewchase.fabric.transpo.network;
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.config.Settings;
 import net.minecraft.world.phys.Vec3;
+import com.github.drewchase.fabric.transpo.block.ConvertibleBlock;
+import com.github.drewchase.fabric.transpo.block.ConvertibleStorage;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusFilter;
@@ -19,6 +21,7 @@ import com.github.drewchase.fabric.transpo.platform.Events;
 import com.github.drewchase.fabric.transpo.transfer.Access;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -107,25 +110,34 @@ public final class BusNetworking {
         if (removed != null) Vanilla.give(viewer.player, removed.mesh());
     }
 
-    private static @Nullable TransferBusBlock held(ServerPlayer player, BlockPos pos) {
+    private static @Nullable ConvertibleBlock held(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         if (player.isSpectator() || !player.mayBuild() || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > REACH_SQUARED || !level.isLoaded(pos)) return null;
-        if (!(player.getMainHandItem().getItem() instanceof BlockItem item) || !(item.getBlock() instanceof TransferBusBlock block)) return null;
-        if (!(level.getBlockState(pos).getBlock() instanceof TransferBusBlock bus) || bus.kind() != block.kind() || bus.tier() == block.tier()) return null;
-        return block;
+        if (!(player.getMainHandItem().getItem() instanceof BlockItem item) || !(item.getBlock() instanceof ConvertibleBlock block)) return null;
+        return level.getBlockState(pos).getBlock() instanceof ConvertibleBlock old && old.convertsTo(item.getBlock()) ? block : null;
     }
 
     private static void preview(ServerPlayer player, BlockPos pos) {
-        TransferBusBlock block = held(player, pos);
+        ConvertibleBlock block = held(player, pos);
         if (block == null) return;
+        ServerLevel level = player.serverLevel();
         BusSystem system = BusSystem.get(player.server);
-        boolean allowed = system.canUse(player.serverLevel(), pos, player);
-        Packets.send(player, new ConversionPreview(pos, block.tier().ordinal(), allowed ? system.convertible(player.serverLevel(), pos, block.tier()) : 0, allowed));
+        boolean allowed;
+        int line = 0;
+        if (level.getBlockState(pos).getBlock() instanceof ConvertibleStorage storage) {
+            allowed = storage.canConvert(level, pos, player);
+            if (allowed) line = storage.joined(level, pos).size();
+        } else {
+            allowed = system.canUse(level, pos, player);
+            if (allowed) line = system.convertible(level, pos, block.tier());
+        }
+        Packets.send(player, new ConversionPreview(pos, block.tier().ordinal(), line, allowed));
     }
 
     private static void convert(ServerPlayer player, BlockPos pos, boolean wholeLine) {
-        TransferBusBlock block = held(player, pos);
-        if (block == null) return;
+        ConvertibleBlock held = held(player, pos);
+        if (held instanceof ConvertibleStorage storage) convertStorage(player, pos, storage, wholeLine);
+        if (!(held instanceof TransferBusBlock block)) return;
         ServerLevel level = player.serverLevel();
         BusSystem system = BusSystem.get(player.server);
         system.verify(level, pos);
@@ -147,6 +159,35 @@ public final class BusNetworking {
         }
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1, 1);
         Vanilla.tell(player, Component.translatable(total < needed ? "message.transpo.converted.partial" : "message.transpo.converted", total, block.tier().level(), needed - total));
+    }
+
+    /** Tanks and batteries, which all have the same tier if they are joined. */
+    private static void convertStorage(ServerPlayer player, BlockPos pos, ConvertibleStorage target, boolean all) {
+        ServerLevel level = player.serverLevel();
+        ConvertibleStorage old = (ConvertibleStorage) level.getBlockState(pos).getBlock();
+        if (!old.canConvert(level, pos, player)) {
+            BusSystem.deny(player);
+            return;
+        }
+        boolean creative = player.getAbilities().instabuild;
+        Item item = target.block().asItem();
+        int available = creative ? Integer.MAX_VALUE : ConvertibleBlock.available(player.getInventory(), item);
+        String key = "message.transpo.converted." + target.family();
+        if (available == 0) {
+            Vanilla.tell(player, Component.translatable(key + ".filled").withStyle(ChatFormatting.RED));
+            return;
+        }
+        int needed = all ? old.joined(level, pos).size() : 1;
+        int total = old.convert(level, pos, target, all, available, player);
+        if (total < 0) Vanilla.tell(player, Component.translatable("message.transpo.converted.full", target.tier().level()).withStyle(ChatFormatting.RED));
+        if (total <= 0) return;
+        Vanilla.swung(player, InteractionHand.MAIN_HAND);
+        if (!creative) {
+            player.getInventory().clearOrCountMatchingItems(stack -> ConvertibleBlock.isEmpty(stack, item), /*? if >=26.3 {*//*false, *//*?}*/total, player.inventoryMenu.getCraftSlots());
+            refund(player, old.block(), total);
+        }
+        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1, 1);
+        Vanilla.tell(player, Component.translatable(total < needed ? key + ".partial" : key, total, target.tier().level(), needed - total));
     }
 
     private static void refund(ServerPlayer player, Block block, int count) {

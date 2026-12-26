@@ -2,7 +2,9 @@ package com.github.drewchase.fabric.transpo.client;
 
 import com.github.drewchase.fabric.transpo.client.render.PortalWaitEffect;
 import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
+import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
+import com.github.drewchase.fabric.transpo.network.ControllerPackets.BatteryState;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.MemberAdded;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkCreated;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkList;
@@ -34,6 +36,9 @@ public final class ControllerClientNetworking {
         handle(NetworkCreated.class, (screen, packet) -> screen.select(packet.id()));
         handle(NetworkMembers.class, NetworkScreen::showMembers);
         handle(MemberAdded.class, NetworkScreen::showMemberResult);
+        handle(BatteryState.class, (screen, packet) -> {
+            if (screen instanceof NetworkControllerScreen controller) controller.showBattery(packet);
+        });
         handle(NodeList.class, NetworkScreen::showNodes);
         handle(NodeValues.class, NetworkScreen::showNodeValues);
         handle(NodeGraph.class, NetworkScreen::showGraph);

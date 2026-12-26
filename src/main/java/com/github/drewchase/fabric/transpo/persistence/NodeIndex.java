@@ -56,6 +56,22 @@ public class NodeIndex extends ModSavedData {
         setDirty();
     }
 
+    /** The name of joined batteries, which all of them have. */
+    public String name(BatteryIndex.Group group) {
+        for (GlobalPos pos : group.members()) if (!name(pos).isEmpty()) return name(pos);
+        return "";
+    }
+
+    /** Gives joined batteries one name: the one given, or the one that some of them have. */
+    public void unify(BatteryIndex.Group group, String name) {
+        String shared = name.isEmpty() ? name(group) : name;
+        if (!shared.isEmpty()) rename(group, shared);
+    }
+
+    public void rename(BatteryIndex.Group group, String name) {
+        group.members().forEach(pos -> rename(pos, name));
+    }
+
     public int id(Port port) {
         int id = ids.getInt(port);
         if (id != 0) return id;

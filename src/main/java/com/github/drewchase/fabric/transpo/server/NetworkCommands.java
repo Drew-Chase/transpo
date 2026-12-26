@@ -191,6 +191,7 @@ final class NetworkCommands {
         talk.say(talk.gray("networks.nodes", nodes.size()));
         for (NodeNetworking.Node node : nodes.subList(0, Math.min(nodes.size(), MAX_NODES))) {
             MutableComponent line = Component.literal("- ").append(talk.text("networks.node." + node.kind().name().toLowerCase(Locale.ROOT)));
+            if (node.count() > 1) line.append(" \u00D7" + node.count());
             if (!node.name().isEmpty()) line.append(" ").append(Component.literal(node.name()).withStyle(ChatFormatting.WHITE));
             talk.say(line.append(" ").append(talk.place(node.port().block())).withStyle(ChatFormatting.GRAY));
         }
@@ -267,7 +268,7 @@ final class NetworkCommands {
 
     private static int askDelete(Talk talk, Network network) {
         MinecraftServer server = talk.source().getServer();
-        int nodes = ControllerIndex.get(server).controllers(network.getId()).size() + BatteryIndex.get(server).members(network.getId()).size();
+        int nodes = NodeNetworking.nodes(server, network).size();
         String command = "/transpo networks delete " + network.getId() + " confirm";
         talk.say(talk.text("networks.delete", network.getName(), nodes).withStyle(ChatFormatting.YELLOW));
         talk.say(CommandTools.run(talk.text("networks.delete.confirm", command).withStyle(ChatFormatting.RED), command, Component.literal(command)));
