@@ -101,7 +101,7 @@ Energy networks show how much their batteries hold next to their rate. The rate 
 | 4 | 1,048,576 B | 1B E |
 
 - **Fluid Tanks** of the same tier join into one large tank when they touch.
-- **Network Batteries** store energy for the energy network you link them to. Those of the same tier that touch join into one large battery: you link it once, and its screen shows how full all of it is. They charge from what is left over and supply it when it runs short. They also charge the batteries of another network, if an Output controller of theirs leads to an Input controller of that one.
+- **Network Batteries** store energy for the energy network you link them to. Those of the same tier that touch join into one large battery: you link it once, and its screen shows how full all of it is. A new battery joins the network of the one you place it against, and sneaking and right-clicking an energy controller links the batteries in your hand. They charge from what is left over and supply it when it runs short. They also charge the batteries of another network, if an Output controller of theirs leads to an Input controller of that one.
 - The **Void Generator** destroys any item for 1 E each. It stops taking items when it is full.
 - The **Debug Block** is for testing in creative mode. It makes or deletes energy, items, and fluid, as much per tick as you set. It has no recipe.
 

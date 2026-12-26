@@ -155,7 +155,8 @@ Current state (update this as features land):
   It is a flood fill over the index, not the world, so it is complete while chunks are unloaded. It holds no energy: that stays in the `Pool`, or evenly in its
   batteries without a network. Whatever changes a tier, a network or a position in `BatteryIndex` must call `regroup`. Only the server knows what joins, because that
   depends on the networks, so `NetworkBatteryBlockEntity.refresh` sets the sides of the block, and `updateShape` only ever removes one. `getStateForPlacement` uses a side to
-  tell `setPlacedBy` which battery the new one was placed against. A new battery takes over a network only if its player may use it.
+  tell `setPlacedBy` which battery the new one was placed against. A new battery takes over a network only if its player may use it:
+  first that of the battery it was placed against, of any tier, then the one its item remembers, then that of one beside it. `NetworkBatteryItem` links a stack in the hand at a controller.
 - The charge of a battery block is that of its layer in the group, in 8 steps. The models of joined batteries lie a pixel behind their frame, so `skipRendering` shows
   the `_seam_` faces where a wall turns inwards, or there would be a gap.
 - `ConvertibleBlock` is what changes its tier in place (buses, tanks, batteries), and `ConvertibleStorage` what holds something. Items that hold something are never used up
