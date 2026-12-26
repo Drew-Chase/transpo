@@ -19,6 +19,7 @@ import com.github.drewchase.fabric.transpo.registry.TranspoRegistries;
 import com.github.drewchase.fabric.transpo.transfer.Network;
 import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
+import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
@@ -63,6 +64,8 @@ final class ClientSteps {
 
     /** Lines along all axes, for the texture on their sides, and each tier beside each other one. */
     private static final BlockPos LINES = new BlockPos(-60, -60, 0);
+    /** Four tiers of joined batteries, from west to east. */
+    private static final BlockPos BATTERIES = new BlockPos(60, -60, -40);
     /** Where the switch between the measures starts in the statistics of the universal controller. */
     private static final int SWITCH = 114;
 
@@ -160,6 +163,7 @@ final class ClientSteps {
         test.server(ClientSteps::charge);
         test.use(BATTERY).shot("battery_linked");
         test.escape();
+        batteries(test);
         test.use(UNIVERSAL).click(340, 206, 90, 35).shot("universal_energy");
         statistics(test);
         test.escape();
@@ -441,6 +445,66 @@ final class ClientSteps {
         PortalSystem.get(level.getServer()).form(level, portal);
         portal.setColor(color);
         PortalSystem.get(level.getServer()).changed(portal);
+    }
+
+    /** Joined batteries of each tier in several shapes, their screen, their node, and the choice of an upgrade. */
+    private static void batteries(TestClient test) {
+        test.server(server -> {
+            ServerLevel level = server.overworld();
+            double[] fills = {0.3, 0.6, 1, 0.45};
+            for (int tier = 0; tier < 4; tier++) {
+                BlockPos corner = BATTERIES.east(5 * tier);
+                Block block = TranspoRegistries.NETWORK_BATTERIES.get(tier);
+                // A wall, an L that is two high, and one alone.
+                for (int i = 0; i < 9; i++) level.setBlockAndUpdate(corner.offset(i % 3, i / 3, 0), block.defaultBlockState());
+                for (int i = 0; i < 2; i++) for (BlockPos pos : new BlockPos[]{corner.south(4), corner.south(4).east(), corner.south(5), corner.south(4).east(2)}) level.setBlockAndUpdate(pos.above(i), block.defaultBlockState());
+                level.setBlockAndUpdate(corner.south(6).east(2), block.defaultBlockState());
+                for (BlockPos pos : new BlockPos[]{corner, corner.south(4), corner.south(6).east(2)}) {
+                    var battery = (NetworkBatteryBlockEntity) level.getBlockEntity(pos);
+                    BatteryIndex.get(server).fill(GlobalPos.of(level.dimension(), pos), (long) (battery.group().capacity() * fills[tier]));
+                    battery.refreshAll();
+                }
+            }
+        });
+        test.commands("tp @a " + (BATTERIES.getX() + 9.5) + " -58 " + (BATTERIES.getZ() + 15.5) + " 180 12");
+        test.pause(40);
+        test.shot("world_batteries");
+        // Something to stand on, to see them from above.
+        test.commands("setblock " + (BATTERIES.getX() + 9) + " -55 " + (BATTERIES.getZ() + 14) + " barrier", "tp @a " + (BATTERIES.getX() + 9.5) + " -54 " + (BATTERIES.getZ() + 14.5) + " 180 32");
+        test.pause(20);
+        test.shot("world_batteries_above");
+        test.commands("tp @a " + (BATTERIES.getX() + 1.5) + " -60 " + (BATTERIES.getZ() - 3.5) + " 0 0");
+        test.pause(20);
+        test.shot("world_batteries_near");
+        test.use(BATTERIES.offset(1, 1, 0)).shot("battery_joined");
+        test.escape();
+        test.server(server -> {
+            Network power = TranspoNetworks.get(server).all().stream().filter(network -> network.getName().equals("Base Power")).findFirst().orElseThrow();
+            ((NetworkLinked) server.overworld().getBlockEntity(BATTERIES)).link(power, server.getPlayerList().getPlayers().get(0));
+        });
+        test.use(BATTERIES.offset(2, 2, 0)).click(320, 208, 100, -6).shot("battery_nodes");
+        test.escape();
+        test.expect("linking one battery links all", server -> BatteryIndex.get(server).group(GlobalPos.of(server.overworld().dimension(), BATTERIES.offset(2, 2, 0))).network() != null);
+        test.server(server -> {
+            var battery = (NetworkLinked) server.overworld().getBlockEntity(BATTERIES);
+            battery.unlink(TransferType.ENERGY);
+        });
+        test.hold("transpo:network_battery_tier_2").sneak(true);
+        test.commands("tp @a " + (BATTERIES.getX() + 0.5) + " -60 " + (BATTERIES.getZ() - 1.5) + " 0 21");
+        test.pause(20);
+        test.shot("world_battery_conversion");
+        test.press(BATTERIES);
+        test.expect("a battery changes its tier in place", server -> server.overworld().getBlockState(BATTERIES).is(TranspoRegistries.NETWORK_BATTERIES.get(1)) && server.overworld().getBlockState(BATTERIES.east()).is(TranspoRegistries.NETWORK_BATTERIES.get(0)));
+        BlockPos tank = new BlockPos(-6, -60, 8);
+        test.hold("transpo:fluid_tank_tier_2").press(tank);
+        test.expect("a tank changes its tier in place", server -> server.overworld().getBlockState(tank).is(TranspoRegistries.TANKS.get(1)) && server.overworld().getBlockState(tank.above()).is(TranspoRegistries.TANKS.get(0)));
+        test.sneak(false).hold("air");
+        test.server(server -> {
+            place(server.overworld(), tank, TranspoRegistries.TANKS.get(0));
+            server.overworld().setBlockAndUpdate(BATTERIES, TranspoRegistries.NETWORK_BATTERIES.get(0).defaultBlockState());
+        });
+        test.commands("tp @a 0.5 -60 0.5 0 10");
+        test.pause(40);
     }
 
     private static void networks(MinecraftServer server) {
