@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import com.github.drewchase.fabric.transpo.bus.FaceMode;
+import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.block.ControllerBlock;
 import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
@@ -216,6 +218,8 @@ public class JoinedBatteryTests extends TestRig {
         Network n = net(TransferType.ENERGY);
         BatteryTests.bat(p, 1, 1_000, n);
         w.setBlockAndUpdate(p.east().below(), Blocks.STONE.defaultBlockState());
+        w.setBlockAndUpdate(p.south(3), Blocks.STONE.defaultBlockState());
+        w.setBlockAndUpdate(p.south(5), TranspoRegistries.VOID_GENERATOR.defaultBlockState());
         at(70, () -> {
             ServerPlayer who = PortalTests.real("builder", w, Vec3.atCenterOf(p.north(2)));
             who.setGameMode(GameType.SURVIVAL);
@@ -224,6 +228,14 @@ public class JoinedBatteryTests extends TestRig {
             eq("clicked: one was used", 1, who.getMainHandItem().getCount());
             sneakClick(who, new ItemStack(battery(1)), p.east().below(), Direction.UP);
             check("clicked: on the ground beside it as well", n.getId().equals(network(p.east())) && group(p).size() == 3, network(p.east()));
+            sneakClick(who, holding(1, 500, null, "Spare"), p.south(3), Direction.UP);
+            BlockPos filled = p.south(3).above();
+            eq("clicked: a filled battery keeps its energy", 500, index().energy(BatteryTests.k(filled)));
+            check("clicked: and its name", NodeIndex.get(server).name(BatteryTests.k(filled)).equals("Spare"), NodeIndex.get(server).name(BatteryTests.k(filled)));
+            sneakClick(who, new ItemStack(TranspoRegistries.ENERGY_CABLES.get(0)), p.south(3), Direction.SOUTH);
+            BlockPos cable = p.south(4);
+            check("clicked: a cable belongs to its player", BusSystem.get(server).access(w, cable) != null && BusSystem.get(server).access(w, cable).owner().equals(who.getUUID()), BusSystem.get(server).access(w, cable));
+            check("clicked: it pulls from a generator by itself", BusSystem.get(server).mode(w, cable, Direction.SOUTH) == FaceMode.PULL, BusSystem.get(server).mode(w, cable, Direction.SOUTH));
         });
         at(95, () -> check("clicked: they look like one", shows(p, Direction.UP, Direction.EAST), w.getBlockState(p)));
     }
