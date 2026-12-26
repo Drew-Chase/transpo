@@ -3,6 +3,26 @@
 Write what changes under a `## Unreleased` heading at the top. `just publish <version>` gives that heading the version, and uses the
 text below it on CurseForge, Modrinth, and GitHub.
 
+## Unreleased
+
+In multiplayer, the server and every player need this version. Your worlds keep everything.
+
+### Added
+
+- **Network Batteries join into one large battery**, like tanks do. Batteries that touch and have the same tier share one frame and one window that fills from the bottom up. Link one of them, and all are linked. A new battery takes over the network of the one you place it against, if you have access to it.
+- The screen of a battery shows how much it stores, as a number, a bar, and a percentage. For joined batteries, that is all of them together.
+- **Tanks and batteries change their tier in place**, like buses. Hold one of another tier, sneak, and look at a placed one. Scroll to choose that block or all joined ones, then right-click. They keep what they hold, their network, and their name, and you get the old ones back. A smaller tier only works if everything still fits.
+
+### Changed
+
+- Joined batteries are a single node in the **Nodes** tab, with one name
+- Batteries in your worlds join by themselves if they have the same network. Those on different networks, or without one, stay separate until you link them to the same one.
+- To place a tank or battery against one of another tier, click a block beside it. Sneaking and clicking it now changes its tier.
+
+### Fixed
+
+- An energy controller took all the power of a generator beside it, even if every battery was full and nothing needed power. That power was stuck in the controller, up to 4M E per side, and lost if you broke it. Controllers and cables now only take what has a place to go. What is still in a controller goes to your machines and batteries first.
+
 ## 0.2.2
 
 In multiplayer, the server and every player need this version. Your worlds keep everything.

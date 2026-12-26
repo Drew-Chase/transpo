@@ -147,8 +147,19 @@ Current state (update this as features land):
   nothing more until that is gone. Instant kinds poll every tick,
   back off to 5 ticks when idle, and skip the same-tier rule. Each output is capped by the slowest cable on its path.
   Rates read as E/t (`TransferKind.unit`). Filter meshes do not attach to cables (`filterable()`).
+- What a generator of another mod pushes into a controller or cable is limited to the room of machines and batteries now (`TransferEngine.roomNow`), or it
+  would disappear in the `Buffer`. Only for a target in an unloaded chunk one push is taken, because nothing else makes the engine load it.
 - Placing a cable sets its sides from what its neighbors support: give-only is pulled, take-only is pushed, and both
   stays off. A machine placed later is set by hand, except pumps (`PumpBlock.connect`).
+- Batteries that touch, with the same tier and network, are one `BatteryIndex.Group`: linked, named and shown as one, and one node (its lowest corner stands for it).
+  It is a flood fill over the index, not the world, so it is complete while chunks are unloaded. It holds no energy: that stays in the `Pool`, or evenly in its
+  batteries without a network. Whatever changes a tier, a network or a position in `BatteryIndex` must call `regroup`. Only the server knows what joins, because that
+  depends on the networks, so `NetworkBatteryBlockEntity.refresh` sets the sides of the block, and `updateShape` only ever removes one. `getStateForPlacement` uses a side to
+  tell `setPlacedBy` which battery the new one was placed against. A new battery takes over a network only if its player may use it.
+- The charge of a battery block is that of its layer in the group, in 8 steps. The models of joined batteries lie a pixel behind their frame, so `skipRendering` shows
+  the `_seam_` faces where a wall turns inwards, or there would be a gap.
+- `ConvertibleBlock` is what changes its tier in place (buses, tanks, batteries), and `ConvertibleStorage` what holds something. Items that hold something are never used up
+  for it. `BatteryIndex.convert` keeps the entry of a battery while its block is replaced.
 - Network batteries (`NetworkBatteryBlock`, four tiers) add storage to an energy network and expose no `EnergyStorage`.
   `BatteryIndex` is the only source of truth for their energy and links: one `Pool` per network, and a battery that leaves
   takes its share by capacity. The energy in the block entity NBT is only for the dropped item and is never loaded back.

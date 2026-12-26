@@ -47,7 +47,7 @@ Link controllers to a network, and whatever goes in at one comes out at another,
 
 - **Fluid Tanks** that join into one large tank, up to 1,048,576 buckets per block
 - **Fluid Pumps** that clear areas up to 129 blocks wide
-- **Network Batteries** that hold up to 1 billion E each
+- **Network Batteries** that hold up to 1 billion E each, and join into one large battery
 - A **Void Generator** that turns any item into a little energy
 - A **Wrench** that changes pipe sides and picks up blocks with their contents
 

@@ -51,7 +51,7 @@ Tier 5 moves everything there is in a single tick. Its core is expensive: a tier
 
 - **Transfer order:** Round Robin, Fill First, Nearest First, or Random, set per bus and per controller.
 - **Filter Mesh:** a list of items to allow or block. Right-click to edit it, then sneak and right-click an item or fluid bus to attach it. It filters what that bus pulls and pushes, not what passes through it.
-- **Changing tiers in place:** hold a bus of another tier, sneak, and look at a placed bus. Scroll to choose that bus or the whole line, then right-click.
+- **Changing tiers in place:** hold a bus of another tier, sneak, and look at a placed bus. Scroll to choose that bus or the whole line, then right-click. Tanks and batteries work the same way, and keep what they hold.
 - **Water:** pipes and cables can be waterlogged, and flowing water and lava do not wash them away.
 - **Unloaded chunks:** a line may run through them. Only the source has to be loaded by a player or a chunk loader.
 - **Nothing gets lost:** cargo that cannot be delivered goes back to where it came from, or waits in the bus. Only energy that waits in a cable or controller is lost if you break it. A controller first gives it to the batteries of its network.
@@ -67,7 +67,7 @@ Transpo uses the shared interfaces of your loader for this, so it needs nothing 
 - **Off** disconnects a side. On a private line, its owner has to set the side by hand.
 - **Controllers** need no bus in between. An **Input** controller takes what a pipe brings, and an **Output** controller gives. Between two controllers, only the pipes themselves limit the speed.
 - **Private networks** connect a pipe only where a member right-clicks that side of the controller with the Wrench. Another click turns it off, which also works in public networks.
-- **Batteries** connect to nothing. Their network charges and drains them.
+- **Batteries** connect to nothing but each other. Their network charges and drains them.
 
 ## Networks
 
@@ -101,7 +101,7 @@ Energy networks show how much their batteries hold next to their rate. The rate 
 | 4 | 1,048,576 B | 1B E |
 
 - **Fluid Tanks** of the same tier join into one large tank when they touch.
-- **Network Batteries** store energy for the energy network you link them to. They charge from what is left over and supply it when it runs short. They also charge the batteries of another network, if an Output controller of theirs leads to an Input controller of that one.
+- **Network Batteries** store energy for the energy network you link them to. Those of the same tier that touch join into one large battery: you link it once, and its screen shows how full all of it is. They charge from what is left over and supply it when it runs short. They also charge the batteries of another network, if an Output controller of theirs leads to an Input controller of that one.
 - The **Void Generator** destroys any item for 1 E each. It stops taking items when it is full.
 
 | Tier | Fluid Pump area | Speed | Holds |
