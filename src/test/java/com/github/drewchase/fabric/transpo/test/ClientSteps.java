@@ -21,6 +21,8 @@ import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import com.github.drewchase.fabric.transpo.block.NetworkControllerBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkLinked;
+import com.github.drewchase.fabric.transpo.block.entity.DebugBlockEntity;
+import com.github.drewchase.fabric.transpo.block.entity.DebugChannel.Mode;
 import com.github.drewchase.fabric.transpo.block.entity.PumpBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusGraph;
@@ -53,6 +55,7 @@ final class ClientSteps {
     private static final BlockPos CABLE = new BlockPos(3, -60, -2);
     private static final BlockPos PUMP = new BlockPos(-3, -60, 0);
     private static final BlockPos GENERATOR = new BlockPos(0, -60, -3);
+    private static final BlockPos DEBUG = new BlockPos(20, -60, -20);
     private static final BlockPos PORTAL = new BlockPos(20, -59, 2);
     private static final BlockPos OTHER_PORTAL = new BlockPos(26, -59, 2);
 
@@ -68,6 +71,37 @@ final class ClientSteps {
     private static final BlockPos BATTERIES = new BlockPos(60, -60, -40);
     /** Where the switch between the measures starts in the statistics of the universal controller. */
     private static final int SWITCH = 114;
+
+    /** Its settings arrive on the server as they are clicked and typed. */
+    private static void debugBlock(TestClient test) {
+        int width = 236, height = 182;
+        test.commands("tp @a 20.5 -60 -17.5 180 25");
+        test.pause(40);
+        test.shot("world_debug_block");
+        test.use(DEBUG).shot("debug_block");
+        test.click(width, height, 161, 35);
+        test.type(width, height, 194, 53, "50");
+        test.click(width, height, 161, 87);
+        test.click(width, height, 205, 139);
+        test.expect("the debug block takes clicks and text", server -> debug(server).energy().mode() == Mode.MAKE && debug(server).energy().limit() == 100_050 && debug(server).items().mode() == Mode.MAKE
+                && debug(server).fluid().mode() == Mode.DELETE && debug(server).fluid().resource() == null);
+        test.shot("debug_block_set");
+        test.click(width, height, 60, 105).shot("debug_block_items");
+        test.click(224, 184, 165, 168);
+        test.click(width, height, 60, 157).shot("debug_block_fluids");
+        test.click(224, 184, 165, 168);
+        test.expect("the debug block takes the fluid that was picked", server -> debug(server).fluid().resource() != null);
+        test.shot("debug_block_picked");
+        test.click(width, height, 115, 157);
+        test.expect("and forgets it again", server -> debug(server).fluid().resource() == null && debug(server).fluid().mode() == Mode.DELETE);
+        test.escape();
+        test.commands("tp @a 0.5 -60 0.5 0 10");
+        test.pause(20);
+    }
+
+    private static DebugBlockEntity debug(MinecraftServer server) {
+        return (DebugBlockEntity) server.overworld().getBlockEntity(DEBUG);
+    }
 
     static void script(TestClient test) {
         test.server(ClientSteps::build);
@@ -189,6 +223,7 @@ final class ClientSteps {
         test.escape();
         test.use(GENERATOR).shot("void_generator");
         test.escape();
+        debugBlock(test);
 
         test.commands("tp @a 1 -57 -9 -15 28");
         test.pause(40);
@@ -385,6 +420,7 @@ final class ClientSteps {
         level.setBlockAndUpdate(CABLE.east(), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK.defaultBlockState());
         place(level, CABLE, TranspoRegistries.ENERGY_CABLES.get(0));
         level.setBlockAndUpdate(PUMP, TranspoRegistries.PUMPS.get(2).defaultBlockState());
+        level.setBlockAndUpdate(DEBUG, TranspoRegistries.DEBUG_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(GENERATOR, TranspoRegistries.VOID_GENERATOR.defaultBlockState());
         for (int i = 0; i < 4; i++) {
             BlockPos tank = new BlockPos(-6 + 2 * i, -60, 8);

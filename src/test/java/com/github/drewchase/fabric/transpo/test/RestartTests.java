@@ -30,6 +30,7 @@ public class RestartTests extends TestRig {
         PipeTests.again(Files.readString(Path.of("expect_pipes.txt")));
         ControllerPipeTests.again(Files.readString(Path.of("expect_controllers.txt")));
         UnlimitedTests.again(Files.readString(Path.of("expect_unlimited.txt")));
+        DebugTests.again(Files.readString(Path.of("expect_debug.txt")));
         ConfigTests.again(Files.readString(Path.of("expect_config.txt")));
         for (int x = 0; x < 5; x++) for (int z = 8; z < 15; z++) w.setChunkForced(20 + x, z, true);
         TestPlatform.beforeTick(() -> start = System.nanoTime()); Events.serverTick(s -> { sum += System.nanoTime() - start; n++; });
