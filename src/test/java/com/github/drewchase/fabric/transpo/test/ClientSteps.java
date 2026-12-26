@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.NodeIndex;
 import com.github.drewchase.fabric.transpo.persistence.PortalIndex;
+import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
 import com.github.drewchase.fabric.transpo.persistence.TranspoNetworks;
 import com.github.drewchase.fabric.transpo.portal.PortalShape;
 import com.github.drewchase.fabric.transpo.portal.PortalSystem;
@@ -59,6 +60,11 @@ final class ClientSteps {
 
     private static final BlockPos SIDEWAYS_PUMP = new BlockPos(-40, -59, 9);
     private static final BlockPos OLD_LINE = new BlockPos(-40, -59, -1);
+
+    /** Lines along all axes, for the texture on their sides, and each tier beside each other one. */
+    private static final BlockPos LINES = new BlockPos(-60, -60, 0);
+    /** Where the switch between the measures starts in the statistics of the universal controller. */
+    private static final int SWITCH = 114;
 
     static void script(TestClient test) {
         test.server(ClientSteps::build);
@@ -155,7 +161,13 @@ final class ClientSteps {
         test.use(BATTERY).shot("battery_linked");
         test.escape();
         test.use(UNIVERSAL).click(340, 206, 90, 35).shot("universal_energy");
+        statistics(test);
         test.escape();
+        test.scale(4);
+        test.use(UNIVERSAL).click(340, 206, 90, 35);
+        test.click(340, 206, 260, 155).click(340, 206, 160, -6).shot("energy_input_scale4");
+        test.escape();
+        test.scale(2);
         test.hold("transpo:wireless_universal_controller").useItem().shot("wireless_universal");
         test.escape();
         test.hold("transpo:wireless_item_controller").useItem().shot("wireless_item");
@@ -184,6 +196,19 @@ final class ClientSteps {
         test.pause(20);
         test.shot("world_buses_back");
 
+        test.commands("tp @a -56.5 -57 -6 0 28");
+        test.pause(40);
+        test.shot("world_lines");
+        test.commands("tp @a -56.5 -58.5 9.5 180 25");
+        test.pause(20);
+        test.shot("world_lines_back");
+        test.commands("tp @a -73 -60 -4 0 -2");
+        test.pause(40);
+        test.shot("world_tiers");
+        test.commands("tp @a -81 -60 3 -100 -8");
+        test.pause(20);
+        test.shot("world_tiers_side");
+
         // The three kinds of the fifth tier, as crossings, straight pipes and ends.
         test.commands("tp @a -28.5 -60 -9 0 -6");
         test.pause(40);
@@ -199,6 +224,15 @@ final class ClientSteps {
         test.shot("world_conversion");
         test.sneak(false);
         test.hold("air");
+    }
+
+    /** What an energy network has besides the others: what goes in, what comes out and what stays. */
+    private static void statistics(TestClient test) {
+        int w = 340, h = 206;
+        test.click(w, h, 260, 155).click(w, h, 160, -6).shot("energy_input");
+        test.click(w, h, SWITCH + 57, 11).shot("energy_output");
+        test.click(w, h, SWITCH + 95, 11).shot("energy_stored");
+        test.click(w, h, SWITCH + 57, 11);
     }
 
     private static void portals(TestClient test) {
@@ -374,6 +408,18 @@ final class ClientSteps {
             BusSystem.get(server).setMode(level, start.east(), Direction.WEST, FaceMode.PULL);
             BusSystem.get(server).setMode(level, start.east(5), Direction.EAST, FaceMode.PUSH);
         }
+        Block[][] kinds = {TranspoRegistries.ITEM_TRANSFER_BUSES.toArray(Block[]::new), TranspoRegistries.FLUID_TRANSFER_BUSES.toArray(Block[]::new), TranspoRegistries.ENERGY_CABLES.toArray(Block[]::new)};
+        for (int i = 0; i < 3; i++) {
+            BlockPos corner = LINES.east(3 * i);
+            for (int j = 0; j < 4; j++) {
+                place(level, corner.south(j), kinds[i][3]);
+                if (j > 0) place(level, corner.above(j), kinds[i][3]);
+            }
+            for (int j = 1; j < 3; j++) place(level, corner.south(5).east(j - 1), kinds[i][3]);
+            // One line with all tiers, and back, so that every step up and down in size shows.
+            int[] tiers = {0, 1, 2, 3, 4, 0, 2, 4, 1, 3, 0};
+            for (int j = 0; j < tiers.length; j++) place(level, new BlockPos(-78 + j, -60 + 2 * i, 2), kinds[i][tiers[j]]);
+        }
         level.setBlockAndUpdate(SIDEWAYS_PUMP, TranspoRegistries.PUMPS.get(0).defaultBlockState().setValue(PumpBlock.FACING, Direction.SOUTH));
         for (int i = 0; i < 3; i++) place(level, OLD_LINE.above(i), TranspoRegistries.ITEM_TRANSFER_BUSES.get(0));
         portal(level, PORTAL, DyeColor.CYAN, 42_100);
@@ -423,6 +469,8 @@ final class ClientSteps {
         // It takes its energy along into the network.
         BatteryIndex.get(server).fill(GlobalPos.of(level.dimension(), BATTERY), 8_300_000);
         for (BlockPos pos : new BlockPos[]{BATTERY, UNIVERSAL}) ((NetworkLinked) level.getBlockEntity(pos)).link(power, player);
+        TransferHistory.get(server).recordInput(power.getId(), 1_000_000_000);
+        TransferHistory.get(server).recordOutput(power.getId(), 250_000_000);
     }
 
     private static Network add(MinecraftServer server, TransferType type, String name, Item icon, DyeColor color, boolean isPublic) {
