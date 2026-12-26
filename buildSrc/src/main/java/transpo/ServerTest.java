@@ -159,9 +159,9 @@ public abstract class ServerTest extends DefaultTask {
 		Files.writeString(marker, wanted);
 	}
 
-	/** Every run starts from an empty world and exactly the mods under test. */
+	/** Every run starts from an empty world and exactly the mods under test. An operator that a stopped run left would switch on the spawn protection. */
 	private void reset(Path server) throws IOException {
-		for (String name : List.of("world", "mods", "config", ".cache", "logs", "crash-reports")) GameFiles.delete(server.resolve(name));
+		for (String name : List.of("world", "mods", "config", ".cache", "logs", "crash-reports", "ops.json")) GameFiles.delete(server.resolve(name));
 		Files.createDirectories(server.resolve("mods"));
 		for (var mod : getMods()) Files.copy(mod.toPath(), server.resolve("mods").resolve(mod.getName()), StandardCopyOption.REPLACE_EXISTING);
 		Files.writeString(server.resolve("user_jvm_args.txt"), "-Xmx2G\n");
