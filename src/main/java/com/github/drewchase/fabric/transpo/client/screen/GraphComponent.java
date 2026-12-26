@@ -29,6 +29,7 @@ final class GraphComponent extends BaseComponent {
 
     private @Nullable NodeGraph graph;
     private TransferType type = TransferType.ITEM;
+    private long capacity;
 
     GraphComponent(int x, int y, int width, int height) {
         positioning(Positioning.absolute(x, y));
@@ -38,6 +39,19 @@ final class GraphComponent extends BaseComponent {
     void show(@Nullable NodeGraph graph, TransferType type) {
         this.graph = graph;
         this.type = type;
+    }
+
+    /** What the network can store now, which is the top of the graph of what it stored. */
+    void capacity(long capacity) {
+        this.capacity = capacity;
+    }
+
+    private double top() {
+        // It may have held more before batteries were taken away.
+        if (graph.measure() == Measure.STORED && capacity > 0) return Math.max(capacity, graph.peak());
+        // In whole buckets, which are many droplets each.
+        long unit = type == TransferType.FLUID ? TransferKind.unit(type) : 1;
+        return Math.max(type == TransferType.FLUID ? 0 : 1, scale((double) graph.peak() / unit)) * unit;
     }
 
     static String average(NodeGraph graph, TransferType type) {
@@ -76,9 +90,7 @@ final class GraphComponent extends BaseComponent {
             context.drawString(font, empty, x + (width - font.width(empty)) / 2, y + (bottom - y) / 2 - 4, 0x8A8A94, false);
             return;
         }
-        // In whole buckets, which are many droplets each.
-        long unit = type == TransferType.FLUID ? TransferKind.unit(type) : 1;
-        double top = Math.max(type == TransferType.FLUID ? 0 : 1, scale((double) graph.peak() / unit)) * unit;
+        double top = top();
         int inner = width - 2;
         int tall = bottom - y - 3;
         int color = color(type);

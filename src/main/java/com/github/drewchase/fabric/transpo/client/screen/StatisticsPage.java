@@ -43,6 +43,7 @@ final class StatisticsPage extends NetworkPage {
             graph.show(null, network == null ? screen.defaultType() : network.type());
         }
         this.network = network;
+        graph.capacity(battery == null ? 0 : battery.capacity());
         int measures = network == null || network.type() != TransferType.ENERGY ? 0 : battery == null ? 2 : 3;
         if (measures != offered) source.options(switchX(measures), MEASURES.subList(0, measures).stream().map(measure -> NetworkText.of("graph." + measure.name().toLowerCase(Locale.ROOT))).toList());
         offered = measures;
