@@ -10,6 +10,7 @@ import com.github.drewchase.fabric.transpo.storage.Moves;
 import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
+import com.google.common.collect.Iterables;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
@@ -76,6 +77,8 @@ public final class TransferEngine<R> {
     private final Map<ResourceKey<Level>, Long2ObjectMap<List<Source>>> asleep = new HashMap<>();
     private final PriorityQueue<Arrival<R>> arrivals = new PriorityQueue<>(Comparator.comparingLong(arrival -> arrival.cargo.due));
     private final Map<ResourceKey<Level>, Long2ObjectMap<Target<R>>> targets = new HashMap<>();
+    /** What waits in the buses because it found no room, by the side it came in through. */
+    private final Map<Face, List<Cargo<R>>> returned = new HashMap<>();
     private final Set<Carrier> carriers = new ReferenceOpenHashSet<>();
     private final Map<Face, Endpoint<R>> endpoints = new HashMap<>();
     private long now;
@@ -271,7 +274,7 @@ public final class TransferEngine<R> {
         arrivals.removeIf(arrival -> arrival.bus == bus);
         carriers.remove(bus);
         for (Cargo<R> cargo : held) {
-            if (cargo.queued) release(cargo);
+            if (cargo.queued) release(bus, cargo);
             cargo.queued = false;
         }
     }
@@ -479,11 +482,11 @@ public final class TransferEngine<R> {
         // First what a pipe brought to this side, then what the bus takes out of the block there itself.
         if (bus != null && bus.isFilled(side)) {
             Buffer<R> buffer = bus.buffer(kind, side);
-            dispatch = dispatch(source, level, new Endpoint<>(() -> buffer), route, limit, chargeable ? reached : null);
+            dispatch = dispatch(source, level, behindReturned(bus, source.face, new Endpoint<>(() -> buffer)), route, limit, chargeable ? reached : null);
         }
         if ((bus == null || !bus.isReceiving(side)) && (dispatch == null || dispatch.moved == 0 || kind.instant() && dispatch.moved < limit)) {
             Dispatch before = dispatch;
-            dispatch = dispatch(source, level, endpoint(level, source.face), route, before == null ? limit : limit - before.moved, chargeable ? reached : null);
+            dispatch = dispatch(source, level, behindReturned(bus, source.face, endpoint(level, source.face)), route, before == null ? limit : limit - before.moved, chargeable ? reached : null);
             if (before != null) dispatch.again = Math.min(dispatch.again, before.again);
             if (before != null && before.moved > 0 && dispatch.moved == 0) dispatch = before;
         }
@@ -497,6 +500,12 @@ public final class TransferEngine<R> {
             int delay = Math.min((kind.hold(source.tier) == 0 ? Settings.CABLE_IDLE_DELAY : Settings.IDLE_DELAY).asInt(), Math.max(kind.interval(source.tier), 1 << source.idle));
             schedule(source, dispatch == null ? delay : (int) Math.min(delay, dispatch.again - now));
         }
+    }
+
+    /** A source with what came back to its side in front. Otherwise new goods would take every place that becomes free, and it would pile up in the bus. */
+    private Endpoint<R> behindReturned(@Nullable Carrier bus, Face face, Endpoint<R> endpoint) {
+        List<Cargo<R>> waiting = bus == null || returned.isEmpty() ? null : returned.get(face);
+        return waiting == null ? endpoint : new Endpoint<>(() -> new Returned(bus, face, waiting, endpoint.source().get()));
     }
 
     /** Sends out what the endpoint has, to the targets and then to batteries. */
@@ -1133,7 +1142,10 @@ public final class TransferEngine<R> {
         cargo.due = now + delay;
         cargo.queued = true;
         arrivals.add(new Arrival<>(level, bus, cargo));
-        if (cargo.target == null) return;
+        if (cargo.target == null) {
+            returned.computeIfAbsent(cargo.source(bus), key -> new ArrayList<>(1)).add(cargo);
+            return;
+        }
         target(cargo.target).reserve(cargo, cargo.source(bus), now);
         if (carriers.add(bus)) {
             keepLoaded(level, bus.pos());
@@ -1141,15 +1153,24 @@ public final class TransferEngine<R> {
         }
     }
 
-    private void release(Cargo<R> cargo) {
-        if (cargo.target != null) target(cargo.target).release(cargo);
+    private void release(Carrier bus, Cargo<R> cargo) {
+        if (cargo.target != null) {
+            target(cargo.target).release(cargo);
+            return;
+        }
+        returned.computeIfPresent(cargo.source(bus), (face, waiting) -> {
+            waiting.remove(cargo);
+            return waiting.isEmpty() ? null : waiting;
+        });
     }
 
     private void arrive(Arrival<R> arrival) {
         Cargo<R> cargo = arrival.cargo;
         Carrier bus = arrival.bus;
+        // It was sent out again before this try.
+        if (!cargo.queued) return;
         BlockPos pos = bus.pos();
-        release(cargo);
+        release(bus, cargo);
         if (arrival.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
             enqueue(arrival.level, bus, cargo, LOADING_DELAY);
             return;
@@ -1266,6 +1287,78 @@ public final class TransferEngine<R> {
     }
 
     private record Arrival<R>(ServerLevel level, Carrier bus, Cargo<R> cargo) {
+    }
+
+    /**
+     * What came back to a side, and then what its source has. It takes no part in transactions, so nothing leaves the bus while the engine only
+     * tries something out.
+     */
+    private final class Returned implements Storage.Immediate<R> {
+        private final Carrier bus;
+        private final Face face;
+        private final List<Cargo<R>> waiting;
+        private final @Nullable Storage<R> source;
+
+        private Returned(Carrier bus, Face face, List<Cargo<R>> waiting, @Nullable Storage<R> source) {
+            this.bus = bus;
+            this.face = face;
+            this.waiting = waiting;
+            this.source = source;
+        }
+
+        @Override
+        public Iterable<? extends View<R>> views() {
+            Iterable<View<R>> first = Iterables.transform(waiting, Waiting::new);
+            return source == null || !source.supportsExtraction() ? first : Iterables.concat(first, source.views());
+        }
+
+        @Override
+        public long insert(R resource, long maxAmount, Transaction transaction) {
+            return source == null ? 0 : source.insert(resource, maxAmount, transaction);
+        }
+
+        @Override
+        public long extract(R resource, long maxAmount, Transaction transaction) {
+            long amount = 0;
+            for (Cargo<R> cargo : waiting) if (cargo.resource.equals(resource)) amount += cargo.amount;
+            return amount >= maxAmount || source == null ? Math.min(amount, maxAmount) : amount + source.extract(resource, maxAmount - amount, transaction);
+        }
+
+        @Override
+        public long insertNow(R resource, long maxAmount) {
+            return source == null ? 0 : Moves.insert(source, resource, maxAmount);
+        }
+
+        @Override
+        public long extractNow(R resource, long maxAmount) {
+            long taken = 0;
+            for (Iterator<Cargo<R>> iterator = waiting.iterator(); iterator.hasNext() && taken < maxAmount; ) {
+                Cargo<R> cargo = iterator.next();
+                if (!cargo.resource.equals(resource)) continue;
+                long amount = Math.min(cargo.amount, maxAmount - taken);
+                taken += amount;
+                cargo.amount -= amount;
+                if (cargo.amount > 0) break;
+                iterator.remove();
+                cargo.queued = false;
+                bus.held(kind).remove(cargo);
+            }
+            if (waiting.isEmpty()) returned.remove(face, waiting);
+            if (taken > 0) bus.changed();
+            return taken < maxAmount && source != null ? taken + Moves.extract(source, resource, maxAmount - taken) : taken;
+        }
+    }
+
+    private record Waiting<R>(Cargo<R> cargo) implements Storage.View<R> {
+        @Override
+        public R getResource() {
+            return cargo.resource;
+        }
+
+        @Override
+        public long extract(R resource, long maxAmount, Transaction transaction) {
+            return cargo.resource.equals(resource) ? Math.min(cargo.amount, maxAmount) : 0;
+        }
     }
 
     private final class Dispatch {

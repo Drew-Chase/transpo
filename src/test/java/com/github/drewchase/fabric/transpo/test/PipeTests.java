@@ -5,6 +5,7 @@ import com.github.drewchase.fabric.transpo.block.entity.TankBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.TransferBusBlockEntity;
 import com.github.drewchase.fabric.transpo.bus.BusSystem;
 import com.github.drewchase.fabric.transpo.bus.BusTier;
+import com.github.drewchase.fabric.transpo.bus.Cargo;
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
 import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
@@ -19,6 +20,7 @@ import com.github.drewchase.fabric.transpo.storage.ItemKey;
 import com.github.drewchase.fabric.transpo.storage.Moves;
 import com.github.drewchase.fabric.transpo.storage.SimpleEnergyStorage;
 import com.github.drewchase.fabric.transpo.storage.SimpleFluidStorage;
+import com.github.drewchase.fabric.transpo.storage.SnapshotParticipant;
 import com.github.drewchase.fabric.transpo.storage.Storage;
 import com.github.drewchase.fabric.transpo.storage.Transaction;
 import com.github.drewchase.fabric.transpo.transfer.Access;
@@ -28,6 +30,7 @@ import com.github.drewchase.fabric.transpo.transfer.TransferType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,11 +42,15 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * Pipes and cables of other mods next to ours. An enchanting table stands in for the pipe: a block with a block entity that shows no
@@ -55,6 +62,8 @@ final class PipeTests extends TestRig {
     /** Every line lies along the x-axis, with the pipe in the west. */
     private static final Direction PIPE = Direction.WEST;
     private static BlockPos kept;
+    /** A bus that holds what its furnace did not take back. */
+    private static BlockPos returned;
 
     private PipeTests() {
     }
@@ -112,6 +121,11 @@ final class PipeTests extends TestRig {
         turnsForSingleItems(true);
         turnsAfterLoading();
         alwaysTooLate();
+        cameBack();
+        cameBackToFurnaces();
+        cameBackToPipe();
+        cameBackInPart();
+        for (Meanwhile meanwhile : Meanwhile.values()) keepsWhatCameBack(meanwhile);
         asksOnTwoSides();
         turnsForFluids();
         wholeBuckets();
@@ -897,6 +911,11 @@ final class PipeTests extends TestRig {
         BlockStorages.FLUIDS.register(Blocks.BARREL, (level, pos, side) -> side == Direction.EAST && CLOSED.contains(pos) ? NOTHING : PLACES.get(pos));
     }
 
+    private static void place(BlockPos pos, Storage<FluidKey> storage) {
+        PLACES.put(pos, storage);
+        w.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
+    }
+
     private static SimpleFluidStorage place(BlockPos pos, long amount, long capacity) {
         return place(pos, amount, new SimpleFluidStorage() {
             @Override
@@ -909,8 +928,7 @@ final class PipeTests extends TestRig {
     private static SimpleFluidStorage place(BlockPos pos, long amount, SimpleFluidStorage storage) {
         storage.amount = amount;
         if (amount > 0) storage.fluid = FluidKey.of(Fluids.WATER);
-        PLACES.put(pos, storage);
-        w.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
+        place(pos, storage);
         return storage;
     }
 
@@ -1181,6 +1199,263 @@ final class PipeTests extends TestRig {
             long sent = 27 * 64 - count(source, Items.COAL) - carried(source.below(), ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.COAL)));
             // The first one always arrives, because the slot is still empty then.
             check("pipe: a slow line finds room again and again next to a fast one", sent > 1, sent);
+        });
+    }
+
+    /** A machine of another mod with two slots. Nothing goes into its output, so what it gave cannot come back. */
+    private static final class Machine<R> extends SnapshotParticipant<List<Map.Entry<R, Long>>> implements Storage<R> {
+        private final long capacity;
+        private final boolean output;
+        /** What each slot holds, or null. */
+        private List<Map.Entry<R, Long>> slots = new ArrayList<>(2);
+
+        private Machine(long capacity, boolean output) {
+            this.capacity = capacity;
+            this.output = output;
+            clear();
+        }
+
+        /** Returns how much was in it. */
+        private long clear() {
+            long amount = amount();
+            slots.clear();
+            slots.add(null);
+            slots.add(null);
+            return amount;
+        }
+
+        /** Fills the output again. Returns how much was taken out of it. */
+        private long refill(List<R> goods) {
+            long left = amount();
+            for (int i = 0; i < 2; i++) slots.set(i, Map.entry(goods.get(i), capacity));
+            return 2 * capacity - left;
+        }
+
+        private long amount(R resource) {
+            return slots.stream().filter(slot -> slot != null && slot.getKey().equals(resource)).mapToLong(Map.Entry::getValue).sum();
+        }
+
+        private long amount() {
+            return slots.stream().mapToLong(slot -> slot == null ? 0 : slot.getValue()).sum();
+        }
+
+        @Override
+        public long insert(R resource, long maxAmount, Transaction transaction) {
+            return output ? 0 : change(resource, maxAmount, true, transaction);
+        }
+
+        @Override
+        public long extract(R resource, long maxAmount, Transaction transaction) {
+            return change(resource, maxAmount, false, transaction);
+        }
+
+        private long change(R resource, long most, boolean in, Transaction transaction) {
+            long changed = 0;
+            for (int i = 0; i < 2; i++) {
+                Map.Entry<R, Long> slot = slots.get(i);
+                if (slot != null && !slot.getKey().equals(resource)) continue;
+                long has = slot == null ? 0 : slot.getValue(), amount = Math.min(most - changed, in ? capacity - has : has);
+                if (amount <= 0) continue;
+                updateSnapshots(transaction);
+                changed += amount;
+                has += in ? amount : -amount;
+                slots.set(i, has == 0 ? null : Map.entry(resource, has));
+            }
+            return changed;
+        }
+
+        @Override
+        public Iterable<Storage.View<R>> views() {
+            List<Storage.View<R>> views = new ArrayList<>();
+            for (Map.Entry<R, Long> slot : slots) {
+                if (slot == null) continue;
+                views.add(new Storage.View<>() {
+                    @Override
+                    public R getResource() {
+                        return slot.getKey();
+                    }
+
+                    @Override
+                    public long extract(R resource, long maxAmount, Transaction transaction) {
+                        return Machine.this.extract(resource, maxAmount, transaction);
+                    }
+                });
+            }
+            return views;
+        }
+
+        @Override
+        protected List<Map.Entry<R, Long>> createSnapshot() {
+            return new ArrayList<>(slots);
+        }
+
+        @Override
+        protected void readSnapshot(List<Map.Entry<R, Long>> snapshot) {
+            slots = snapshot;
+        }
+    }
+
+    /**
+     * A target that is emptied at once gets more than it has room for in the end. If the source does not take that back, it waits in the bus. It
+     * must go first when there is room again, or new goods take every place and it piles up.
+     */
+    private static void cameBack() {
+        cameBack("items", ItemTransferKind.INSTANCE, TranspoRegistries.ITEM_TRANSFER_BUSES, 64, List.of(ItemKey.of(new ItemStack(Items.COAL)), ItemKey.of(new ItemStack(Items.IRON_INGOT))), StorageTests::machine);
+        cameBack("fluid", FluidTransferKind.INSTANCE, TranspoRegistries.FLUID_TRANSFER_BUSES, 64 * BUCKET, List.of(FluidKey.of(Fluids.WATER), FluidKey.of(Fluids.LAVA)), PipeTests::place);
+    }
+
+    private static <R> void cameBack(String name, TransferKind<R> kind, List<? extends Block> buses, long capacity, List<R> goods, BiConsumer<BlockPos, Storage<R>> place) {
+        BlockPos first = longLine(buses.get(4), 5), target = first.east(5), source = upwards(buses.get(3), target, 5);
+        Machine<R> machine = new Machine<>(capacity, false);
+        place.accept(target, machine);
+        List<Machine<R>> outputs = List.of(new Machine<>(capacity, true), new Machine<>(capacity, true));
+        place.accept(first.west(), outputs.get(0));
+        place.accept(source, outputs.get(1));
+        mode(w, first, PIPE, FaceMode.PULL);
+        mode(w, source.below(), Direction.UP, FaceMode.PULL);
+        long[] sent = new long[1], used = new long[1];
+        for (Machine<R> output : outputs) output.refill(goods);
+        every(5, 900, () -> {
+            for (Machine<R> output : outputs) sent[0] += output.refill(goods);
+        });
+        step(10, () -> used[0] += machine.clear());
+        at(900, () -> {
+            long waiting = waiting(kind, first) + waiting(kind, source.below());
+            check("pipe: what came back does not pile up (" + name + ")", waiting <= 4 * capacity, waiting / (double) capacity + " slots wait");
+            check("pipe: and the machine still gets enough (" + name + ")", used[0] > 100 * capacity, used[0] / capacity + " slots");
+            long gone = outputs.stream().mapToLong(output -> 2 * capacity - output.amount()).sum();
+            eq("pipe: and nothing is lost (" + name + ")", sent[0] + gone, used[0] + machine.amount() + held(kind, first) + held(kind, source.below()));
+        });
+    }
+
+    /** What found no room and waits in a bus. */
+    private static <R> long waiting(TransferKind<R> kind, BlockPos bus) {
+        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.carrier().held(kind).stream().filter(cargo -> !cargo.moving()).mapToLong(Cargo::amount).sum() : 0;
+    }
+
+    private static <R> long held(TransferKind<R> kind, BlockPos bus) {
+        return w.getBlockEntity(bus) instanceof TransferBusBlockEntity entity ? entity.carrier().held(kind).stream().mapToLong(Cargo::amount).sum() : 0;
+    }
+
+    /** The same with nothing but blocks of the game: two furnaces that give what they made into one slot of a chest. */
+    private static void cameBackToFurnaces() {
+        BlockPos first = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), 4), target = first.east(4), above = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(1), target, 11);
+        chest(target, Items.STICK, 26 * 64);
+        BlockPos[] furnaces = {first.above(), above};
+        for (BlockPos furnace : furnaces) {
+            w.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            mode(w, furnace.below(), Direction.UP, FaceMode.PULL);
+        }
+        every(1, 900, () -> {
+            for (BlockPos furnace : furnaces) refill(furnace, 2, Items.IRON_INGOT);
+        });
+        long[] used = new long[1];
+        step(20, () -> used[0] += ((Container) w.getBlockEntity(target)).removeItem(26, 64).getCount());
+        at(900, () -> {
+            long waiting = 0;
+            for (BlockPos furnace : furnaces) waiting += waiting(ItemTransferKind.INSTANCE, furnace.below());
+            check("pipe: what comes back does not pile up below furnaces", waiting <= 64, waiting + " items wait");
+            check("pipe: and still arrives", used[0] > 2000, used[0] + " of 2816");
+        });
+    }
+
+    /** What a pipe of another mod brought cannot go back into it either. */
+    private static void cameBackToPipe() {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(3), 5), target = bus.east(5), above = upwards(TranspoRegistries.ITEM_TRANSFER_BUSES.get(4), target, 4);
+        chest(target, Items.STICK, 26 * 64);
+        w.setBlockAndUpdate(above, Blocks.FURNACE.defaultBlockState());
+        refill(above, 2, Items.IRON_INGOT);
+        mode(w, above.below(), Direction.UP, FaceMode.PULL);
+        long[] brought = new long[1], used = new long[2];
+        every(5, 900, () -> {
+            brought[0] += TestPlatform.insertItem(w, bus, PIPE, Items.IRON_INGOT, 64, true);
+            used[1] += refill(above, 2, Items.IRON_INGOT);
+        });
+        step(20, () -> used[0] += ((Container) w.getBlockEntity(target)).removeItem(26, 64).getCount());
+        at(900, () -> {
+            long waiting = waiting(ItemTransferKind.INSTANCE, bus) + waiting(ItemTransferKind.INSTANCE, above.below()), left = waiting(bus, ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.IRON_INGOT)));
+            check("pipe: what a pipe brought and came back does not pile up", waiting <= 64, waiting + " items wait, " + left + " in the buffer");
+            check("pipe: and still arrives beside a furnace", used[0] > 2000 && brought[0] > 100, used[0] + " of 2816, " + brought[0] + " from the pipe");
+            long gone = 64 - ((Container) w.getBlockEntity(above)).getItem(2).getCount();
+            eq("pipe: and nothing of both is lost", brought[0] + used[1] + gone, used[0] + count(target, Items.IRON_INGOT) + left + held(ItemTransferKind.INSTANCE, bus) + held(ItemTransferKind.INSTANCE, above.below()));
+        });
+    }
+
+    /** Half a bucket came back, and by then the target only takes whole ones. It has to go together with new goods, or it would hold them up forever. */
+    private static void cameBackInPart() {
+        BlockPos bus = longLine(TranspoRegistries.FLUID_TRANSFER_BUSES.get(1), 5);
+        boolean[] whole = new boolean[1];
+        SimpleFluidStorage source = place(bus.west(), 100 * BUCKET, 0), tank = place(bus.east(5), 0, new SimpleFluidStorage() {
+            @Override
+            public long insert(FluidKey resource, long maxAmount, Transaction transaction) {
+                return super.insert(resource, whole[0] ? maxAmount / BUCKET * BUCKET : maxAmount, transaction);
+            }
+
+            @Override
+            public long getCapacity() {
+                return whole[0] ? 64 * BUCKET : 2 * BUCKET;
+            }
+        });
+        mode(w, bus, PIPE, FaceMode.PULL);
+        // Before the first of it arrives.
+        at(40, () -> Moves.insert(tank, FluidKey.of(Fluids.WATER), BUCKET / 2));
+        at(200, () -> {
+            eq("pipe: half a bucket came back", BUCKET / 2, waiting(FluidTransferKind.INSTANCE, bus));
+            tank.amount = 0;
+            whole[0] = true;
+        });
+        at(700, () -> {
+            eq("pipe: a target for whole buckets still gets filled", 64 * BUCKET, tank.amount);
+            eq("pipe: and none of it is lost", 98 * BUCKET, source.amount + tank.amount + held(FluidTransferKind.INSTANCE, bus) - BUCKET / 2);
+        });
+    }
+
+    /** What happens to a bus while goods that came back wait in it, or are sent out again. */
+    private enum Meanwhile {
+        CUT, BROKEN, LOADED, CONVERTED
+    }
+
+    /** Coal finds its slot filled when it arrives. Iron still has room, and must not wait for the coal. */
+    private static void keepsWhatCameBack(Meanwhile meanwhile) {
+        BlockPos bus = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(1), 5), target = bus.east(5);
+        ItemKey coal = ItemKey.of(new ItemStack(Items.COAL));
+        chest(target, Items.STICK, 25 * 64);
+        Container chest = (Container) w.getBlockEntity(target);
+        chest.setItem(25, new ItemStack(Items.IRON_INGOT));
+        Machine<ItemKey> source = new Machine<>(64, true);
+        source.refill(List.of(coal, ItemKey.of(new ItemStack(Items.IRON_INGOT))));
+        StorageTests.machine(bus.west(), source);
+        mode(w, bus, PIPE, FaceMode.PULL);
+        String name = "pipe: what came back, bus " + meanwhile.name().toLowerCase(java.util.Locale.ROOT) + ": ";
+        // Before the first of it arrives.
+        at(40, () -> chest.setItem(26, new ItemStack(Items.STICK, 64)));
+        at(400, () -> {
+            check(name + "waits in the bus", waiting(ItemTransferKind.INSTANCE, bus) > 0, waiting(ItemTransferKind.INSTANCE, bus));
+            check(name + "does not hold up other goods", chest.getItem(25).getCount() == 64, chest.getItem(25));
+            if (meanwhile == Meanwhile.CUT) w.removeBlock(bus.east(2), false);
+        });
+        at(410, () -> chest.setItem(26, ItemStack.EMPTY));
+        // By now, some of it is on its way again.
+        at(435, () -> {
+            long there = source.amount(coal) + held(ItemTransferKind.INSTANCE, bus) + count(target, Items.COAL);
+            eq(name + "is still all there", 64, there);
+            if (meanwhile == Meanwhile.CUT) {
+                eq(name + "nothing passes the gap", 0, count(target, Items.COAL));
+                w.setBlockAndUpdate(bus.east(2), TranspoRegistries.ITEM_TRANSFER_BUSES.get(1).defaultBlockState());
+            } else if (meanwhile == Meanwhile.BROKEN) {
+                w.setBlockAndUpdate(bus, Blocks.AIR.defaultBlockState());
+                long dropped = w.getEntitiesOfClass(ItemEntity.class, new AABB(bus).inflate(4)).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.COAL)).mapToLong(ItemStack::getCount).sum();
+                eq(name + "falls to the ground", 64, source.amount(coal) + dropped + count(target, Items.COAL));
+            } else if (meanwhile == Meanwhile.LOADED) {
+                TransferBusBlockEntity entity = TransferBusBlockEntity.at(w, bus);
+                entity.load(Game.save(entity));
+            } else {
+                BusSystem.get(server).convert(w, bus, (TransferBusBlock) TranspoRegistries.ITEM_TRANSFER_BUSES.get(2), true, 64, player);
+            }
+        });
+        if (meanwhile != Meanwhile.BROKEN) at(895, () -> {
+            eq(name + "arrives once there is room", 64, count(target, Items.COAL));
+            eq(name + "and nothing stays behind", 0, held(ItemTransferKind.INSTANCE, bus));
         });
     }
 
@@ -1740,18 +2015,34 @@ final class PipeTests extends TestRig {
             // Without a way to go, it waits.
             w.removeBlock(bus.east(), false);
         });
+        BlockPos below = longLine(TranspoRegistries.ITEM_TRANSFER_BUSES.get(1), 5), furnace = below.above(), target = below.east(5);
+        returned = below;
+        chest(target, Items.STICK, 26 * 64);
+        w.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+        ((Container) w.getBlockEntity(furnace)).setItem(2, new ItemStack(Items.IRON_INGOT, 64));
+        mode(w, below, Direction.UP, FaceMode.PULL);
+        at(40, () -> ((Container) w.getBlockEntity(target)).setItem(26, new ItemStack(Items.STICK, 64)));
+        at(400, () -> check("pipe: what a furnace does not take back waits in the bus", waiting(ItemTransferKind.INSTANCE, below) > 0, waiting(ItemTransferKind.INSTANCE, below)));
         at(60, () -> eq("pipe: waits in the bus", 7, waiting(bus, ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.EMERALD)))));
     }
 
     static String snapshot() {
-        return Long.toString(kept.asLong());
+        return kept.asLong() + " " + returned.asLong() + " " + waiting(ItemTransferKind.INSTANCE, returned);
     }
 
     static void again(String saved) {
-        BlockPos bus = BlockPos.of(Long.parseLong(saved));
+        String[] parts = saved.split(" ");
+        BlockPos bus = BlockPos.of(Long.parseLong(parts[0])), below = BlockPos.of(Long.parseLong(parts[1]));
         eq("restart keeps what a pipe brought", 7, waiting(bus, ItemTransferKind.INSTANCE, ItemKey.of(new ItemStack(Items.EMERALD))));
         check("restart keeps the side", mode(bus) == FaceMode.PULL && ((TransferBusBlockEntity) w.getBlockEntity(bus)).carrier().isReceiving(PIPE), mode(bus));
         line(w, bus.east(), TranspoRegistries.ITEM_TRANSFER_BUSES.get(3));
         once(() -> count(end(bus), Items.EMERALD) == 7, 400, () -> eq("restart: it goes on its way", 7, count(end(bus), Items.EMERALD)));
+        eq("restart keeps what came back", Long.parseLong(parts[2]), waiting(ItemTransferKind.INSTANCE, below));
+        BlockPos target = below.east(5);
+        ((Container) w.getBlockEntity(target)).setItem(26, ItemStack.EMPTY);
+        once(() -> count(target, Items.IRON_INGOT) == 64, 400, () -> {
+            eq("restart: what came back arrives, and then the rest", 64, count(target, Items.IRON_INGOT));
+            eq("restart: and nothing is doubled", 0, held(ItemTransferKind.INSTANCE, below) + count(below.above(), Items.IRON_INGOT));
+        });
     }
 }

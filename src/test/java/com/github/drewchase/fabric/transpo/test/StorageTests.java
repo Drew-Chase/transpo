@@ -41,7 +41,7 @@ import static com.github.drewchase.fabric.transpo.test.TestRig.w;
 final class StorageTests {
     /** It has a block entity, which Forge needs, and no storage of its own. */
     private static final Block MACHINE = Blocks.DAYLIGHT_DETECTOR;
-    private static final Map<BlockPos, Liar<ItemKey>> MACHINES = new HashMap<>();
+    private static final Map<BlockPos, Storage<ItemKey>> MACHINES = new HashMap<>();
     private static final Map<BlockPos, LiarEnergy> POWERED = new HashMap<>();
     /** Less than the smallest unit of Forge and NeoForge above a whole number of them. */
     private static final long ODD = FluidStorage.BUCKET / 1000 * 7 + 19;
@@ -55,6 +55,12 @@ final class StorageTests {
     static void register() {
         BlockStorages.ITEMS.register(MACHINE, (level, pos, side) -> MACHINES.get(pos));
         BlockStorages.ENERGY.register(MACHINE, (level, pos, side) -> POWERED.get(pos));
+    }
+
+    /** Places a block that shows this storage on every side. */
+    static void machine(BlockPos pos, Storage<ItemKey> storage) {
+        MACHINES.put(pos, storage);
+        w.setBlockAndUpdate(pos, MACHINE.defaultBlockState());
     }
 
     static void build() {

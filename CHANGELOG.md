@@ -8,6 +8,7 @@ text below it on CurseForge, Modrinth, and GitHub.
 ### Fixed
 
 - If several lines filled the same slot of a machine or chest, one of them could get very little or stop. They now take turns. The same goes for several chests at one line, and for slow lines next to tier 4 and 5.
+- Items and fluids that found no room when they arrived, and that their source does not take back, such as the output of a furnace, could pile up in the bus without limit. They now go first as soon as there is room again.
 
 ### Known problems
 
