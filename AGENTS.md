@@ -95,6 +95,8 @@ Current state (update this as features land):
   Our own buses and controllers ask for storages as well and must not count (`BusSystem.isForeign`).
 - From 1.20.5 on, a loot table copies all that a block entity saves. What falls to the ground must therefore not be in `ModBlockEntity.saveForItem`, or it
   exists twice.
+- When a player places a block, Forge and NeoForge call `onPlace` only after `setPlacedBy`. So a block that registers itself in `onPlace` must do it in `setPlacedBy` as well,
+  before it links or fills anything. Check placing with `gameMode.useItemOn` (`JoinedBatteryTests.sneakClick`): `BlockItem.place` skips that step.
 - Never place a block where one is being removed (`onRemove`), because the removal then counts as failed and nothing drops. `BusSystem.afterwards` does it at
   the end of the tick, or before the world is saved for the last time. Never ask `canBeReplaced(state, fluid)` where fluid may go: since 1.20 it is true for
   everything thin, such as buses (`FluidTransferKind.isFree`).
@@ -197,7 +199,7 @@ Current state (update this as features land):
 - `TransferHistory` keeps the input and output of each network, what each node moved, and what batteries held: 60 points for each of 60 seconds, 5
   minutes, 1 hour and 24 hours. Only the two long ranges are saved. Time counts server ticks. Record at delivery with
   `TransferEngine.record`, for every network and controller on the way. What goes into batteries is only input of their network, and what comes out only output.
-  The rate is the higher of both. A bar of a graph is an amount, never divided by its time, and only the average is a rate. The output is saved as `moved`.
+  The rate is the higher of both. The top of the graph of what is stored is the capacity now, which the client knows from `NetworkRate`. A bar of a graph is an amount, never divided by its time, and only the average is a rate. The output is saved as `moved`.
 - `NodeIndex` holds node names by position. `NodeNetworking` sends nodes and graphs only to players watching that tab, and
   leaves out coordinates on the server for strangers on a public network. Clients address nodes by an unsaved ID.
 - `DebugBlock` makes or deletes energy, items and fluid for testing. It has one `DebugChannel` for each, whose amount per tick counts for all sides together. It makes things out

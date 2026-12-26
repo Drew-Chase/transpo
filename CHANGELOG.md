@@ -20,9 +20,12 @@ In multiplayer, the server and every player need this version. Your worlds keep 
 - Joined batteries are a single node in the **Nodes** tab, with one name
 - Batteries in your worlds join by themselves if they have the same network. Those on different networks, or without one, stay separate until you link them to the same one.
 - To place a tank or battery against one of another tier, click a block beside it. Sneaking and clicking it now changes its tier.
+- The top of the **Stored** graph in the statistics is what your batteries can hold, so you see at a glance how full they are.
 
 ### Fixed
 
+- On Forge and NeoForge, a battery lost its energy and its network when a player placed it.
+- On Forge and NeoForge, a bus or cable placed by a player did not belong to anybody, and cables did not set their sides next to generators and machines.
 - An energy controller took all the power of a generator beside it, even if every battery was full and nothing needed power. That power was stuck in the controller, up to 4M E per side, and lost if you broke it. Controllers and cables now only take what has a place to go. What is still in a controller goes to your machines and batteries first.
 
 ## 0.2.2
