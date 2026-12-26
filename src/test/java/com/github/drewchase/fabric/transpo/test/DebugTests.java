@@ -96,9 +96,12 @@ final class DebugTests extends TestRig {
         DebugBlockEntity eater = place(other);
         SimpleEnergyStorage from = cell(w, other.east(), 7_100, MUCH, false, true);
         eater.set(ENERGY, Mode.DELETE, 300, 0);
-        at(5, () -> from.amount = 7_100);
-        at(15, () -> eq("debug: deletes energy", 7_100 - 10 * 300, from.amount));
-        at(40, () -> eq("debug: deletes the rest", 0, from.amount));
+        // On a slow computer, its chunk may start a tick or more later.
+        at(5, () -> once(() -> from.amount < 7_100, 200, () -> {
+            from.amount = 7_100;
+            at(now + 10, () -> eq("debug: deletes energy", 7_100 - 10 * 300, from.amount));
+            at(now + 35, () -> eq("debug: deletes the rest", 0, from.amount));
+        }));
 
         BlockPos full = next();
         DebugBlockEntity idle = place(full);
