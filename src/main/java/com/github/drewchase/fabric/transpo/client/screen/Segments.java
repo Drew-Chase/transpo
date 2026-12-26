@@ -38,6 +38,10 @@ final class Segments extends BaseComponent {
         sizing(Sizing.fixed(step * labels.size() + 2), Sizing.fixed(HEIGHT));
     }
 
+    void select(int index) {
+        selected = index;
+    }
+
     int selected() {
         return selected;
     }

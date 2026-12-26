@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.client.screen.EntityPortalScreen;
 import com.github.drewchase.fabric.transpo.client.screen.FilterScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkControllerScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
+import com.github.drewchase.fabric.transpo.client.screen.DebugScreen;
 import com.github.drewchase.fabric.transpo.client.screen.PumpScreen;
 import com.github.drewchase.fabric.transpo.client.screen.TransferBusScreen;
 import com.github.drewchase.fabric.transpo.client.screen.UniversalControllerScreen;
@@ -41,6 +42,7 @@ public final class TranspoClient {
         ClientSetup.renderer(TranspoRegistries.NETWORK_CONTROLLER_BLOCK_ENTITY, NetworkControllerRenderer::new);
         ClientSetup.screen(TranspoRegistries.FILTER_MENU, FilterScreen::new);
         ClientSetup.screen(TranspoRegistries.PUMP_MENU, PumpScreen::new);
+        ClientSetup.screen(TranspoRegistries.DEBUG_MENU, DebugScreen::new);
         ClientSetup.screen(TranspoRegistries.VOID_GENERATOR_MENU, VoidGeneratorScreen::new);
         PacketTransport.Client.register();
         ControllerClientNetworking.register();

@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.registry;
 
 import com.github.drewchase.fabric.transpo.config.ConfigFile;
 import com.github.drewchase.fabric.transpo.network.ConfigNetworking;
+import com.github.drewchase.fabric.transpo.network.DebugNetworking;
 import com.github.drewchase.fabric.transpo.platform.Mods;
 import net.minecraft.world.level.ItemLike;
 import java.util.function.Consumer;
@@ -9,6 +10,7 @@ import java.util.function.Function;
 import com.github.drewchase.fabric.transpo.compat.ModProperties;
 import com.github.drewchase.fabric.transpo.compat.ModBlockItem;
 import com.github.drewchase.fabric.transpo.Transpo;
+import com.github.drewchase.fabric.transpo.block.DebugBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.EntityPortalPartBlock;
@@ -20,6 +22,7 @@ import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.TransferBusBlock;
 import com.github.drewchase.fabric.transpo.block.UniversalControllerBlock;
 import com.github.drewchase.fabric.transpo.block.VoidGeneratorBlock;
+import com.github.drewchase.fabric.transpo.block.entity.DebugBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.EntityPortalPowerModuleBlockEntity;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
@@ -40,6 +43,7 @@ import com.github.drewchase.fabric.transpo.item.NetworkControllerItem;
 import com.github.drewchase.fabric.transpo.item.TransferBusItem;
 import com.github.drewchase.fabric.transpo.item.WirelessControllerItem;
 import com.github.drewchase.fabric.transpo.item.WrenchItem;
+import com.github.drewchase.fabric.transpo.menu.DebugMenu;
 import com.github.drewchase.fabric.transpo.menu.EntityPortalMenu;
 import com.github.drewchase.fabric.transpo.menu.FilterMenu;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
@@ -109,6 +113,10 @@ public final class TranspoRegistries {
     public static final Block VOID_GENERATOR = registerBlock("void_generator", id -> new VoidGeneratorBlock(ModProperties.block(id).strength(0.3f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> state.getValue(VoidGeneratorBlock.LIT) ? 7 : 0)));
     public static final BlockEntityType<VoidGeneratorBlockEntity> VOID_GENERATOR_BLOCK_ENTITY = Registrar.blockEntity("void_generator", VoidGeneratorBlockEntity::new, VOID_GENERATOR);
     public static final MenuType<VoidGeneratorMenu> VOID_GENERATOR_MENU = register(BuiltInRegistries.MENU, "void_generator", Menus.plain(VoidGeneratorMenu::new));
+    /** For testing. It makes things out of nothing, so it has no recipe and no drop, and survival players cannot break it. */
+    public static final Block DEBUG_BLOCK = registerBlock("debug_block", id -> new DebugBlock(ModProperties.immovable(id).strength(-1, 3_600_000).sound(SoundType.METAL).noLootTable()));
+    public static final BlockEntityType<DebugBlockEntity> DEBUG_BLOCK_ENTITY = Registrar.blockEntity("debug_block", DebugBlockEntity::new, DEBUG_BLOCK);
+    public static final MenuType<DebugMenu> DEBUG_MENU = register(BuiltInRegistries.MENU, "debug_block", Menus.withData((syncId, inventory, buffer) -> new DebugMenu(syncId, inventory.player.level(), buffer.readBlockPos(), null)));
     public static final Block ENTITY_PORTAL_FRAME = registerBlock("entity_portal_frame", id -> new EntityPortalPartBlock(portalPart(id)));
     public static final Block ENTITY_PORTAL_CONTROLLER = registerBlock("entity_portal_controller", id -> new EntityPortalControllerBlock(portalPart(id).noOcclusion()));
     public static final BlockEntityType<EntityPortalControllerBlockEntity> ENTITY_PORTAL_CONTROLLER_BLOCK_ENTITY = Registrar.blockEntity("entity_portal_controller", EntityPortalControllerBlockEntity::new, ENTITY_PORTAL_CONTROLLER);
@@ -161,6 +169,7 @@ public final class TranspoRegistries {
         output.accept(ENERGY_COUPLER);
         output.accept(ENTITY_COUPLER);
         output.accept(NETWORK_CORE);
+        output.accept(DEBUG_BLOCK);
     }
 
     /**
@@ -174,6 +183,7 @@ public final class TranspoRegistries {
         PacketTransport.register();
         BusNetworking.register();
         ConfigNetworking.register();
+        DebugNetworking.register();
         BusSystem.register();
         PortalSystem.register();
         FilterMeshItem.register();
@@ -182,6 +192,9 @@ public final class TranspoRegistries {
         BlockStorages.ENERGY.register(PUMP_BLOCK_ENTITY, PumpBlockEntity::energy);
         BlockStorages.ENERGY.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::energy);
         BlockStorages.ENERGY.register(ENTITY_PORTAL_POWER_MODULE_BLOCK_ENTITY, (module, side) -> module.energy());
+        BlockStorages.ENERGY.register(DEBUG_BLOCK_ENTITY, (block, side) -> block.power());
+        BlockStorages.ITEMS.register(DEBUG_BLOCK_ENTITY, (block, side) -> block.items());
+        BlockStorages.FLUIDS.register(DEBUG_BLOCK_ENTITY, (block, side) -> block.fluid());
         BlockStorages.ITEMS.register(VOID_GENERATOR_BLOCK_ENTITY, VoidGeneratorBlockEntity::items);
         for (Block bus : ITEM_TRANSFER_BUSES) BlockStorages.ITEMS.register(bus, (level, pos, side) -> Hatch.find(ItemTransferKind.INSTANCE, level, pos, side));
         for (Block bus : FLUID_TRANSFER_BUSES) BlockStorages.FLUIDS.register(bus, (level, pos, side) -> Hatch.find(FluidTransferKind.INSTANCE, level, pos, side));

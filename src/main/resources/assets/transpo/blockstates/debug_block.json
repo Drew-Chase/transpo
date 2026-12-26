@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "transpo:block/debug_block"
+    }
+  }
+}

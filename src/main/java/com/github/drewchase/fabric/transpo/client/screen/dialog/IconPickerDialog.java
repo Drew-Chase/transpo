@@ -2,6 +2,7 @@ package com.github.drewchase.fabric.transpo.client.screen.dialog;
 
 import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkScreen;
+import com.github.drewchase.fabric.transpo.client.screen.PanelScreen;
 import com.github.drewchase.fabric.transpo.client.screen.NetworkText;
 import com.github.drewchase.fabric.transpo.client.screen.ScrollBar;
 import com.github.drewchase.fabric.transpo.client.screen.SearchBox;
@@ -25,7 +26,7 @@ import java.util.function.Consumer;
 
 @ClientOnly
 public final class IconPickerDialog extends ControllerDialog {
-    private final NetworkScreen<?> screen;
+    private final PanelScreen<?> screen;
     private static final int WIDTH = 224;
     private static final int HEIGHT = 184;
     private static final int COLUMNS = 11;
@@ -39,7 +40,7 @@ public final class IconPickerDialog extends ControllerDialog {
     private final List<Entry> matches = new ArrayList<>();
     private final ItemStack[] visible = new ItemStack[COLUMNS * VISIBLE_ROWS];
     private final ScrollBar scroll = new ScrollBar(Widgets.SCROLL_THUMB_WIDE, Widgets.SCROLL_THUMB_WIDE, VISIBLE_ROWS * CELL, VISIBLE_ROWS);
-    private final String allItems = NetworkText.of("picker.all").getString();
+    private final String allItems;
     private final SearchBox search;
     private final ButtonComponent confirm;
     private Item selected;
@@ -47,17 +48,23 @@ public final class IconPickerDialog extends ControllerDialog {
     private int shownOffset = -1;
 
     IconPickerDialog(NetworkScreen<?> screen, Item selected, Consumer<Item> onPick) {
-        super(shell("icon_picker", WIDTH, HEIGHT), WIDTH, HEIGHT, NetworkText.of("picker.title"));
+        this(screen, NetworkText.of("picker.title"), NetworkText.of("picker.all").getString(), BuiltInRegistries.ITEM, selected, onPick);
+    }
+
+    /** Offers only some items, under another title. */
+    public IconPickerDialog(PanelScreen<?> screen, Component title, String corner, Iterable<Item> items, Item selected, Consumer<Item> onPick) {
+        super(shell("icon_picker", WIDTH, HEIGHT), WIDTH, HEIGHT, title);
         this.screen = screen;
+        allItems = corner;
         this.onPick = onPick;
-        for (Item item : BuiltInRegistries.ITEM) {
+        for (Item item : items) {
             if (item != Items.AIR) entries.add(new Entry(item, Vanilla.name(item).getString().toLowerCase(Locale.ROOT)));
         }
         search = new SearchBox(LEFT, 26, 208, NetworkText.of("picker.search"), this::filter);
         child(search);
         addButton(NetworkText.of("picker.back"), LEFT, 158, 102, 20, screen::closeDialog);
         confirm = addButton(Component.empty(), 114, 158, 102, 20, this::submit);
-        select(selected);
+        select(selected == Items.AIR && !entries.isEmpty() ? entries.get(0).item : selected);
         filter("");
         for (int i = 0; i < matches.size(); i++) {
             if (matches.get(i).item == selected) scroll.reveal(i / COLUMNS, 1);

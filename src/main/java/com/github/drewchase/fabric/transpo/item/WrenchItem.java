@@ -48,6 +48,8 @@ public class WrenchItem extends ModItem {
         boolean pickUp = player.isSecondaryUseActive();
         Direction face = context.getClickedFace();
         boolean controller = state.getBlock() instanceof ControllerBlock && BusSystem.isForeign(level.getBlockState(pos.relative(face)));
+        // What a player in survival cannot break, the wrench does not break either.
+        if (pickUp && state.getDestroySpeed(level, pos) < 0 && !player.getAbilities().instabuild) return InteractionResult.PASS;
         if (pickUp ? !isTranspo(state) : !(state.getBlock() instanceof TransferBusBlock) && !controller) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         if (!server.mayInteract(player, pos)) return InteractionResult.FAIL;
