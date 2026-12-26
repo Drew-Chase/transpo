@@ -177,7 +177,7 @@ Current state (update this as features land):
   side except its nozzle. `PumpMenu` is read-only and sends `PumpState` to its viewer when it changes.
   `client/render/PumpAreaRenderer` draws pump areas only while the player sneaks, as tinted volumes in two depth passes:
   normal, then fainter where blocks or water are in front.
-- Every item is craftable from vanilla items through nine components: `TRANSFER_CORES` (one per tier, each made from the
+- Every item except the debug block is craftable from vanilla items through nine components: `TRANSFER_CORES` (one per tier, each made from the
   previous core), an item, a fluid, an energy and an entity coupler, and the network core. A tiered item needs the same item one
   tier lower plus the core of its own tier; a new tiered item must follow that rule. Recipes are plain JSON in
   `data/transpo/recipes`, each with an unlock advancement in `data/transpo/advancements/recipes`.
@@ -199,6 +199,9 @@ Current state (update this as features land):
   The rate is the higher of both. A bar of a graph is an amount, never divided by its time, and only the average is a rate. The output is saved as `moved`.
 - `NodeIndex` holds node names by position. `NodeNetworking` sends nodes and graphs only to players watching that tab, and
   leaves out coordinates on the server for strangers on a public network. Clients address nodes by an unsaved ID.
+- `DebugBlock` makes or deletes energy, items and fluid for testing. It has one `DebugChannel` for each, whose amount per tick counts for all sides together. It makes things out
+  of nothing, so `DebugNetworking` checks `DebugBlock.mayUse` (creative mode or operator) for every packet. It is the only block with an item but without a recipe
+  (`RecipeTests` leaves it out), and it has no drop. The wrench leaves blocks alone that a player in survival cannot break.
 - `VoidGeneratorBlock` turns each item into `ENERGY_PER_ITEM` and refuses items it has no room for.
 - `WrenchItem` cycles a bus side, connects a pipe of another mod to a controller or keeps it out, and while sneaking picks up any Transpo block through `PlayerBlockBreakEvents.BEFORE`. What
   a block keeps comes from its loot table (`copy_nbt`), so a new block that stores something needs that.

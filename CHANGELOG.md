@@ -12,6 +12,7 @@ In multiplayer, the server and every player need this version. Your worlds keep 
 - **Network Batteries join into one large battery**, like tanks do. Batteries that touch and have the same tier share one frame and one window that fills from the bottom up. Link one of them, and all are linked. A new battery takes over the network of the one you place it against, if you have access to it.
 - The screen of a battery shows how much it stores, as a number, a bar, and a percentage. For joined batteries, that is all of them together.
 - **Tanks and batteries change their tier in place**, like buses. Hold one of another tier, sneak, and look at a placed one. Scroll to choose that block or all joined ones, then right-click. They keep what they hold, their network, and their name, and you get the old ones back. A smaller tier only works if everything still fits.
+- **Debug Block**, for testing networks in creative mode. It makes or deletes energy, items, and fluid, as much per tick as you set, and shows how much really went through. It works on blocks beside it, and buses, cables, and pipes can connect to it. It has no recipe, only operators and players in creative mode can set it, and nobody can break it in survival.
 
 ### Changed
 
