@@ -42,7 +42,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 
 public final class BusRouter extends ModSavedData {
-    private static final int DATA_VERSION = 2;
+    private static final int DATA_VERSION = 3;
     private static final Direction[] DIRECTIONS = Direction.values();
 
     private final Map<ResourceKey<Level>, BusGraph> graphs;
@@ -81,19 +81,28 @@ public final class BusRouter extends ModSavedData {
         return plan;
     }
 
-    /** The networks a source reaches, each with the slowest bus on the way there. */
-    Map<UUID, BusTier> reached(Face source, TransferType type) {
+    /** The networks a source reaches, and how. */
+    Map<UUID, RouteNode.Entrance> reached(Face source, TransferType type) {
         return plan(source, type).reached;
     }
 
     /** The routes from a network's batteries, one branch for each Output controller. */
     RouteNode storageRoute(UUID network) {
+        return storagePlan(network).root;
+    }
+
+    /** The networks the outputs of a network lead into, and how. It is among them itself. */
+    Map<UUID, RouteNode.Entrance> reachedFromStorage(UUID network) {
+        return storagePlan(network).reached;
+    }
+
+    private Plan storagePlan(UUID network) {
         Plan plan = storagePlans.get(network);
         if (plan == null) {
             plan = new Builder(network).build();
             storagePlans.put(network, plan);
         }
-        return plan.root;
+        return plan;
     }
 
     List<RouteNode> nearest(Face source, TransferType type) {
@@ -250,7 +259,7 @@ public final class BusRouter extends ModSavedData {
         private final RouteNode root;
         private final Map<BusGraph.Line, ResourceKey<Level>> dimensions = new LinkedHashMap<>();
         private final Set<BusGraph.Line> lines = dimensions.keySet();
-        private final Map<UUID, BusTier> reached = new LinkedHashMap<>();
+        private final Map<UUID, RouteNode.Entrance> reached = new LinkedHashMap<>();
         private final Set<UUID> networks = reached.keySet();
         private final Set<Face> sources = new HashSet<>();
         private final Map<Reach, Long2IntOpenHashMap> steps = new HashMap<>();
@@ -302,7 +311,7 @@ public final class BusRouter extends ModSavedData {
             this.startTier = BusTier.FASTEST;
             this.plan = new Plan(type, null, RouteNode.storage(id, startTier));
             for (int i = 0; i < BusTier.values().length; i++) queues.add(new ArrayDeque<>());
-            plan.reached.put(id, startTier);
+            plan.reached.put(id, new RouteNode.Entrance(startTier, RouteNode.Path.NONE));
             if (network != null) leave(id, plan.root, startTier);
         }
 
@@ -368,8 +377,9 @@ public final class BusRouter extends ModSavedData {
             if (link == null || link.mode() != ControllerMode.INPUT || !visitedControllers.add(input)) return;
             Network network = networks.network(link.network());
             if (network == null || network.getType() != type) return;
-            plan.reached.putIfAbsent(link.network(), carried);
-            leave(link.network(), branch(RouteNode.controller(parent, input, link.network(), link.order(), carried)), carried);
+            RouteNode entry = branch(RouteNode.controller(parent, input, link.network(), link.order(), carried));
+            plan.reached.putIfAbsent(link.network(), entry.entrance());
+            leave(link.network(), entry, carried);
         }
 
         /** Continues behind every Output controller of a network. */
@@ -419,10 +429,11 @@ public final class BusRouter extends ModSavedData {
             lines.add(entry);
         });
         ListTag networks = new ListTag();
-        plan.reached.forEach((network, tier) -> {
+        plan.reached.forEach((network, entrance) -> {
             CompoundTag entry = new CompoundTag();
             entry.putUUID("id", network);
-            entry.putByte("tier", (byte) tier.ordinal());
+            entry.putByte("tier", (byte) entrance.tier().ordinal());
+            entrance.path().save(entry);
             networks.add(entry);
         });
         ListTag routes = new ListTag();
@@ -499,7 +510,7 @@ public final class BusRouter extends ModSavedData {
         plan.dimensions.putAll(dimensions);
         for (Tag element : tag.getList("networks", Tag.TAG_COMPOUND)) {
             CompoundTag network = (CompoundTag) element;
-            plan.reached.put(network.getUUID("id"), BusTier.byOrdinal(network.getByte("tier")));
+            plan.reached.put(network.getUUID("id"), new RouteNode.Entrance(BusTier.byOrdinal(network.getByte("tier")), RouteNode.Path.load(network)));
         }
         for (Tag element : tag.getList("sources", Tag.TAG_COMPOUND)) {
             Face source = Face.load((CompoundTag) element);

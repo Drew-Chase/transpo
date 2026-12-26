@@ -66,7 +66,7 @@ public record PortalPower(@Nullable PortalEnergy module, @Nullable BatteryIndex.
     private void record(MinecraftServer server, long amount) {
         if (amount <= 0) return;
         TransferHistory history = TransferHistory.get(server);
-        history.record(network, amount);
+        history.recordOutput(network, amount);
         history.record(network, port, amount);
     }
 

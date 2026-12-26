@@ -4,6 +4,7 @@ import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.menu.NetworkControllerMenu;
 import com.github.drewchase.fabric.transpo.network.ControllerNetworking.Viewer;
+import com.github.drewchase.fabric.transpo.network.NodePackets.Measure;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeKind;
@@ -98,18 +99,22 @@ public final class NodeNetworking {
         }
         Series series;
         if (watch.node() == NodePackets.WHOLE_NETWORK) {
-            series = watch.stored() ? history.stored(network.getId()) : history.moved(network.getId());
+            series = switch (watch.measure()) {
+                case INPUT -> history.input(network.getId());
+                case OUTPUT -> history.output(network.getId());
+                case STORED -> history.stored(network.getId());
+            };
         } else {
             Port port = nodes.stream().filter(node -> node.id() == watch.node()).map(Node::port).findFirst().orElse(null);
             series = port == null ? null : history.moved(network.getId(), port);
         }
-        Packets.send(viewer.player(), graph(watch, network.getId(), history.graph(series, watch.range()), watch.stored() ? 1 : 20 / unit));
+        Packets.send(viewer.player(), graph(watch, network.getId(), history.graph(series, watch.range()), watch.measure() == Measure.STORED ? 1 : 20 / unit));
     }
 
-    private static NodeGraph graph(Watch watch, UUID network, Graph graph, double scale) {
+    private static NodeGraph graph(Watch watch, UUID network, Graph graph, double rate) {
         List<Float> values = new ArrayList<>(graph.values().length);
-        for (double value : graph.values()) values.add((float) (value * scale));
-        return new NodeGraph(network, watch.node(), watch.stored(), watch.range(), values, (float) (graph.average() * scale), (float) (graph.peak() * scale), graph.total());
+        for (double value : graph.values()) values.add((float) value);
+        return new NodeGraph(network, watch.node(), watch.measure(), watch.range(), values, (float) (graph.average() * rate), (float) graph.peak(), graph.total());
     }
 
     public static List<Node> nodes(MinecraftServer server, Network network) {

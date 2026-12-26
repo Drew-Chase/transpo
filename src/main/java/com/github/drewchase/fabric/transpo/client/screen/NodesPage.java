@@ -11,6 +11,7 @@ import com.github.drewchase.fabric.transpo.client.ui.Sizing;
 import com.github.drewchase.fabric.transpo.client.ui.TextBoxComponent;
 import com.github.drewchase.fabric.transpo.client.ui.UISounds;
 import com.github.drewchase.fabric.transpo.network.ControllerPackets.NetworkEntry;
+import com.github.drewchase.fabric.transpo.network.NodePackets.Measure;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeEntry;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeKind;
@@ -147,7 +148,7 @@ public final class NodesPage extends NetworkPage {
 
     @Override
     @Nullable Watch watch() {
-        return network == null ? null : new Watch(Optional.of(network.id()), true, selected, false, range);
+        return network == null ? null : new Watch(Optional.of(network.id()), true, selected, Measure.OUTPUT, range);
     }
 
     @Override
@@ -208,7 +209,7 @@ public final class NodesPage extends NetworkPage {
             Widgets.energyBar(context, left, y + STATS_Y + 4 * STAT_STEP + 2, detailWidth, 12, stored(node), capacity);
         } else if (shown != null) {
             stat(context, 2, "stat.average", NetworkText.rate(network.type(), shown.average()));
-            stat(context, 3, "stat.peak", NetworkText.rate(network.type(), shown.peak()));
+            stat(context, 3, "stat.highest", NetworkText.amount(network.type(), (long) shown.peak()));
             stat(context, 4, "stat.total", NetworkText.amount(network.type(), shown.total()));
         }
     }

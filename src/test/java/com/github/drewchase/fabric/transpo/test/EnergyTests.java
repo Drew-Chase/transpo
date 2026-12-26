@@ -35,7 +35,7 @@ public class EnergyTests extends TestRig {
             line(w, p.east(), cable(2)); mode(w, p.east(), Direction.WEST, FaceMode.PULL); controller(w, p.east(2), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.INPUT, n);
             controller(nether, q, TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.OUTPUT, n); line(nether, q.east(), cable(2)); mode(nether, q.east(), Direction.EAST, FaceMode.PUSH);
             long[] s = new long[1]; at(20, () -> s[0] = b.amount); at(120, () -> { eq("cross-dimension rate", 204800, b.amount - s[0]); eq("cross-dimension conserved", BIG, a.amount + b.amount);
-                near("network rate E/t", 2048, com.github.drewchase.fabric.transpo.persistence.TransferHistory.get(server).rate(TransferHistory.get(server).moved(n.getId())) / 20, 110); }); }
+                near("network rate E/t", 2048, com.github.drewchase.fabric.transpo.persistence.TransferHistory.get(server).rate(TransferHistory.get(server).output(n.getId())) / 20, 110); }); }
         for (int k = 1; k <= 4; k += 3) { int tier = k; BlockPos p = next(); w.setBlockAndUpdate(p, Blocks.CHEST.defaultBlockState()); w.setBlockAndUpdate(p.east(4), Blocks.CHEST.defaultBlockState());
             ((ChestBlockEntity) w.getBlockEntity(p)).setItem(0, new ItemStack(Items.IRON_INGOT, 16)); Block bus = TransferBusBlock.of(ItemTransferKind.INSTANCE, BusTier.byOrdinal(tier - 1)); line(w, p.east(), bus, bus, bus);
             mode(w, p.east(), Direction.WEST, FaceMode.PULL); mode(w, p.east(3), Direction.EAST, FaceMode.PUSH); int[] first = {-1}; for (int i = 0; i < 150; i++) { int now = i; at(i, () -> { if (first[0] < 0 && !((ChestBlockEntity) w.getBlockEntity(p.east(4))).isEmpty()) first[0] = now; }); }

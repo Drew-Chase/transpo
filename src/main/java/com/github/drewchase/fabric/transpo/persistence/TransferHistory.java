@@ -21,8 +21,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What every network and node moved over time, and what the batteries of a network held. Time counts ticks this server
- * ran, so a restart leaves no gap. The short ranges are only in memory; the long ones are saved.
+ * What went into and out of every network over time, what each node passed on, and what the batteries of a network held.
+ * Time counts ticks this server ran, so a restart leaves no gap. The short ranges are only in memory; the long ones are
+ * saved. What goes into batteries is input, and only becomes output once something takes it out of them.
  */
 public class TransferHistory extends ModSavedData {
     /** How many points a graph has at most. */
@@ -38,8 +39,17 @@ public class TransferHistory extends ModSavedData {
         return ModSavedData.of(server.overworld(), TransferHistory::load, TransferHistory::new, "transpo_history");
     }
 
-    public void record(UUID network, long amount) {
-        history(network).moved(time).add(amount, time);
+    public void recordInput(UUID network, long amount) {
+        NetworkHistory history = history(network);
+        if (history.input == null) history.input = new Series(time);
+        history.input.add(amount, time);
+        setDirty();
+    }
+
+    public void recordOutput(UUID network, long amount) {
+        NetworkHistory history = history(network);
+        if (history.output == null) history.output = new Series(time);
+        history.output.add(amount, time);
         setDirty();
     }
 
@@ -52,9 +62,14 @@ public class TransferHistory extends ModSavedData {
         return networks.computeIfAbsent(network, id -> new NetworkHistory());
     }
 
-    public @Nullable Series moved(UUID network) {
+    public @Nullable Series input(UUID network) {
         NetworkHistory history = networks.get(network);
-        return history == null ? null : history.moved;
+        return history == null ? null : history.input;
+    }
+
+    public @Nullable Series output(UUID network) {
+        NetworkHistory history = networks.get(network);
+        return history == null ? null : history.output;
     }
 
     public @Nullable Series moved(UUID network, Port node) {
@@ -72,9 +87,17 @@ public class TransferHistory extends ModSavedData {
         return series == null ? 0 : series.rate(time);
     }
 
+    /** What moves through a network, counting what only goes into its batteries or comes out of them. */
+    public double rate(UUID network) {
+        return Math.max(rate(input(network)), rate(output(network)));
+    }
+
     public int ticksSinceTransfer(UUID network) {
-        Series series = moved(network);
-        return series == null ? -1 : (int) Math.min(Integer.MAX_VALUE, time - series.lastTick);
+        Series input = input(network);
+        Series output = output(network);
+        if (input == null && output == null) return -1;
+        long last = Math.max(input == null ? 0 : input.lastTick, output == null ? 0 : output.lastTick);
+        return (int) Math.min(Integer.MAX_VALUE, time - last);
     }
 
     public Graph graph(@Nullable Series series, Range range) {
@@ -109,8 +132,9 @@ public class TransferHistory extends ModSavedData {
         long oldest = time - Range.DAY.ticks();
         networks.values().removeIf(history -> {
             history.nodes.values().removeIf(series -> series.lastTick < oldest);
-            if (history.moved != null && history.moved.lastTick < oldest) history.moved = null;
-            return history.moved == null && history.stored == null && history.nodes.isEmpty();
+            if (history.input != null && history.input.lastTick < oldest) history.input = null;
+            if (history.output != null && history.output.lastTick < oldest) history.output = null;
+            return history.input == null && history.output == null && history.stored == null && history.nodes.isEmpty();
         });
     }
 
@@ -120,7 +144,9 @@ public class TransferHistory extends ModSavedData {
         networks.forEach((id, history) -> {
             CompoundTag entry = new CompoundTag();
             entry.putUUID("network", id);
-            if (history.moved != null) entry.put("moved", history.moved.save());
+            if (history.input != null) entry.put("input", history.input.save());
+            // Before 0.2.2 this was all that was counted, hence the name.
+            if (history.output != null) entry.put("moved", history.output.save());
             if (history.stored != null) entry.put("stored", history.stored.save());
             ListTag nodes = new ListTag();
             history.nodes.forEach((port, series) -> {
@@ -146,7 +172,8 @@ public class TransferHistory extends ModSavedData {
             CompoundTag entry = (CompoundTag) element;
             if (!entry.hasUUID("network")) continue;
             NetworkHistory history = all.history(entry.getUUID("network"));
-            if (entry.contains("moved")) history.moved = Series.load(entry.getCompound("moved"), all.time);
+            if (entry.contains("input")) history.input = Series.load(entry.getCompound("input"), all.time);
+            if (entry.contains("moved")) history.output = Series.load(entry.getCompound("moved"), all.time);
             if (entry.contains("stored")) history.stored = Series.load(entry.getCompound("stored"), all.time);
             for (Tag nodeElement : entry.getList("nodes", Tag.TAG_COMPOUND)) {
                 CompoundTag node = (CompoundTag) nodeElement;
@@ -181,8 +208,8 @@ public class TransferHistory extends ModSavedData {
     }
 
     /**
-     * Up to {@link #POINTS} values, oldest first. For what moved they are amounts per tick; for what was stored they are
-     * plain amounts. The total only makes sense for what moved.
+     * Up to {@link #POINTS} values, oldest first. For what moved, each is everything of its time, so one burst looks the
+     * same in every range, and the average is per tick. For what was stored, all are amounts, and there is no total.
      */
     public record Graph(double[] values, double average, double peak, long total) {
         static final Graph EMPTY = new Graph(new double[0], 0, 0, 0);
@@ -190,14 +217,10 @@ public class TransferHistory extends ModSavedData {
 
     private static final class NetworkHistory {
         private final Map<Port, Series> nodes = new HashMap<>();
-        private @Nullable Series moved;
+        private @Nullable Series input;
+        private @Nullable Series output;
         private @Nullable Series stored;
         private boolean sampled;
-
-        private Series moved(long time) {
-            if (moved == null) moved = new Series(time);
-            return moved;
-        }
     }
 
     /** One value over every range, each kept in a ring with a slot more than a graph shows, for the one being filled. */
@@ -263,18 +286,17 @@ public class TransferHistory extends ModSavedData {
             long total = 0;
             long ticks = 0;
             double sum = 0;
-            double peak = 0;
+            long peak = 0;
             for (long slot = first; slot <= last; slot++) {
                 long amount = slots[i][(int) (slot % SLOTS)];
                 long elapsed = Math.max(1, Math.min(time, (slot + 1) * range.step) - Math.max(since[i], slot * range.step));
-                double value = level ? amount : (double) amount / elapsed;
-                values[(int) (slot - first)] = value;
-                peak = Math.max(peak, value);
+                values[(int) (slot - first)] = amount;
+                peak = Math.max(peak, amount);
                 total += amount;
                 ticks += elapsed;
-                sum += value * elapsed;
+                sum += (double) amount * elapsed;
             }
-            return new Graph(values, sum / ticks, peak, level ? 0 : total);
+            return new Graph(values, (level ? sum : total) / ticks, peak, level ? 0 : total);
         }
 
         private CompoundTag save() {

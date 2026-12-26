@@ -30,12 +30,17 @@ public final class NodePackets {
     public record NodeValues(UUID network, List<Float> rates, List<Long> stored) {
     }
 
-    /** For what moved, the values are rates like {@link ControllerPackets.NetworkRate}. For what is stored they are amounts. */
-    public record NodeGraph(UUID network, int node, boolean stored, Range range, List<Float> values, float average, float peak, long total) {
+    /** What a graph is about. Without batteries, the input of a network is always its output. */
+    public enum Measure {
+        OUTPUT, INPUT, STORED
+    }
+
+    /** The values and the peak are amounts. The average is a rate like {@link ControllerPackets.NetworkRate}, but for what is stored an amount as well. */
+    public record NodeGraph(UUID network, int node, Measure measure, Range range, List<Float> values, float average, float peak, long total) {
     }
 
     /** Asks for updates about a network: its nodes too if {@code list} is set. An empty network stops them. */
-    public record Watch(Optional<UUID> network, boolean list, int node, boolean stored, Range range) {
+    public record Watch(Optional<UUID> network, boolean list, int node, Measure measure, Range range) {
     }
 
     /** An empty name takes the name away. */

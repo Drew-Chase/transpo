@@ -419,6 +419,8 @@ public final class TransferEngine<R> {
             return;
         }
         long moved = 0;
+        // What each Output controller passed on already, because its cables carry that and what goes to other batteries together.
+        Map<GlobalPos, Long> passed = new HashMap<>();
         List<RouteNode> outputs = pool.getAmount() > 0 ? system.router().storageRoute(drain.network).children : List.of();
         for (int i = 0; i < outputs.size() && pool.getAmount() > 0; i++) {
             RouteNode output = outputs.get(Math.floorMod(drain.cursor + i, outputs.size()));
@@ -427,25 +429,59 @@ public final class TransferEngine<R> {
             dispatch.pool = pool;
             walk(output, dispatch);
             moved += dispatch.moved;
+            if (dispatch.moved > 0) passed.put(output.controller, dispatch.moved);
         }
+        moved += chargeOthers(drain, pool, storage, passed);
         drain.cursor++;
         drain.idle = moved > 0 ? 0 : Math.min(drain.idle + 1, MAX_IDLE);
         schedule(drain, moved > 0 ? 1 : Math.min(Settings.CABLE_IDLE_DELAY.asInt(), 1 << drain.idle));
     }
 
+    /** Puts what the consumers left into the batteries of the networks that the outputs of this one lead into. */
+    private long chargeOthers(Drain drain, BatteryIndex.Pool pool, Endpoint<R> storage, Map<GlobalPos, Long> passed) {
+        Map<UUID, RouteNode.Entrance> reached = system.router().reachedFromStorage(drain.network);
+        if (reached.size() < 2 || pool.getAmount() <= 0) return 0;
+        long moved = 0;
+        List<UUID> others = new ArrayList<>(reached.keySet());
+        for (int i = 0; i < others.size() && pool.getAmount() > 0; i++) {
+            UUID network = others.get(Math.floorMod(drain.cursor + i, others.size()));
+            BatteryIndex.Pool other = network.equals(drain.network) ? null : batteries.pool(network);
+            if (other == null || other.getAmount() >= other.getCapacity()) continue;
+            // Networks that lead into each other would pass the same energy around forever.
+            if (system.router().reachedFromStorage(network).containsKey(drain.network)) continue;
+            RouteNode.Entrance entrance = reached.get(network);
+            List<RouteNode.Hop> way = entrance.path().controllers();
+            GlobalPos output = way.get(0).controller();
+            if (!pool.supplies(output.dimension()) || !other.supplies(way.get(way.size() - 1).controller().dimension())) continue;
+            long limit = kind.amount(entrance.tier()) - passed.getOrDefault(output, 0L);
+            Endpoint<R> target = kind.storage(other);
+            if (limit <= 0 || target == null) continue;
+            Dispatch dispatch = new Dispatch(null, null, storage.contents(limit, resource -> true), storage, limit);
+            dispatch.pool = pool;
+            if (!move(target, dispatch, null, limit, null)) continue;
+            record(entrance.path(), dispatch.moved, true, true);
+            passed.merge(output, dispatch.moved, Long::sum);
+            moved += dispatch.moved;
+        }
+        return moved;
+    }
+
     /** Puts what the consumers left into the batteries of the networks the source reaches. */
-    private void charge(Dispatch dispatch, Map<UUID, BusTier> reached) {
+    private void charge(Dispatch dispatch, Map<UUID, RouteNode.Entrance> reached) {
         if (!Settings.BATTERIES.on()) return;
-        for (Map.Entry<UUID, BusTier> entry : reached.entrySet()) {
+        for (Map.Entry<UUID, RouteNode.Entrance> entry : reached.entrySet()) {
+            BusTier tier = entry.getValue().tier();
             if (dispatch.remaining <= 0 || dispatch.offered.isEmpty()) return;
             BatteryIndex.Pool pool = batteries.pool(entry.getKey());
             Endpoint<R> storage = pool == null || !pool.supplies(dispatch.origin.face.dimension()) ? null : kind.storage(pool);
-            if (storage == null || !move(storage, dispatch, null, Math.min(dispatch.remaining, kind.amount(entry.getValue())), null)) continue;
-            if (dispatch.tier == null) dispatch.tier = entry.getValue();
+            long before = dispatch.moved;
+            if (storage == null || !move(storage, dispatch, null, Math.min(dispatch.remaining, kind.amount(tier)), null)) continue;
+            record(entry.getValue().path(), dispatch.moved - before, false, true);
+            if (dispatch.tier == null) dispatch.tier = tier;
         }
     }
 
-    private boolean chargeable(Map<UUID, BusTier> reached) {
+    private boolean chargeable(Map<UUID, RouteNode.Entrance> reached) {
         for (UUID network : reached.keySet()) if (batteries.pool(network) != null) return true;
         return false;
     }
@@ -470,7 +506,7 @@ public final class TransferEngine<R> {
             return;
         }
         RouteNode route = system.router().route(source.face, kind.type());
-        Map<UUID, BusTier> reached = system.router().reached(source.face, kind.type());
+        Map<UUID, RouteNode.Entrance> reached = system.router().reached(source.face, kind.type());
         boolean chargeable = kind.instant() && chargeable(reached);
         if (route.children.isEmpty() && !chargeable) {
             source.stalled = true;
@@ -509,7 +545,7 @@ public final class TransferEngine<R> {
     }
 
     /** Sends out what the endpoint has, to the targets and then to batteries. */
-    private Dispatch dispatch(Source source, ServerLevel level, Endpoint<R> endpoint, RouteNode route, long limit, @Nullable Map<UUID, BusTier> batteries) {
+    private Dispatch dispatch(Source source, ServerLevel level, Endpoint<R> endpoint, RouteNode route, long limit, @Nullable Map<UUID, RouteNode.Entrance> batteries) {
         BusFilter filter = system.filter(source.face);
         Object2LongMap<R> contents = endpoint.contents(limit, resource -> filter == null || kind.matches(filter, resource));
         Dispatch dispatch = new Dispatch(source, kind.partner(level, source.face.pos()), contents, endpoint, limit);
@@ -585,7 +621,7 @@ public final class TransferEngine<R> {
                     flow.released(entry.getKey(), amount);
                     flow.arrived(entry.getKey(), amount, now);
                 }
-                delivered(route.path(), entry.getKey(), amount);
+                delivered(route.path(), entry.getKey(), amount, false);
                 continue;
             }
             long amount = dispatch.endpoint == null ? entry.getLongValue() : dispatch.endpoint.extract(entry.getKey(), entry.getLongValue());
@@ -626,7 +662,7 @@ public final class TransferEngine<R> {
             if (amount <= 0) continue;
             moved = true;
             limit -= amount;
-            if (path != null) delivered(path, resource, amount);
+            if (path != null) delivered(path, resource, amount, dispatch.pool != null);
         }
         return moved;
     }
@@ -1187,7 +1223,7 @@ public final class TransferEngine<R> {
             long inserted = level == null ? 0 : fill(level, cargo);
             cargo.target = null;
             cargo.amount -= inserted;
-            if (inserted > 0) delivered(cargo.path, cargo.resource, inserted);
+            if (inserted > 0) delivered(cargo.path, cargo.resource, inserted, false);
         }
         int delay = cargo.amount > 0 ? settle(arrival, source) : 0;
         if (cargo.amount > 0) {
@@ -1235,13 +1271,23 @@ public final class TransferEngine<R> {
         return offered;
     }
 
-    private void delivered(RouteNode.Path path, R resource, long amount) {
-        for (UUID network : path.networks()) {
-            if (networks.network(network) != null) history.record(network, amount);
+    /** Counts what moved for all networks and controllers on the way. The first network has no input if its batteries gave it, and the last no output if its batteries took it. */
+    private void record(RouteNode.Path path, long amount, boolean fromBatteries, boolean toBatteries) {
+        List<UUID> passed = path.networks();
+        for (int i = 0; i < passed.size(); i++) {
+            if (networks.network(passed.get(i)) == null) continue;
+            if (i > 0 || !fromBatteries) history.recordInput(passed.get(i), amount);
+            if (i < passed.size() - 1 || !toBatteries) history.recordOutput(passed.get(i), amount);
         }
         for (RouteNode.Hop hop : path.controllers()) {
+            if (hop.network() != null && networks.network(hop.network()) != null) history.record(hop.network(), new Port(hop.controller(), kind.type()), amount);
+        }
+    }
+
+    private void delivered(RouteNode.Path path, R resource, long amount, boolean fromBatteries) {
+        record(path, amount, fromBatteries, false);
+        for (RouteNode.Hop hop : path.controllers()) {
             GlobalPos controller = hop.controller();
-            if (hop.network() != null && networks.network(hop.network()) != null) history.record(hop.network(), new Port(controller, kind.type()), amount);
             ServerLevel level = system.server().getLevel(controller.dimension());
             if (level != null && BusSystem.loaded(level, controller.pos())) kind.passed(level, controller.pos(), resource);
         }

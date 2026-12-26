@@ -255,7 +255,7 @@ public final class PortalTravel {
         to.setLastTrip(new Portal.Trip(name, time, true));
         PortalIndex.get(server).setDirty();
         TransferHistory history = TransferHistory.get(server);
-        history.record(network, 1);
+        history.recordOutput(network, 1);
         history.record(network, PortalSystem.port(from), 1);
         history.record(network, PortalSystem.port(to), 1);
     }

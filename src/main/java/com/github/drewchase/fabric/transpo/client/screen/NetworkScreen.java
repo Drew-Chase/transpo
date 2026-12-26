@@ -119,7 +119,7 @@ public abstract class NetworkScreen<M extends NetworkControllerMenu> extends Pan
         };
         if (Objects.equals(watch, watched)) return;
         watched = watch;
-        send(watch != null ? watch : new Watch(Optional.empty(), false, NodePackets.WHOLE_NETWORK, false, Range.LIVE));
+        send(watch != null ? watch : new Watch(Optional.empty(), false, NodePackets.WHOLE_NETWORK, NodePackets.Measure.OUTPUT, Range.LIVE));
     }
 
     public void showNodes(NodeList packet) {

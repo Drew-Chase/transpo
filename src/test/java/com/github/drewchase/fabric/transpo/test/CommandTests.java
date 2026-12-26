@@ -312,7 +312,7 @@ final class CommandTests extends TestRig {
         refuses("transpo battery set " + id + " -1", "-1");
         eq("stays the same", 700_000, BatteryTests.pool(network));
         refuses("transpo battery get " + empty.getId(), empty.getName());
-        TransferHistory.get(server).record(network.getId(), 100);
+        TransferHistory.get(server).recordOutput(network.getId(), 100);
         eq("something moved", 0, TransferHistory.get(server).ticksSinceTransfer(network.getId()));
         works("transpo history clear " + id);
         eq("forgets the past", -1, TransferHistory.get(server).ticksSinceTransfer(network.getId()));

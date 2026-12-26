@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 final class Segments extends BaseComponent {
     static final int HEIGHT = 14;
 
-    private final List<Component> labels;
+    private List<Component> labels;
     private final int step;
     private final IntConsumer onSelect;
     private int selected;
@@ -28,6 +28,18 @@ final class Segments extends BaseComponent {
         this.onSelect = onSelect;
         positioning(Positioning.absolute(x, y));
         sizing(Sizing.fixed(step * labels.size() + 2), Sizing.fixed(HEIGHT));
+    }
+
+    /** Offers other options, the first of which is on if the one before is not there anymore. */
+    void options(int x, List<Component> labels) {
+        this.labels = labels;
+        if (selected >= labels.size()) selected = 0;
+        positioning(Positioning.absolute(x, 5));
+        sizing(Sizing.fixed(step * labels.size() + 2), Sizing.fixed(HEIGHT));
+    }
+
+    int selected() {
+        return selected;
     }
 
     @Override

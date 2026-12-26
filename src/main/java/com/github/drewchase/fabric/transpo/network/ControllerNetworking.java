@@ -306,7 +306,7 @@ public final class ControllerNetworking {
             TransferHistory history = TransferHistory.get(player.server);
             List<NetworkRate> rates = new ArrayList<>();
             for (NetworkEntry entry : list.networks()) {
-                float rate = (float) (history.rate(history.moved(entry.id())) / TransferKind.unit(entry.type()));
+                float rate = (float) (history.rate(entry.id()) / TransferKind.unit(entry.type()));
                 BatteryIndex.Pool batteries = BatteryIndex.get(player.server).pool(entry.id());
                 if (rate > 0 || batteries != null) rates.add(new NetworkRate(entry.id(), rate, batteries == null ? 0 : batteries.getAmount(), batteries == null ? 0 : batteries.getCapacity()));
             }

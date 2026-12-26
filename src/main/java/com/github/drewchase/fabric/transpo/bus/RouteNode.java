@@ -1,8 +1,12 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.transfer.TransferOrder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -83,22 +87,61 @@ final class RouteNode {
 
     Path path() {
         if (path == null) {
-            List<UUID> networks = new ArrayList<>();
-            List<Hop> controllers = new ArrayList<>();
-            for (RouteNode node = parent; node != null; node = node.parent) {
-                // An Output controller belongs to the network its parent entered.
-                if (node.controller != null) controllers.add(new Hop(node.network != null ? node.network : node.parent.network, node.controller));
-                if (node.network != null) networks.add(node.network);
-            }
-            Collections.reverse(networks);
-            Collections.reverse(controllers);
-            path = new Path(networks, controllers);
+            path = to(parent);
         }
         return path;
     }
 
+    /** The way to a node, with the node itself. */
+    private static Path to(@Nullable RouteNode end) {
+        List<UUID> networks = new ArrayList<>();
+        List<Hop> controllers = new ArrayList<>();
+        for (RouteNode node = end; node != null; node = node.parent) {
+            // An Output controller belongs to the network its parent entered.
+            if (node.controller != null) controllers.add(new Hop(node.network != null ? node.network : node.parent.network, node.controller));
+            if (node.network != null) networks.add(node.network);
+        }
+        Collections.reverse(networks);
+        Collections.reverse(controllers);
+        return new Path(networks, controllers);
+    }
+
+    /** What this Input controller leads to, for energy that ends in the batteries of its network. */
+    Entrance entrance() {
+        return new Entrance(tier, to(this));
+    }
+
     record Path(List<UUID> networks, List<Hop> controllers) {
         static final Path NONE = new Path(List.of(), List.of());
+
+        void save(CompoundTag tag) {
+            ListTag networks = new ListTag();
+            for (UUID network : this.networks) networks.add(Vanilla.tag(network));
+            ListTag controllers = new ListTag();
+            for (Hop hop : this.controllers) {
+                CompoundTag controller = Face.savePos(hop.controller());
+                if (hop.network() != null) controller.putUUID("network", hop.network());
+                controllers.add(controller);
+            }
+            tag.put("networks", networks);
+            tag.put("controllers", controllers);
+        }
+
+        static Path load(CompoundTag tag) {
+            List<UUID> networks = new ArrayList<>();
+            for (Tag network : tag.getList("networks", Tag.TAG_INT_ARRAY)) networks.add(Vanilla.uuid(network));
+            List<Hop> controllers = new ArrayList<>();
+            for (Tag element : tag.getList("controllers", Tag.TAG_COMPOUND)) {
+                CompoundTag entry = (CompoundTag) element;
+                GlobalPos controller = Face.loadPos(entry);
+                if (controller != null) controllers.add(new Hop(entry.hasUUID("network") ? entry.getUUID("network") : null, controller));
+            }
+            return new Path(networks, controllers);
+        }
+    }
+
+    /** How a source reaches a network: the slowest bus on the way, and the way up to the Input controller of that network. */
+    record Entrance(BusTier tier, Path path) {
     }
 
     /** A controller on the way, and the network it is linked to, which cargo saved by older versions does not know. */

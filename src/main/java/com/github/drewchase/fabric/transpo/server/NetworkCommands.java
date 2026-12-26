@@ -183,7 +183,7 @@ final class NetworkCommands {
         String id = network.getId().toString();
         talk.say(CommandTools.copy(talk.gray("networks.id", id), id, talk.text("copy")));
         if (!network.getMembers().isEmpty()) talk.say(talk.gray("networks.members", String.join(", ", network.getMembers().values())));
-        double rate = history.rate(history.moved(network.getId())) / TransferKind.unit(network.getType());
+        double rate = history.rate(network.getId()) / TransferKind.unit(network.getType());
         talk.say(talk.gray("networks.rate." + network.getType().id(), String.format(Locale.ROOT, "%.1f", rate)));
         BatteryIndex.Pool pool = BatteryIndex.get(server).pool(network.getId());
         if (pool != null) talk.say(talk.gray("battery.stored", pool.getAmount(), pool.getCapacity()));

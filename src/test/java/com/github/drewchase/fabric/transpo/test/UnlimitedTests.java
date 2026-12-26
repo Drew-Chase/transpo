@@ -177,7 +177,7 @@ final class UnlimitedTests extends TestRig {
         });
         // The rate counts whole seconds.
         at(40, () -> {
-            check("tier 5: the network counts it", TransferHistory.get(server).rate(TransferHistory.get(server).moved(network.getId())) > 0, "");
+            check("tier 5: the network counts it", TransferHistory.get(server).rate(TransferHistory.get(server).output(network.getId())) > 0, "");
         });
     }
 

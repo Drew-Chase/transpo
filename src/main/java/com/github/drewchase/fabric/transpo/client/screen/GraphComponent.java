@@ -1,10 +1,12 @@
 package com.github.drewchase.fabric.transpo.client.screen;
 
 import com.github.drewchase.fabric.transpo.bus.EnergyTransferKind;
+import com.github.drewchase.fabric.transpo.bus.TransferKind;
 import com.github.drewchase.fabric.transpo.client.ui.BaseComponent;
 import com.github.drewchase.fabric.transpo.client.ui.Canvas;
 import com.github.drewchase.fabric.transpo.client.ui.Positioning;
 import com.github.drewchase.fabric.transpo.client.ui.Sizing;
+import com.github.drewchase.fabric.transpo.network.NodePackets.Measure;
 import com.github.drewchase.fabric.transpo.network.NodePackets.NodeGraph;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory.Range;
 import com.github.drewchase.fabric.transpo.persistence.TransferHistory;
@@ -38,8 +40,8 @@ final class GraphComponent extends BaseComponent {
         this.type = type;
     }
 
-    static String value(NodeGraph graph, TransferType type, float value) {
-        return graph.stored() ? EnergyTransferKind.energy((long) value) : NetworkText.rate(type, value);
+    static String average(NodeGraph graph, TransferType type) {
+        return graph.measure() == Measure.STORED ? EnergyTransferKind.energy((long) graph.average()) : NetworkText.rate(type, graph.average());
     }
 
     private static int color(TransferType type) {
@@ -52,7 +54,7 @@ final class GraphComponent extends BaseComponent {
     }
 
     /** The next 1, 2, 2.5 or 5 followed by zeros, so the scale stays still while values change a little. */
-    private static double scale(float peak) {
+    private static double scale(double peak) {
         if (peak <= 0) return 1;
         double power = Math.pow(10, Math.floor(Math.log10(peak)));
         double digits = peak / power;
@@ -70,11 +72,13 @@ final class GraphComponent extends BaseComponent {
         Widgets.textRight(context, NetworkText.of("graph.now").getString(), x + width, bottom + 2, Widgets.MUTED);
         List<Float> values = graph == null ? List.of() : graph.values();
         if (values.isEmpty() || graph.peak() <= 0) {
-            Component empty = NetworkText.of(graph == null ? "graph.loading" : graph.stored() ? "graph.empty.stored" : "graph.empty");
+            Component empty = NetworkText.of(graph == null ? "graph.loading" : graph.measure() == Measure.STORED ? "graph.empty.stored" : "graph.empty");
             context.drawString(font, empty, x + (width - font.width(empty)) / 2, y + (bottom - y) / 2 - 4, 0x8A8A94, false);
             return;
         }
-        double top = scale(graph.peak());
+        // In whole buckets, which are many droplets each.
+        long unit = type == TransferType.FLUID ? TransferKind.unit(type) : 1;
+        double top = Math.max(type == TransferType.FLUID ? 0 : 1, scale((double) graph.peak() / unit)) * unit;
         int inner = width - 2;
         int tall = bottom - y - 3;
         int color = color(type);
@@ -91,7 +95,7 @@ final class GraphComponent extends BaseComponent {
             context.fill(x + 1 + column, from, x + 2 + column, to + 1, 0xFF000000 | (point == hovered ? 0xFFFFFF : color));
             previous = level;
         }
-        context.drawString(font, value(graph, type, (float) top), x + 3, y + 3, 0xB8B8C0, true);
+        context.drawString(font, NetworkText.amount(type, (long) top), x + 3, y + 3, 0xB8B8C0, true);
     }
 
     /** The point drawn at this column, or -1 before the graph began. */
@@ -111,7 +115,7 @@ final class GraphComponent extends BaseComponent {
         if (point < 0 || graph.peak() <= 0) return;
         int seconds = (graph.values().size() - 1 - point) * graph.range().step() / 20;
         Component time = seconds == 0 ? NetworkText.of("graph.now") : NetworkText.of("ago", span(seconds));
-        context.tooltip(Widgets.font(), List.of(Component.literal(value(graph, type, graph.values().get(point))), time.copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+        context.tooltip(Widgets.font(), List.of(Component.literal(NetworkText.amount(type, graph.values().get(point).longValue())), time.copy().withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
     }
 
     private static String span(int seconds) {
