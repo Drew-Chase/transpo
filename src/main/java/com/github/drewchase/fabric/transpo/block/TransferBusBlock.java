@@ -141,6 +141,17 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
         return shapes[mask];
     }
 
+    /** The end of a pipe is only drawn where it meets a thinner one, which would leave a gap around itself. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
+        return !(neighbor.getBlock() instanceof TransferBusBlock bus) || bus.kind != kind || bus.arm() >= arm();
+    }
+
+    private int arm() {
+        return (kind == EnergyTransferKind.INSTANCE ? CABLE_ARM : ARM)[tier.ordinal()];
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         for (Direction direction : DIRECTIONS) builder.add(side(direction));

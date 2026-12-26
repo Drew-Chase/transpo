@@ -171,7 +171,7 @@
         "south": "pipe"
       },
       "apply": {
-        "model": "transpo:block/item_transfer_bus_tier_4_pipe",
+        "model": "transpo:block/item_transfer_bus_tier_4_pipe_back",
         "y": 180
       }
     },
@@ -189,7 +189,7 @@
         "west": "pipe"
       },
       "apply": {
-        "model": "transpo:block/item_transfer_bus_tier_4_pipe",
+        "model": "transpo:block/item_transfer_bus_tier_4_pipe_back",
         "y": 270
       }
     },
@@ -198,7 +198,7 @@
         "up": "pipe"
       },
       "apply": {
-        "model": "transpo:block/item_transfer_bus_tier_4_pipe",
+        "model": "transpo:block/item_transfer_bus_tier_4_pipe_up",
         "x": 270
       }
     },

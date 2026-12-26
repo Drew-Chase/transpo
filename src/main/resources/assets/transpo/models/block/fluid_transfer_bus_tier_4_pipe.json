@@ -3,6 +3,7 @@
   "textures": {
     "tube": "transpo:block/fluid_transfer_bus_tier_4_tube",
     "tube_v": "transpo:block/fluid_transfer_bus_tier_4_tube_v",
+    "end": "transpo:block/fluid_transfer_bus_tier_4_hub",
     "particle": "transpo:block/fluid_transfer_bus_tier_4_tube"
   },
   "elements": [
@@ -19,6 +20,16 @@
         3
       ],
       "faces": {
+        "north": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        },
         "east": {
           "uv": [
             13,
@@ -105,6 +116,56 @@
             16
           ],
           "texture": "#tube_v"
+        }
+      }
+    },
+    {
+      "name": "cap",
+      "from": [
+        4,
+        5,
+        0
+      ],
+      "to": [
+        5,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5,
+            12,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "cap",
+      "from": [
+        11,
+        5,
+        0
+      ],
+      "to": [
+        12,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            5,
+            5,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
         }
       }
     }

@@ -1,0 +1,173 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tube": "transpo:block/fluid_transfer_bus_tier_5_tube",
+    "tube_v": "transpo:block/fluid_transfer_bus_tier_5_tube_v",
+    "end": "transpo:block/fluid_transfer_bus_tier_5_hub",
+    "particle": "transpo:block/fluid_transfer_bus_tier_5_tube"
+  },
+  "elements": [
+    {
+      "name": "tube_v",
+      "from": [
+        5,
+        4,
+        0
+      ],
+      "to": [
+        11,
+        12,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            13,
+            4,
+            16,
+            12
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            3,
+            12
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            11,
+            16,
+            5,
+            13
+          ],
+          "texture": "#tube_v"
+        },
+        "down": {
+          "uv": [
+            11,
+            3,
+            5,
+            0
+          ],
+          "texture": "#tube_v"
+        }
+      }
+    },
+    {
+      "name": "tube_h",
+      "from": [
+        4,
+        5,
+        0
+      ],
+      "to": [
+        12,
+        11,
+        3
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            13,
+            5,
+            16,
+            11
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            3,
+            11
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            12,
+            16,
+            4,
+            13
+          ],
+          "texture": "#tube_v"
+        },
+        "down": {
+          "uv": [
+            12,
+            3,
+            4,
+            0
+          ],
+          "texture": "#tube_v"
+        }
+      }
+    },
+    {
+      "name": "cap",
+      "from": [
+        4,
+        5,
+        0
+      ],
+      "to": [
+        5,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5,
+            12,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "name": "cap",
+      "from": [
+        11,
+        5,
+        0
+      ],
+      "to": [
+        12,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            5,
+            5,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        }
+      }
+    }
+  ]
+}

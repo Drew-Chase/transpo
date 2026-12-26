@@ -3,6 +3,7 @@
   "textures": {
     "tube": "transpo:block/item_transfer_bus_tier_2_tube",
     "tube_v": "transpo:block/item_transfer_bus_tier_2_tube_v",
+    "end": "transpo:block/item_transfer_bus_tier_2_hub",
     "particle": "transpo:block/item_transfer_bus_tier_2_tube"
   },
   "elements": [
@@ -19,6 +20,16 @@
         4
       ],
       "faces": {
+        "north": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        },
         "east": {
           "uv": [
             12,

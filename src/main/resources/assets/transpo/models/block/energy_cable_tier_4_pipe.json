@@ -3,6 +3,7 @@
   "textures": {
     "tube": "transpo:block/energy_cable_tier_4_tube",
     "tube_v": "transpo:block/energy_cable_tier_4_tube_v",
+    "end": "transpo:block/energy_cable_tier_4_hub",
     "particle": "transpo:block/energy_cable_tier_4_tube"
   },
   "elements": [
@@ -19,6 +20,16 @@
         4
       ],
       "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        },
         "east": {
           "uv": [
             12,

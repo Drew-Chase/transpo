@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tube": "transpo:block/energy_cable_tier_4_tube",
+    "tube_v": "transpo:block/energy_cable_tier_4_tube_v",
+    "end": "transpo:block/energy_cable_tier_4_hub",
+    "particle": "transpo:block/energy_cable_tier_4_tube"
+  },
+  "elements": [
+    {
+      "name": "tube",
+      "from": [
+        5,
+        5,
+        0
+      ],
+      "to": [
+        11,
+        11,
+        4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#end",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            4,
+            11,
+            0,
+            5
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            16,
+            11,
+            12,
+            5
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            11,
+            4
+          ],
+          "texture": "#tube_v"
+        },
+        "down": {
+          "uv": [
+            5,
+            12,
+            11,
+            16
+          ],
+          "texture": "#tube_v"
+        }
+      }
+    }
+  ]
+}
