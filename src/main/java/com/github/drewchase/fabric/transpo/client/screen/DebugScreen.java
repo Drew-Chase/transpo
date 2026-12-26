@@ -83,7 +83,7 @@ public class DebugScreen extends PanelScreen<DebugMenu> {
     private static Map<Item, Fluid> buckets() {
         Map<Item, Fluid> buckets = new LinkedHashMap<>();
         for (Fluid fluid : BuiltInRegistries.FLUID) {
-            if (fluid.getBucket() != Items.AIR && fluid.isSource(fluid.defaultFluidState())) buckets.putIfAbsent(fluid.getBucket(), fluid);
+            if (Vanilla.bucket(fluid) != Items.AIR && fluid.isSource(fluid.defaultFluidState())) buckets.putIfAbsent(Vanilla.bucket(fluid), fluid);
         }
         return buckets;
     }
@@ -150,7 +150,7 @@ public class DebugScreen extends PanelScreen<DebugMenu> {
                 return;
             }
             Map<Item, Fluid> buckets = buckets();
-            Item now = BuiltInRegistries.FLUID.byId(row.resource()).getBucket();
+            Item now = Vanilla.bucket(BuiltInRegistries.FLUID.byId(row.resource()));
             open(new IconPickerDialog(DebugScreen.this, text("pick.fluid"), "", buckets.keySet(), now, bucket -> {
                 if (buckets.containsKey(bucket)) send(row.mode(), row.amount(), BuiltInRegistries.FLUID.getId(buckets.get(bucket)));
             }));
@@ -178,7 +178,7 @@ public class DebugScreen extends PanelScreen<DebugMenu> {
             } else if (state.resource() != 0) {
                 Fluid fluid = BuiltInRegistries.FLUID.byId(state.resource());
                 name = FluidTraits.name(FluidKey.of(fluid));
-                icon = new ItemStack(fluid.getBucket());
+                icon = new ItemStack(Vanilla.bucket(fluid));
             }
             pick.setMessage(Component.literal(Widgets.fit(name.getString(), 70)));
             pick.tooltip(name);

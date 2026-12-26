@@ -88,6 +88,11 @@ public final class Vanilla {
         return Direction./*? if >=1.21.2 {*//*getApproximateNearest*//*?} else {*/getNearest/*?}*/(x, y, z);
     }
 
+    /** The bucket with this fluid, or air if there is none. */
+    public static Item bucket(net.minecraft.world.level.material.Fluid fluid) {
+        return /*? if >=26.4 {*//*net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(fluid.getBucket())*//*?} else {*/fluid.getBucket()/*?}*/;
+    }
+
     /** The name of an item, without what a stack of it adds. */
     public static Component name(Item item) {
         //? if >=26.1 {

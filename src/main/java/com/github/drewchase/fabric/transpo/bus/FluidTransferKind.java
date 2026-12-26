@@ -1,5 +1,6 @@
 package com.github.drewchase.fabric.transpo.bus;
 
+import com.github.drewchase.fabric.transpo.compat.Vanilla;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkControllerBlockEntity;
 import com.github.drewchase.fabric.transpo.config.Settings;
 import com.github.drewchase.fabric.transpo.storage.BlockStorages;
@@ -165,7 +166,7 @@ public final class FluidTransferKind implements TransferKind<FluidKey> {
 
     @Override
     public Item icon(FluidKey resource) {
-        Item bucket = /*? if >=26.4 {*//*net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(resource.getFluid().getBucket())*//*?} else {*/resource.getFluid().getBucket()/*?}*/;
+        Item bucket = Vanilla.bucket(resource.getFluid());
         return bucket == Items.AIR ? Items.BUCKET : bucket;
     }
 }
