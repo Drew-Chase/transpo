@@ -251,8 +251,8 @@ final class DebugTests extends TestRig {
             who.containerMenu = who.inventoryMenu;
             send(who, packet);
             check("debug: no change without the screen", block.energy().mode() == Mode.OFF, block.energy().mode());
-            TankTests.click(who, pos, ItemStack.EMPTY);
-            check("debug: its screen opens in creative", who.containerMenu instanceof DebugMenu menu && menu.pos().equals(pos), who.containerMenu);
+            // NeoForge refuses to open a screen for a player without a real client. ClientSteps opens it with one.
+            who.containerMenu = new DebugMenu(2, w, pos, who);
             send(who, new SetDebugRow(pos.above(), ENERGY, Mode.MAKE.ordinal(), 700, 0));
             send(who, new SetDebugRow(pos, 3, Mode.MAKE.ordinal(), 700, 0));
             send(who, new SetDebugRow(pos, -1, Mode.MAKE.ordinal(), 700, 0));
