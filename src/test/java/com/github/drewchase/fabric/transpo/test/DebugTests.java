@@ -229,7 +229,8 @@ final class DebugTests extends TestRig {
     private static void rules() {
         BlockPos pos = next();
         DebugBlockEntity block = place(pos);
-        at(20, () -> {
+        // Not earlier, because the sound checks of the tanks listen to the player who joined last.
+        at(60, () -> {
             ServerPlayer who = PortalTests.real("debugger", w, Vec3.atCenterOf(pos.north(2)));
             SetDebugRow packet = new SetDebugRow(pos, ENERGY, Mode.MAKE.ordinal(), 700, 0);
             who.setGameMode(GameType.SURVIVAL);
@@ -240,7 +241,7 @@ final class DebugTests extends TestRig {
             check("debug: no change in survival, whatever the client says", block.energy().mode() == Mode.OFF, block.energy().mode());
             ToolTests.wrench(who, pos, Direction.NORTH, true);
             check("debug: no wrench picks it up in survival", w.getBlockState(pos).getBlock() instanceof DebugBlock, w.getBlockState(pos));
-            check("debug: it cannot be broken in survival", w.getBlockState(pos).getDestroySpeed(w, pos) < 0 && Block.getDrops(w.getBlockState(pos), w, pos, block).isEmpty(), "");
+            check("debug: it cannot be broken in survival", w.getBlockState(pos).getDestroySpeed(w, pos) < 0 && Block.getDrops(w.getBlockState(pos), w, pos, block, who, who.getMainHandItem()).isEmpty(), "");
             Game.operator(server, who, true);
             check("debug: operators may in survival", DebugBlock.mayUse(who), "");
             Game.operator(server, who, false);
