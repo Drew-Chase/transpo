@@ -37,6 +37,10 @@ Current state (update this as features land):
 - The input bus owns the items it grabbed until they are delivered. `TransferBusBlockEntity` saves them as `Held` in its
   NBT, and the engine creates it only on buses that pull. Failed deliveries return to the source inventory, then wait in
   the bus. Breaking the bus drops them.
+- What waits in the bus (`TransferEngine.returned`, by side) goes before new goods of the same kind from that side. Otherwise those take every
+  place that becomes free, and it piles up. `Returned` puts it in front of the source as one storage, so both fill one operation together,
+  because some targets take only whole steps. Everything else the source has goes on. The tries every
+  `retry_delay` go on beside that, for the source inventory and for sides that are not polled.
 - On arrival the engine checks that the route still exists, so cutting a line returns its cargo to the source.
 - One operation can fill several outputs of the same tier. `Target` reserves space per side, and its `credit` lets a line
   keep its rate into a destination that is being emptied. A `Target.Space` is the room that one or more
