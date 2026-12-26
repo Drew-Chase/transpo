@@ -1,5 +1,7 @@
 package com.github.drewchase.fabric.transpo.test;
 
+import com.github.drewchase.fabric.transpo.block.ControllerBlock;
+import com.github.drewchase.fabric.transpo.transfer.ControllerMode;
 import com.github.drewchase.fabric.transpo.block.NetworkBatteryBlock;
 import com.github.drewchase.fabric.transpo.block.TankBlock;
 import com.github.drewchase.fabric.transpo.block.entity.NetworkBatteryBlockEntity;
@@ -24,6 +26,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
@@ -49,6 +52,9 @@ public class JoinedBatteryTests extends TestRig {
         placing();
         access();
         carried();
+        clicked();
+        otherTiers();
+        held();
         apart();
         unlinked();
         breaking();
@@ -189,7 +195,113 @@ public class JoinedBatteryTests extends TestRig {
         eq("carried: its energy comes along", 1_500, BatteryTests.pool(n));
         check("carried: the name that was there stays", NodeIndex.get(server).name(BatteryTests.k(second)).equals("Cellar"), NodeIndex.get(server).name(BatteryTests.k(second)));
         BlockPos third = place(player, holding(1, 70, m, ""), second, Direction.EAST);
-        check("carried: another network stays apart", m.getId().equals(network(third)) && group(second).size() == 2 && BatteryTests.pool(m) == 70, network(third));
+        check("carried: placed on others, it takes over their network", n.getId().equals(network(third)) && group(second).size() == 3, network(third));
+        eq("carried: and brings its energy", 1_570, BatteryTests.pool(n));
+        // On the ground beside them, it keeps the network somebody chose for it.
+        w.setBlockAndUpdate(p.north().below(), Blocks.STONE.defaultBlockState());
+        BlockPos beside = place(player, holding(1, 30, m, ""), p.north().below(), Direction.UP);
+        check("carried: beside others it keeps its own network", m.getId().equals(network(beside)) && group(p).size() == 3 && BatteryTests.pool(m) == 30, network(beside));
+        // A private network must not take what a stranger places.
+        Network secret = closed(someone("keeper"));
+        BlockPos q = next();
+        BatteryTests.bat(q, 1, 10, null);
+        block(q).link(secret, someone("keeper"));
+        BlockPos own = place(someone("guest"), holding(1, 40, m, ""), q, Direction.EAST);
+        check("carried: on a private one it keeps its own", m.getId().equals(network(own)) && group(q).size() == 1, network(own));
+    }
+
+    /** The way a player does it: sneaking, because the battery would open its screen otherwise. */
+    private static void clicked() {
+        BlockPos p = next();
+        Network n = net(TransferType.ENERGY);
+        BatteryTests.bat(p, 1, 1_000, n);
+        w.setBlockAndUpdate(p.east().below(), Blocks.STONE.defaultBlockState());
+        at(70, () -> {
+            ServerPlayer who = PortalTests.real("builder", w, Vec3.atCenterOf(p.north(2)));
+            who.setGameMode(GameType.SURVIVAL);
+            sneakClick(who, new ItemStack(battery(1), 2), p, Direction.UP);
+            check("clicked: on a battery it is on the same network", n.getId().equals(network(p.above())) && group(p).size() == 2, network(p.above()));
+            eq("clicked: one was used", 1, who.getMainHandItem().getCount());
+            sneakClick(who, new ItemStack(battery(1)), p.east().below(), Direction.UP);
+            check("clicked: on the ground beside it as well", n.getId().equals(network(p.east())) && group(p).size() == 3, network(p.east()));
+        });
+        at(95, () -> check("clicked: they look like one", shows(p, Direction.UP, Direction.EAST), w.getBlockState(p)));
+    }
+
+    private static void sneakClick(ServerPlayer who, ItemStack stack, BlockPos pos, Direction side) {
+        who.setShiftKeyDown(true);
+        who.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        who.gameMode.useItemOn(who, w, stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(side.getStepX() * .5, side.getStepY() * .5, side.getStepZ() * .5), side, pos, false));
+        who.setShiftKeyDown(false);
+    }
+
+    /** Other tiers do not join, but they are on the same network. */
+    private static void otherTiers() {
+        BlockPos p = next();
+        Network n = net(TransferType.ENERGY), m = net(TransferType.ENERGY);
+        BatteryTests.bat(p, 4, 1_000, n);
+        BlockPos on = place(player, new ItemStack(battery(1)), p, Direction.UP);
+        check("other tier: placed on a battery, it is on its network", n.getId().equals(network(on)), network(on));
+        w.setBlockAndUpdate(p.east().below(), Blocks.STONE.defaultBlockState());
+        BlockPos beside = place(player, new ItemStack(battery(2)), p.east().below(), Direction.UP);
+        check("other tier: on the ground beside it as well", n.getId().equals(network(beside)), network(beside));
+        check("other tier: but they do not join", group(p).size() == 1 && group(on).size() == 1 && group(beside).size() == 1 && shows(p) && shows(on) && shows(beside), w.getBlockState(on));
+        // One of the same tier counts more.
+        BlockPos q = next();
+        BatteryTests.bat(q.west(), 2, 0, m);
+        BatteryTests.bat(q.east(), 1, 0, n);
+        w.setBlockAndUpdate(q.below(), Blocks.STONE.defaultBlockState());
+        BlockPos middle = place(player, new ItemStack(battery(1)), q.below(), Direction.UP);
+        check("other tier: the same tier goes first", n.getId().equals(network(middle)) && group(middle).size() == 2, network(middle));
+        // Batteries nobody linked stay that way.
+        BlockPos r = next();
+        BatteryTests.bat(r, 4, 0, null);
+        BlockPos linked = place(player, holding(1, 0, n, ""), r, Direction.UP);
+        check("other tier: a linked one links no other tier", network(r) == null && n.getId().equals(network(linked)), network(r));
+    }
+
+    /** Sneaking and clicking a controller links the batteries in the hand. */
+    private static void held() {
+        BlockPos p = next();
+        Network n = net(TransferType.ENERGY), items = net(TransferType.ITEM);
+        controller(w, p, TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.INPUT, n);
+        controller(w, p.east(4), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.INPUT, null);
+        controller(w, p.south(4), TranspoRegistries.ITEM_NETWORK_CONTROLLER_BLOCK, ControllerMode.INPUT, items);
+        w.setBlockAndUpdate(p.west(4), TranspoRegistries.UNIVERSAL_CONTROLLER.defaultBlockState());
+        ControllerBlock.link(w, p.west(4), n, player);
+        ServerPlayer keeper = someone("keeper");
+        Network secret = closed(keeper);
+        w.setBlockAndUpdate(p.north(4), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK.defaultBlockState());
+        ControllerBlock.link(w, p.north(4), secret, keeper);
+        at(75, () -> {
+            ServerPlayer who = PortalTests.real("linker", w, Vec3.atCenterOf(p.above(2)));
+            who.setGameMode(GameType.SURVIVAL);
+            sneakClick(who, new ItemStack(battery(1), 5), p, Direction.UP);
+            ItemStack stack = who.getMainHandItem();
+            check("held: the whole stack is linked", stack.getCount() == 5 && n.getId().equals(linked(stack)) && Game.block(stack).getString("network").equals(n.getName()), Game.block(stack));
+            check("held: nothing is placed", w.getBlockState(p.above()).isAir(), w.getBlockState(p.above()));
+            BlockPos far = p.above(8);
+            w.setBlockAndUpdate(far.below(), Blocks.STONE.defaultBlockState());
+            place(who, stack, far.below(), Direction.UP);
+            check("held: once placed it is on the network", n.getId().equals(network(far)), network(far));
+            ItemStack drop = Block.getDrops(w.getBlockState(far), w, far, w.getBlockEntity(far), who, ItemStack.EMPTY).get(0);
+            check("held: it stacks with one that was picked up", stack.getCount() == 4 && Game.block(stack).equals(Game.block(drop)), Game.block(stack) + " " + Game.block(drop));
+            sneakClick(who, holding(1, 700, null, "Spare"), p, Direction.UP);
+            check("held: it keeps its energy and name", Game.block(who.getMainHandItem()).getLong("Energy") == 700 && NodeIndex.nameOf(Game.block(who.getMainHandItem())).equals("Spare") && n.getId().equals(linked(who.getMainHandItem())), Game.block(who.getMainHandItem()));
+            sneakClick(who, new ItemStack(battery(3)), p.west(4), Direction.UP);
+            check("held: a universal controller links as well", n.getId().equals(linked(who.getMainHandItem())), Game.block(who.getMainHandItem()));
+            sneakClick(who, new ItemStack(battery(1)), p.east(4), Direction.UP);
+            check("held: a controller without a network links nothing", linked(who.getMainHandItem()) == null && who.getMainHandItem().getCount() == 1 && w.getBlockState(p.east(4).above()).isAir(), "");
+            sneakClick(who, new ItemStack(battery(1)), p.north(4), Direction.UP);
+            check("held: no link to a private network", linked(who.getMainHandItem()) == null && who.getMainHandItem().getCount() == 1, "");
+            sneakClick(who, new ItemStack(battery(1)), p.south(4), Direction.UP);
+            check("held: on an item controller it is placed as before", w.getBlockState(p.south(4).above()).is(battery(1)), w.getBlockState(p.south(4).above()));
+        });
+    }
+
+    private static UUID linked(ItemStack stack) {
+        CompoundTag tag = Game.block(stack);
+        return tag.hasUUID("NetworkId") ? tag.getUUID("NetworkId") : null;
     }
 
     private static void apart() {
