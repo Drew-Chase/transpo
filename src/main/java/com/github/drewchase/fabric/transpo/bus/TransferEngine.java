@@ -197,7 +197,11 @@ public final class TransferEngine<R> {
         long wanted;
         int pause = Buffer.REFUSED_TICKS;
         if (kind.instant()) {
-            wanted = route.children.isEmpty() && !chargeable(system.router().reached(source, kind.type())) ? 0 : amount;
+            long waiting = buffer.amount(resource);
+            long room = roomNow(source, route, resource, waiting, amount);
+            wanted = Math.min(amount, room - waiting);
+            // Once something has room, the next tick may have more. A machine that is full can wait as long as it does for a cable that pulls.
+            pause = room > 0 ? 1 : Settings.CABLE_IDLE_DELAY.asInt();
         } else {
             List<RouteNode> ends = new ArrayList<>();
             collect(route, ends);
@@ -217,6 +221,38 @@ public final class TransferEngine<R> {
         }
         if (wanted <= 0) buffer.refuse(resource, tick + pause);
         return Math.max(0, wanted);
+    }
+
+    /** How much energy batteries and machines have room for together, up to what waits already and what comes. Anything more would only disappear in the buffer. */
+    private long roomNow(Face source, RouteNode route, R resource, long waiting, long amount) {
+        long most = waiting + amount;
+        long room = 0;
+        for (UUID network : system.router().reached(source, kind.type()).keySet()) {
+            BatteryIndex.Pool pool = batteries.pool(network);
+            if (pool == null || !pool.supplies(source.dimension())) continue;
+            room += Math.max(0, pool.getCapacity() - pool.getAmount());
+            if (room >= most) return most;
+        }
+        List<RouteNode> ends = new ArrayList<>();
+        collect(route, ends);
+        if (ends.isEmpty()) return room;
+        ServerLevel from = system.server().getLevel(source.dimension());
+        Object2LongMap<R> offered = new Object2LongLinkedOpenHashMap<>(1);
+        offered.put(resource, amount);
+        asking = true;
+        // In one transaction, so a machine that several cables reach counts once.
+        try (Transaction transaction = Transaction.openAnywhere()) {
+            for (RouteNode end : ends) {
+                String obstacle = obstacle(source, from, end, offered);
+                // The engine only loads it for energy that is there, and only then it shows whether it has room.
+                if ("target_not_loaded".equals(obstacle) && waiting == 0) return most;
+                if (obstacle == null) room += endpoint(system.server().getLevel(end.face.dimension()), end.face).insert(resource, most - room, transaction);
+                if (room >= most) return most;
+            }
+        } finally {
+            asking = false;
+        }
+        return room;
     }
 
     /** How much of this a target would take now, also over several operations. */

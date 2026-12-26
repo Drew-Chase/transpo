@@ -10,6 +10,7 @@ import com.github.drewchase.fabric.transpo.bus.FaceMode;
 import com.github.drewchase.fabric.transpo.bus.FluidTransferKind;
 import com.github.drewchase.fabric.transpo.bus.ItemTransferKind;
 import com.github.drewchase.fabric.transpo.bus.TransferKind;
+import com.github.drewchase.fabric.transpo.bus.BusTier;
 import com.github.drewchase.fabric.transpo.persistence.BatteryIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex;
 import com.github.drewchase.fabric.transpo.persistence.ControllerIndex.Port;
@@ -79,6 +80,7 @@ final class ControllerPipeTests extends TestRig {
         memberRemoved();
         severalOwners();
         offWhileFull();
+        nowhereToGo();
         pickedUp();
         pickedUpWithFluid();
         spillsBesidePipes();
@@ -554,11 +556,14 @@ final class ControllerPipeTests extends TestRig {
         BlockPos output = pipe.south(4), cable = output.east();
         controller(w, output, TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.OUTPUT, network);
         w.setBlockAndUpdate(cable, cable(2).defaultBlockState());
-        machine[0] = cell(w, cable.east(), 0, 10, true, false);
+        machine[0] = cell(w, cable.east(), 0, 1000, true, false);
         mode(w, cable, Direction.EAST, FaceMode.PUSH);
         long[] got = new long[1];
-        every(10, 40, () -> got[0] += TestPlatform.insertEnergy(w, input, PIPE, 1000, true));
+        at(10, () -> TestPlatform.insertEnergy(w, input, PIPE, 1000, false));
         at(40, () -> {
+            // Something else fills the machine before the energy gets there.
+            got[0] = TestPlatform.insertEnergy(w, input, PIPE, 1000, true);
+            machine[0].amount = 1000;
             check("full: energy waits in the controller", held(input, EnergyTransferKind.INSTANCE, Energy.E) > 0, held(input, EnergyTransferKind.INSTANCE, Energy.E));
             ToolTests.wrench(player, input, PIPE, false);
             check("full: the wrench switches the side off", !BusSystem.get(server).connects(w, input, PIPE, TransferType.ENERGY), "");
@@ -567,8 +572,85 @@ final class ControllerPipeTests extends TestRig {
         at(50, () -> {
             ToolTests.wrench(player, input, PIPE, false);
             check("full: and on again", BusSystem.get(server).connects(w, input, PIPE, TransferType.ENERGY), "");
-            eq("full: nothing is lost", got[0], machine[0].amount + held(input, EnergyTransferKind.INSTANCE, Energy.E));
+            eq("full: nothing is lost", got[0], machine[0].amount - 1000 + held(input, EnergyTransferKind.INSTANCE, Energy.E));
         });
+    }
+
+    /** A generator keeps its energy when nothing has room for it. */
+    private static void nowhereToGo() {
+        for (boolean universal : new boolean[]{false, true}) {
+            String name = "nowhere: " + (universal ? "universal, " : "");
+            BlockPos pipe = next();
+            Network network = net(TransferType.ENERGY);
+            BlockPos input = piped(pipe, universal, ControllerMode.INPUT, network);
+            BlockPos battery = pipe.south(2);
+            long capacity = BatteryIndex.capacity(BusTier.TIER_1);
+            BatteryTests.bat(battery, 1, capacity - 500, network);
+            long[] pushed = new long[1];
+            every(10, 60, () -> pushed[0] += TestPlatform.insertEnergy(w, input, PIPE, 400, true));
+            at(60, () -> {
+                eq(name + "a controller takes only what the batteries have room for", 500, pushed[0]);
+                eq(name + "and nothing stays in it", 0, held(input, EnergyTransferKind.INSTANCE, Energy.E));
+                eq(name + "they are full", capacity, BatteryTests.pool(network));
+                eq(name + "a try says the same", 0, Math.max(0, TestPlatform.insertEnergy(w, input, PIPE, 400, false)));
+                BatteryIndex.get(server).pool(network.getId()).set(capacity - 700);
+            });
+            every(61, 90, () -> pushed[0] += TestPlatform.insertEnergy(w, input, PIPE, 400, true));
+            at(90, () -> eq(name + "it goes on once there is room", 1200, pushed[0]));
+        }
+
+        // Without batteries, for a machine behind an Output.
+        BlockPos pipe = next(), output = pipe.south(4), cable = output.east();
+        Network network = net(TransferType.ENERGY);
+        BlockPos input = piped(pipe, false, ControllerMode.INPUT, network);
+        at(9, () -> eq("nowhere: nothing without a target", 0, Math.max(0, TestPlatform.insertEnergy(w, input, PIPE, 400, true))));
+        SimpleEnergyStorage[] machine = new SimpleEnergyStorage[1];
+        at(10, () -> {
+            controller(w, output, TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.OUTPUT, network);
+            w.setBlockAndUpdate(cable, cable(2).defaultBlockState());
+            machine[0] = cell(w, cable.east(), 0, 1000, true, false);
+            mode(w, cable, Direction.EAST, FaceMode.PUSH);
+        });
+        long[] got = new long[1], used = new long[1];
+        every(20, 60, () -> got[0] += TestPlatform.insertEnergy(w, input, PIPE, 400, true));
+        at(60, () -> eq("nowhere: a machine gets what fits and no more", 1000, got[0]));
+        // It keeps running although nothing is stored on the way.
+        every(61, 261, () -> {
+            long use = Math.min(20, machine[0].amount);
+            machine[0].amount -= use;
+            used[0] += use;
+            got[0] += TestPlatform.insertEnergy(w, input, PIPE, 400, true);
+        });
+        at(262, () -> {
+            eq("nowhere: a machine that works never waits", 200 * 20, used[0]);
+            eq("nowhere: nothing is lost or made", got[0], machine[0].amount + used[0] + held(input, EnergyTransferKind.INSTANCE, Energy.E));
+        });
+
+        // A machine and batteries share what one push brings.
+        BlockPos third = next(), way = third.south(4).east();
+        Network both = net(TransferType.ENERGY);
+        BlockPos entry = piped(third, false, ControllerMode.INPUT, both);
+        BatteryTests.bat(third.south(2), 1, capacity(300), both);
+        controller(w, third.south(4), TranspoRegistries.ENERGY_NETWORK_CONTROLLER_BLOCK, ControllerMode.OUTPUT, both);
+        w.setBlockAndUpdate(way, cable(2).defaultBlockState());
+        cell(w, way.east(), 0, 200, true, false);
+        mode(w, way, Direction.EAST, FaceMode.PUSH);
+        at(10, () -> TestPlatform.insertEnergy(w, entry, PIPE, 4000, false));
+        at(20, () -> eq("nowhere: the room of all counts together", 500, TestPlatform.insertEnergy(w, entry, PIPE, 4000, true)));
+
+        // A generator that pushes into a cable.
+        BlockPos generator = next(), line = generator.east();
+        w.setBlockAndUpdate(generator, Blocks.ENCHANTING_TABLE.defaultBlockState());
+        w.setBlockAndUpdate(line, cable(2).defaultBlockState());
+        cell(w, line.east(), 0, 1000, true, false);
+        mode(w, line, Direction.EAST, FaceMode.PUSH);
+        long[] into = new long[1];
+        every(10, 60, () -> into[0] += Math.max(0, TestPlatform.insertEnergy(w, line, PIPE, 400, true)));
+        at(60, () -> eq("nowhere: a cable takes no more either", 1000, into[0]));
+    }
+
+    private static long capacity(long free) {
+        return BatteryIndex.capacity(BusTier.TIER_1) - free;
     }
 
     /** The sneaking wrench hands over the controller, and what it holds must not be in the item as well. */

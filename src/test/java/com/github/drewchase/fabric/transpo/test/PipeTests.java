@@ -1999,8 +1999,18 @@ final class PipeTests extends TestRig {
         Block bus = cable(1);
         for (BlockPos pos : new BlockPos[]{pipe.east(), pipe.east().south(), pipe.south()}) w.setBlockAndUpdate(pos, bus.defaultBlockState());
         mode(w, pipe.south(), Direction.NORTH, FaceMode.PUSH);
-        at(20, () -> eq("pipe: takes energy", 100, TestPlatform.insertEnergy(w, pipe.east(), Direction.WEST, 100, true)));
-        every(21, 60, () -> TestPlatform.extractEnergy(w, pipe.south(), Direction.NORTH, 0, true));
+        at(15, () -> eq("pipe: takes no energy that could only go back", 0, Math.max(0, TestPlatform.insertEnergy(w, pipe.east(), Direction.WEST, 100, true))));
+        SimpleEnergyStorage[] machine = new SimpleEnergyStorage[1];
+        at(16, () -> {
+            machine[0] = cell(w, pipe.east(2), 0, 100, true, false);
+            mode(w, pipe.east(), Direction.EAST, FaceMode.PUSH);
+        });
+        at(30, () -> {
+            eq("pipe: takes energy", 100, TestPlatform.insertEnergy(w, pipe.east(), Direction.WEST, 100, true));
+            // Something else fills the machine before the energy gets there.
+            machine[0].amount = 100;
+        });
+        every(31, 60, () -> TestPlatform.extractEnergy(w, pipe.south(), Direction.NORTH, 0, true));
         at(60, () -> eq("pipe: energy does not go back to the same pipe", 100, waiting(pipe.east(), EnergyTransferKind.INSTANCE, Energy.E)));
     }
 
