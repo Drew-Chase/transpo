@@ -405,6 +405,8 @@ public class TransferBusBlock extends ModBlock implements EntityBlock, SimpleWat
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (placer instanceof Player player && level instanceof ServerLevel serverLevel) {
+            // Forge and NeoForge call onPlace only after this when a player places it.
+            BusSystem.get(serverLevel.getServer()).place(serverLevel, pos, this);
             BusSystem.get(serverLevel.getServer()).claim(serverLevel, pos, player);
             PumpBlock.connect(serverLevel, pos, player);
             if (kind == EnergyTransferKind.INSTANCE) connectEnergy(serverLevel, pos);

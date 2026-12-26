@@ -218,6 +218,8 @@ public class NetworkBatteryBlock extends ModBlock implements EntityBlock, Conver
         NodeIndex names = NodeIndex.get(server.getServer());
         TranspoNetworks networks = TranspoNetworks.get(server.getServer());
         GlobalPos key = ControllerIndex.key(server, pos);
+        // Forge and NeoForge call onPlace only after this when a player places it.
+        index.place(key, tier);
         // It may already have a share of what the batteries beside it hold.
         if (tag != null) index.fill(key, index.energy(key) + tag.getLong("Energy"));
         if (placer instanceof Player player) {
