@@ -184,6 +184,42 @@ public class TestClient  {
         });
     }
 
+    /** Whether no chunk waits to be built. */
+    private boolean hasBuiltAll() {
+        //? if >=1.21.6 && <1.21.9 {
+        /*// These versions count what waits, but forget to take off what was cancelled. After that they never say that they are done, so this looks into the list.
+        var dispatcher = client.levelRenderer.getSectionRenderDispatcher();
+        if (dispatcher == null || dispatcher.getToUpload() > 0) return false;
+        try {
+            Object queue = field(dispatcher, net.minecraft.client.renderer.chunk.CompileTaskDynamicQueue.class);
+            boolean empty = ((List<?>) field(queue, List.class)).isEmpty();
+            if (empty && dispatcher.getCompileQueueSize() > 0 && !miscounted) {
+                miscounted = true;
+                System.out.println("RIG the game miscounts its chunks: " + dispatcher.getCompileQueueSize());
+            }
+            return empty;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        *///?} else {
+        return client.levelRenderer./*? if >=1.20.2 {*//*hasRenderedAllSections*//*?} else {*/hasRenderedAllChunks/*?}*/();
+        //?}
+    }
+
+    //? if >=1.21.6 && <1.21.9 {
+    /*private boolean miscounted;
+
+    /^* Finds a field by its type, because its name differs in the game that players have. ^/
+    private static Object field(Object owner, Class<?> type) throws ReflectiveOperationException {
+        for (Field field : owner.getClass().getDeclaredFields()) {
+            if (field.getType() != type) continue;
+            field.setAccessible(true);
+            return field.get(owner);
+        }
+        throw new NoSuchFieldException(type.getName());
+    }
+    *///?}
+
     /** Waits until everything is drawn as it is now. A slow computer does up to ten ticks for one frame, so ticks say nothing about that. */
     private void frame() {
         // Only what comes from another thread waits for the next frame.
@@ -344,7 +380,7 @@ public class TestClient  {
                 light();
                 if (i == 1) rebuild();
                 frame();
-                then(() -> client.levelRenderer./*? if >=1.20.2 {*//*hasRenderedAllSections*//*?} else {*/hasRenderedAllChunks/*?}*/(), 0, () -> {
+                then(this::hasBuiltAll, 0, () -> {
                     // These versions can lose chunks that are finished while they look for the visible ones, so they look again.
                     //? if <1.20.2
                     client.levelRenderer.needsUpdate();
