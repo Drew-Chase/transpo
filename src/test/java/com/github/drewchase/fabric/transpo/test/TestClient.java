@@ -97,6 +97,7 @@ public class TestClient  {
             wait = 0;
             return;
         }
+        if (step != null && waited > PATIENCE) System.out.println("RIG gave up waiting for " + step.name() + " after " + shots + " pictures and checks");
         // Whatever took long is given the usual time as well.
         if (step != null && step.settles() && waited > 0 && waited < PATIENCE) {
             waited = PATIENCE;
@@ -383,6 +384,20 @@ public class TestClient  {
     }
 
     /** What settles gets some more time once it is ready, if it had to wait for that. */
-    private record Step(BooleanSupplier ready, int ticks, Runnable action, boolean settles) {
+    private record Step(BooleanSupplier ready, int ticks, Runnable action, boolean settles, String name) {
+        private Step(BooleanSupplier ready, int ticks, Runnable action, boolean settles) {
+            this(ready, ticks, action, settles, caller());
+        }
+
+        /** The lines that added it, for the log. */
+        private static String caller() {
+            StringBuilder lines = new StringBuilder();
+            for (StackTraceElement line : new Throwable().getStackTrace()) {
+                if (line.getClassName().contains("$") || line.getMethodName().equals("then")) continue;
+                lines.append(lines.isEmpty() ? "" : " < ").append(line.getMethodName()).append(':').append(line.getLineNumber());
+                if (line.getMethodName().equals("script")) break;
+            }
+            return lines.toString();
+        }
     }
 }
