@@ -430,6 +430,7 @@ When reasoning about a change or answering a question about impact, work through
 - Targets newer than 1.20.1 also open the world that the checks left on `1.20.1-fabric` (task `saveWorld`), and everything in it must still be there.
 - Checks must not depend on the speed of the computer: wait with `TestRig.once` instead of a fixed tick for anything that loads chunks. `Game` holds what
   the checks need from Minecraft and differs between versions.
+- A chunk may start to tick more than 15 ticks after a check placed its blocks there. What needs ticking blocks waits for them first (`DebugTests.running`).
 - `TestRig` has the helpers for new checks, and `TestServer` lists the test classes. `LoaderApiTests` uses our blocks through the loader's own API.
 - `just test-mods <target> <folder>` starts a server with the jars of other mods in that folder and runs `OtherModsTests`, which knows the pipes and
   storages of Pipez, Oritech, Mekanism and Tech Reborn. Run it after changes to `Hatch`, `Buffer`, `BlockStorages` or the loader's storages.
@@ -441,6 +442,9 @@ When reasoning about a change or answering a question about impact, work through
 - A slow computer, such as a runner of GitHub, does up to ten ticks for one frame. So `TestClient.shot` waits for drawn frames (`frame`) and for
   finished chunks, not for ticks, and moves the pointer away first, or a tooltip is in some pictures and not in others. It also builds the terrain once
   more (`rebuild`), because up to 1.21.5 Minecraft can lose see-through blocks after a teleport: an old sort ends after the new blocks were built.
+- Minecraft 1.21.6 to 1.21.8 count chunks that were cancelled as waiting forever, so `hasRenderedAllSections` may never be true again. `TestClient.hasBuiltAll` looks into
+  the list instead. A step that waited in vain writes `RIG gave up waiting for` into the log. To repeat what happens on GitHub, give the clients two cores
+  (`taskset`) and Mesa's llvmpipe: with four cores or a graphics card such errors do not show.
 - From 26.4 on, Minecraft prefers Vulkan, but only with a graphics card. GitHub has none, so it tests OpenGL there. Only a run on a computer with a card tests Vulkan:
   run `just test-client` for the newest version on one before a release.
 - From 26.3 on, Minecraft opens its window with SDL and wants one with sRGB colors. A screen of a computer without a graphics card has none. The log then says
