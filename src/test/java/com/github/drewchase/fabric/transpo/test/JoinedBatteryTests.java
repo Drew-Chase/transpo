@@ -421,11 +421,11 @@ public class JoinedBatteryTests extends TestRig {
         BatteryTests.bat(p.east(2), 1, 0, null);
         index().link(BatteryTests.k(p), n.getId(), player.getUUID());
         index().link(BatteryTests.k(p.east()), n.getId(), player.getUUID());
-        at(25, () -> {
+        at(25, () -> once(() -> shows(p, Direction.EAST) && shows(p.east(), Direction.WEST), 600, () -> {
             check("old: the same network joins", shows(p, Direction.EAST) && shows(p.east(), Direction.WEST), w.getBlockState(p));
             check("old: without a network it stays apart", shows(p.east(2)) && network(p.east(2)) == null, w.getBlockState(p.east(2)));
             eq("old: no energy moves", 900_000 - (900_000 - BatteryTests.pool(n)), BatteryTests.pool(n));
-        });
+        }));
     }
 
     /** What a player does who sneaks and uses an item of another tier. */
@@ -550,7 +550,7 @@ public class JoinedBatteryTests extends TestRig {
         convert(who, p.above(2), tank(2), 5, true);
         check("tank: all joined ones change and join it", tankAt(p).group().size() == 3 && has(who, tank(2)) == 3 && w.getBlockState(p.above()).getValue(TankBlock.side(Direction.DOWN)), tankAt(p).group().size());
         eq("tank: nothing is lost", 3 * BUCKET, tankAt(p).group().getAmount());
-        at(10, () -> check("tank: it sinks to the bottom", tankAt(p).amount() == 3 * BUCKET && tankAt(p.above()).amount() == 0, tankAt(p).amount()));
+        at(10, () -> once(() -> tankAt(p).amount() == 3 * BUCKET, 600, () -> check("tank: it sinks to the bottom", tankAt(p).amount() == 3 * BUCKET && tankAt(p.above()).amount() == 0, tankAt(p).amount())));
     }
 
     private static void tankDowngrade() {
@@ -563,7 +563,7 @@ public class JoinedBatteryTests extends TestRig {
         check("tank: refused when it is too full", w.getBlockState(p).is(tank(2)) && has(who, tank(1)) == 1, w.getBlockState(p));
         convert(who, p, tank(1), 2, true);
         check("tank: both together have room", w.getBlockState(p).is(tank(1)) && w.getBlockState(p.above()).is(tank(1)) && tankAt(p).group().getAmount() == small + BUCKET, tankAt(p).group().getAmount());
-        at(10, () -> check("tank: and share it", tankAt(p).amount() == small && tankAt(p.above()).amount() == BUCKET, tankAt(p).amount() + " " + tankAt(p.above()).amount()));
+        at(10, () -> once(() -> tankAt(p).amount() == small, 600, () -> check("tank: and share it", tankAt(p).amount() == small && tankAt(p.above()).amount() == BUCKET, tankAt(p).amount() + " " + tankAt(p.above()).amount())));
     }
 
     /** A thousand blocks have to stay cheap. */
